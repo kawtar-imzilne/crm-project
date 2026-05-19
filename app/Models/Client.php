@@ -16,6 +16,9 @@ class Client extends Model
         'contact_email',
         'contact_phone',
         'category_id',
+        'status',
+        'priority',
+        'notes',
     ];
 
     // Relationships
@@ -44,8 +47,21 @@ class Client extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    // Relation inverse avec les tickets
     public function tickets()
     {
         return $this->hasMany(Ticket::class);
+    }
+
+    // Vérifier si le client a des tickets
+    public function hasTickets()
+    {
+        return $this->tickets()->exists();
+    }
+
+    // Compter les tickets du client
+    public function getTicketsCountAttribute()
+    {
+        return $this->tickets()->count();
     }
 }

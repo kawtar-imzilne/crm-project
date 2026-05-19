@@ -1,13 +1,16 @@
 import { useLocation } from "react-router-dom";
+import NotificationBell from '../components/NotificationBell';
 
 const titleMap = {
-  "/home": "Tableau de bord",
-  "/home/clients": "Clients",
-  "/home/payments": "Paiements",
-  "/home/subscriptions": "Abonnements",
-  "/home/tickets": "Tickets",
-  "/home/taxes": "Taxes",
-  "/home/settings": "Paramètres",
+  "/dashboard": "Tableau de bord",
+  "/leads": "Leads",
+  "/clients": "Clients",
+  "/invoices": "Paiements",
+  "/subscriptions": "Abonnements et paiements",
+  "/payments": "Historique paiements",
+  "/tickets": "Tickets",
+  "/taxes": "Taxes",
+  "/settings": "Paramètres",
 };
 
 export default function Navbar({ userName }) {
@@ -22,6 +25,7 @@ export default function Navbar({ userName }) {
       </div>
 
       <div className="flex items-center gap-4">
+        <NotificationBell />
         <span className="text-gray-300 text-sm">
           Bienvenue{userName ? `, ${userName}` : ""}
         </span>

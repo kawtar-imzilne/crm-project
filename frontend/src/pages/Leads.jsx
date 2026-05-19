@@ -9,8 +9,8 @@ import {
 import { 
   Plus, Search, Filter, X, Eye, Edit2, Trash2, 
   ChevronLeft, ChevronRight, TrendingUp, Users, 
-  Target, Calendar, Download, RefreshCw, MoreHorizontal,
-  Star, StarOff, CheckCircle, Clock, AlertCircle,
+  Calendar, Download, RefreshCw, MoreHorizontal,
+  Star, StarOff, Clock,
   BarChart3, FolderKanban, Phone, Mail, MapPin,
   UserCheck, Flag, Tag, ArrowUpRight
 } from "lucide-react";
@@ -46,15 +46,7 @@ export default function Leads() {
   const [selectedLead, setSelectedLead] = useState(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({});
-  const [viewMode, setViewMode] = useState("table");
-  
-  // State pour les statistiques
-  const [stats, setStats] = useState({
-    total: 0,
-    converted: 0,
-    inProgress: 0,
-    highPriority: 0
-  });
+
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
@@ -73,19 +65,6 @@ export default function Leads() {
       
       setLeads(leadsData);
       setMeta(metaData);
-      
-      // Calculer les statistiques à partir des données reçues
-      const totalLeads = metaData.total || leadsData.length;
-      const convertedLeads = leadsData.filter(l => l.status === "converted").length;
-      const inProgressLeads = leadsData.filter(l => ["new", "contacted", "negotiation"].includes(l.status)).length;
-      const highPriorityLeads = leadsData.filter(l => l.priority === "high").length;
-      
-      setStats({
-        total: totalLeads,
-        converted: convertedLeads,
-        inProgress: inProgressLeads,
-        highPriority: highPriorityLeads
-      });
       
     } catch (error) {
       console.error("Erreur lors de la récupération des leads :", error);
@@ -209,69 +188,6 @@ export default function Leads() {
               </div>
             </div>
 
-            {/* Cartes Statistiques */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Carte Total Leads */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-500 text-sm font-medium">Total leads</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{stats.total}</p>
-                    <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3" />
-                      {stats.total > 0 ? `${stats.total} leads au total` : 'Aucun lead pour le moment'}
-                    </p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <Users className="w-6 h-6 text-blue-600" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Carte Converti */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-500 text-sm font-medium">Converti</p>
-                    <p className="text-3xl font-bold text-emerald-600 mt-1">{stats.converted}</p>
-                    <p className="text-xs text-slate-500 mt-2">
-                      {stats.total > 0 ? ((stats.converted / stats.total) * 100).toFixed(1) : 0}% du total
-                    </p>
-                  </div>
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <CheckCircle className="w-6 h-6 text-emerald-600" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Carte En progression */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-500 text-sm font-medium">En progression</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">{stats.inProgress}</p>
-                    <p className="text-xs text-slate-500 mt-2">Nouveau / Contacté / Négociation</p>
-                  </div>
-                  <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-                    <Target className="w-6 h-6 text-amber-600" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Carte Priorité haute */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-500 text-sm font-medium">Priorité haute</p>
-                    <p className="text-3xl font-bold text-red-600 mt-1">{stats.highPriority}</p>
-                    <p className="text-xs text-slate-500 mt-2">Nécessite une attention immédiate</p>
-                  </div>
-                  <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
-                    <AlertCircle className="w-6 h-6 text-red-600" />
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Barre de recherche et filtres */}

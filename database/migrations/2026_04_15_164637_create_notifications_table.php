@@ -28,7 +28,7 @@ return new class extends Migration
             $table->string('related_type')->nullable();
             $table->unsignedBigInteger('related_id')->nullable();
 
-            // extra data (🔥 قوية)
+            // extra data 
             $table->json('data')->nullable();
 
             // read tracking (PRO)

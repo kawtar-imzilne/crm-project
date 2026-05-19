@@ -40,4 +40,8 @@ class User extends Authenticatable implements JWTSubject
     {
         return [];
     }
+    public function assignedTickets()
+{
+    return $this->hasMany(Ticket::class, 'assigned_to');
+}
 }

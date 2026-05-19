@@ -9,6 +9,9 @@ class PaymentHistory extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+    protected $table = 'payment_history';
+
     protected $fillable = [
         'payment_id',
         'status',

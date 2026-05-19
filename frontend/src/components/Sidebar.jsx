@@ -1,21 +1,24 @@
 import { NavLink } from "react-router-dom";
 import {
   Home,
+  Bell,
   Users,
-  CreditCard,
   Layers,
   Ticket,
   Percent,
-  Settings,
   LogOut,
+  Package,
+  CreditCard,
 } from "lucide-react";
 
 const navItems = [
   { label: "Dashboard", path: "/dashboard", icon: Home },
+  { label: "Notifications", path: "/notifications", icon: Bell },
   { label: "Leads", path: "/leads", icon: Users },
   { label: "Clients", path: "/clients", icon: Users },
-  { label: "Paiements", path: "/payments", icon: CreditCard },
-  { label: "Abonnements", path: "/subscriptions", icon: Layers },
+  { label: "Abonnements et paiements", path: "/subscriptions", icon: Layers },
+  { label: "Historique paiements", path: "/payments", icon: CreditCard },
+  { label: "Produits", path: "/products", icon: Package },
   { label: "Tickets", path: "/tickets", icon: Ticket },
   { label: "Taxes", path: "/taxes", icon: Percent },
 ];

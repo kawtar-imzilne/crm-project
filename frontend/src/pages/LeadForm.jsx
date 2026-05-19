@@ -96,7 +96,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     if (value.startsWith("212")) {
       value = "+" + value;
     } else if (value.startsWith("0")) {
-      value = value;
+      value = "+212" + value.slice(1);
     }
     setForm({ ...form, contact_phone: value });
   };

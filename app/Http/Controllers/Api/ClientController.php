@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Client;
+use Illuminate\Http\Request;
+
+class ClientController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Client::with('category');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('city', 'like', "%{$search}%")
+                    ->orWhere('contact_name', 'like', "%{$search}%")
+                    ->orWhere('contact_email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('priority')) {
+            $query->where('priority', $request->priority);
+        }
+
+        return response()->json($query->paginate(10));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:30',
+            'category_id' => 'nullable|exists:categories,id',
+            'status' => 'nullable|string|in:in_progress,converted',
+            'priority' => 'nullable|string|in:low,medium,high',
+            'notes' => 'nullable|string',
+        ]);
+
+        $client = Client::create($data);
+
+        return response()->json($client->load('category'), 201);
+    }
+
+    public function show(Client $client)
+    {
+        return response()->json($client->load('category'));
+    }
+
+    public function update(Request $request, Client $client)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:30',
+            'category_id' => 'nullable|exists:categories,id',
+            'status' => 'nullable|string|in:in_progress,converted',
+            'priority' => 'nullable|string|in:low,medium,high',
+            'notes' => 'nullable|string',
+        ]);
+
+        $client->update($data);
+
+        return response()->json($client->fresh()->load('category'));
+    }
+
+    public function destroy(Client $client)
+    {
+        $client->delete();
+
+        return response()->json(null, 204);
+    }
+}
