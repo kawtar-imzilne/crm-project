@@ -9,6 +9,8 @@ class PipelineStage extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $fillable = [
         'pipeline_id',
         'name',

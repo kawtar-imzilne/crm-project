@@ -13,9 +13,10 @@ return new class extends Migration
     {
        Schema::create('pipeline_leads', function (Blueprint $table) {
     $table->id();
-    $table->foreignId('lead_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('lead_id')->constrained()->cascadeOnDelete()->unique();
     $table->foreignId('stage_id')->constrained('pipeline_stages')->cascadeOnDelete();
     $table->timestamp('moved_at')->nullable();
+    $table->timestamps();
 });
     }
 

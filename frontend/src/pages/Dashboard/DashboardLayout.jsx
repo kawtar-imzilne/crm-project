@@ -43,7 +43,7 @@ export default function DashboardLayout() {
     }
   };
 
- if (loading) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-[#0B1220] text-white">
         Chargement...
@@ -52,13 +52,17 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="flex bg-[#0F172A] min-h-screen">
-      <Sidebar onLogout={handleLogout} />
+    <div className="flex bg-white min-h-screen overflow-hidden">
+      <Sidebar 
+        onLogout={handleLogout}
+        userName={user?.nom || user?.name || "Utilisateur"}
+        userRole={user?.role || "Administrateur"}
+      />
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col min-h-screen">
         <Navbar userName={user?.nom || user?.name || "Utilisateur"} />
 
-        <main className="p-6">
+        <main className="flex-1 overflow-hidden p-6 pt-24 bg-white">
           <Outlet />
         </main>
       </div>

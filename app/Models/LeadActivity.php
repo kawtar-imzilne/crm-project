@@ -4,21 +4,41 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LeadActivity extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'lead_id',
         'user_id',
         'type',
+        'subject',
         'description',
+        'status',
+        'due_date',
+        'completed_at',
+        'reminder_at',
+        'priority',
+        'result',
+        'duration_minutes'
     ];
 
     protected $casts = [
         'type' => 'string',
+        'status' => 'string',
+        'priority' => 'string',
+
+        'due_date' => 'datetime',
+        'completed_at' => 'datetime',
+        'reminder_at' => 'datetime',
+
+        'duration_minutes' => 'integer',
     ];
+
+    // Auto relations load (optional)
+    protected $with = ['user', 'lead'];
 
     // Relationships
     public function lead()
@@ -30,4 +50,6 @@ class LeadActivity extends Model
     {
         return $this->belongsTo(User::class);
     }
+    
+    
 }

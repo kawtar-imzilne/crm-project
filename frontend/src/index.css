@@ -1,5 +1,6 @@
-
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 .inputTailwind {
   @apply w-full px-4 py-2.5 border border-gray-300 rounded-md bg-white text-sm 
@@ -38,5 +39,85 @@
 
 
 
+/* index.css - Ajoute ces animations */
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slideIn {
+    animation: slideIn 0.3s ease-out forwards;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+}
 
 
+
+
+/* Ajoutez ces styles dans votre fichier CSS global */
+/* Personnalisation du DatePicker */
+.react-datepicker {
+    font-family: inherit !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+.react-datepicker__header {
+    background: transparent !important;
+    border-bottom: 1px solid #e5e7eb !important;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--in-range {
+    background-color: #4f46e5 !important;
+    color: white !important;
+}
+
+.react-datepicker__day--in-selecting-range {
+    background-color: #818cf8 !important;
+}
+
+.react-datepicker__day:hover {
+    background-color: #e0e7ff !important;
+}
+
+.react-datepicker__current-month {
+    color: #1f2937 !important;
+    font-weight: 600 !important;
+}
+
+/* Animations personnalisées */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-in {
+    animation: fadeIn 0.2s ease-out;
+}

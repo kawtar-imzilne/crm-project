@@ -11,6 +11,12 @@ import {
   User,
   CheckCircle,
   AlertCircle,
+  X,
+  DollarSign,
+  Briefcase,
+  Star,
+  Users,
+  Layers
 } from "lucide-react";
 
 export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: externalLoading }) {
@@ -25,6 +31,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     category_id: "",
     source_id: "",
     assigned_to: "",
+    potential_value: "",
   });
 
   const [categories, setCategories] = useState([]);
@@ -34,29 +41,22 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
   const [loading, setLoading] = useState(externalLoading || false);
   const [success, setSuccess] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [activeSection, setActiveSection] = useState("general");
 
   const isEditing = !!lead;
 
   useEffect(() => {
-    // Fetch categories
     api.get("/categories")
-      .then(res => {
-        setCategories(res.data.data || res.data);
-      })
+      .then(res => setCategories(res.data.data || res.data))
       .catch(err => console.error("Erreur chargement catégories:", err));
-    
-    // Fetch sources
+
     api.get("/sources")
-      .then(res => {
-        setSources(res.data.data || res.data);
-      })
+      .then(res => setSources(res.data.data || res.data))
       .catch(err => console.error("Erreur chargement sources:", err));
-    
-    // Fetch users
+
     setLoadingUsers(true);
     api.get("/users")
       .then(res => {
-        console.log("Users reçus:", res.data);
         const usersData = res.data.data || res.data;
         setUsers(usersData);
       })
@@ -64,9 +64,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
         console.error("Erreur chargement utilisateurs:", err);
         setErrors({ submit: "Erreur lors du chargement des utilisateurs" });
       })
-      .finally(() => {
-        setLoadingUsers(false);
-      });
+      .finally(() => setLoadingUsers(false));
 
     if (isEditing && lead) {
       setForm({
@@ -79,7 +77,8 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
         priority: lead.priority || "medium",
         category_id: lead.category_id || lead.category?.id || "",
         source_id: lead.source_id || lead.source?.id || "",
-        assigned_to: typeof lead.assigned_to === "object" ? lead.assigned_to.id : lead.assigned_to || "",
+        // Version corrigée avec sécurité
+        assigned_to: lead?.assigned_to?.id || lead?.assignedTo?.id || lead?.assigned_to || "", potential_value: lead.potential_value || "",
       });
     }
   }, [isEditing, lead]);
@@ -95,8 +94,6 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     let value = e.target.value.replace(/\D/g, "");
     if (value.startsWith("212")) {
       value = "+" + value;
-    } else if (value.startsWith("0")) {
-      value = value;
     }
     setForm({ ...form, contact_phone: value });
   };
@@ -119,7 +116,6 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validate();
-    
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
@@ -128,29 +124,27 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     setLoading(true);
     try {
       const dataToSend = Object.fromEntries(
-        Object.entries(form).filter(([key, value]) => 
+        Object.entries(form).filter(([key, value]) =>
           value !== "" || ["name", "priority", "status"].includes(key)
         )
       );
-      
+
       if (typeof dataToSend.assigned_to === "object") {
         dataToSend.assigned_to = dataToSend.assigned_to?.id || "";
       }
-      
+
       if (isEditing && lead?.id) {
         await api.put(`/leads/${lead.id}`, dataToSend);
       } else {
         await api.post("/leads", dataToSend);
       }
-      
+
       setSuccess(true);
-      
       setTimeout(() => {
-        if (onSubmit) {
-          onSubmit();
-        } else {
-          onSuccess && onSuccess();
-          onCancel && onCancel();
+        if (onSubmit) onSubmit();
+        else {
+          onSuccess?.();
+          onCancel?.();
         }
       }, 1500);
     } catch (err) {
@@ -167,306 +161,404 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
       setLoading(false);
     }
   };
-  
+
+  const sections = [
+    { id: "general", label: "Informations générales", icon: Building2 },
+    { id: "contact", label: "Contact", icon: Users },
+    { id: "details", label: "Détails & assignation", icon: Layers }
+  ];
+
+  const getStatusBadge = (status) => {
+    const badges = {
+      new: { label: "Nouveau", color: "bg-slate-100 text-slate-700 border-slate-200" },
+      contacted: { label: "Contacté", color: "bg-blue-100 text-blue-700 border-blue-200" },
+      negotiation: { label: "Négociation", color: "bg-amber-100 text-amber-700 border-amber-200" },
+      converted: { label: "Converti", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
+      lost: { label: "Perdu", color: "bg-rose-100 text-rose-700 border-rose-200" }
+    };
+    return badges[status] || badges.new;
+  };
+
+  const getPriorityBadge = (priority) => {
+    const badges = {
+      low: { label: "Basse", color: "bg-slate-100 text-slate-600 border-slate-200" },
+      medium: { label: "Moyenne", color: "bg-amber-100 text-amber-700 border-amber-200" },
+      high: { label: "Haute", color: "bg-rose-100 text-rose-700 border-rose-200" }
+    };
+    return badges[priority] || badges.medium;
+  };
+
+  const statusBadge = getStatusBadge(form.status);
+  const priorityBadge = getPriorityBadge(form.priority);
+
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in zoom-in duration-200">
+      <div className="w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden transform transition-all">
 
-        {/* HEADER */}
-        <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-gray-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <UserPlus className="text-white" size={20} />
+        {/* HEADER - Professional Dark Gradient */}
+        <div className="relative bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 px-8 py-6 overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-32 -mt-32" />
+          <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full blur-3xl -ml-24 -mb-24" />
+
+          <div className="relative flex justify-between items-center">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                <UserPlus className="text-white" size={24} />
+              </div>
+              <div>
+                <h2 className="text-xl font-semibold text-white">
+                  {isEditing ? "Modifier le lead" : "Nouveau lead"}
+                </h2>
+                <p className="text-slate-300 text-sm mt-0.5">
+                  {isEditing ? "Mettre à jour les informations du prospect" : "Ajouter un nouveau prospect au pipeline"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">
-                {isEditing ? "Modifier le lead" : "Ajouter un lead"}
-              </h2>
-              <p className="text-xs text-gray-500">
-                {isEditing ? "Mettre à jour les informations du prospect" : "Créer un nouveau prospect rapidement"}
-              </p>
-            </div>
+
+            <button
+              onClick={onCancel}
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-all text-slate-300 hover:text-white backdrop-blur-sm"
+            >
+              <X size={20} />
+            </button>
           </div>
-
-          <button 
-            onClick={onCancel} 
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-200 transition text-gray-600"
-          >
-            ✕
-          </button>
         </div>
 
-        {/* SUCCESS MESSAGE */}
+        {/* Navigation Tabs - Professional */}
+        <div className="flex gap-2 px-8 pt-5 bg-white border-b border-slate-100">
+          {sections.map((section) => {
+            const Icon = section.icon;
+            const isActive = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                onClick={() => setActiveSection(section.id)}
+                className={`flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-t-lg transition-all ${isActive
+                    ? "text-slate-800 border-b-2 border-slate-800 bg-slate-50"
+                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                  }`}
+              >
+                <Icon size={16} className={isActive ? "text-slate-700" : "text-slate-400"} />
+                {section.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Success Message */}
         {success && (
-          <div className="bg-green-50 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
-            <CheckCircle className="text-green-500" size={20} />
-            <span className="text-green-700 font-medium">
-              {isEditing ? "Lead modifié avec succès ✓" : "Lead enregistré avec succès ✓"}
-            </span>
+          <div className="mx-6 mt-4 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-lg animate-in slide-in-from-top-2">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center">
+                <CheckCircle className="text-white" size={16} />
+              </div>
+              <div>
+                <p className="text-emerald-800 font-medium">
+                  {isEditing ? "Lead modifié avec succès" : "Lead ajouté avec succès"}
+                </p>
+                <p className="text-emerald-600 text-sm">Redirection en cours...</p>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* ERROR MESSAGE */}
+        {/* Error Message */}
         {errors.submit && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 flex items-center gap-3">
-            <AlertCircle className="text-red-500" size={20} />
-            <span className="text-red-700">{errors.submit}</span>
+          <div className="mx-6 mt-4 bg-rose-50 border-l-4 border-rose-500 p-4 rounded-lg">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="text-rose-500" size={20} />
+              <p className="text-rose-700">{errors.submit}</p>
+            </div>
           </div>
         )}
 
         {/* FORM */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="max-h-[60vh] overflow-y-auto custom-scrollbar">
+          <div className="p-8 space-y-8">
 
-          {/* SECTION 1 - INFORMATIONS GÉNÉRALES */}
-          <div className="p-4 rounded-lg border border-gray-200">
-            <h3 className="flex items-center gap-2 text-blue-700 font-bold mb-4">
-              <Building2 size={20} />
-              Informations générales
-            </h3>
+            {/* SECTION 1 - INFORMATIONS GÉNÉRALES */}
+            {activeSection === "general" && (
+              <div className="space-y-6 animate-in slide-in-from-left-4 duration-300">
+                <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
+                  <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
+                    <Building2 size={18} className="text-slate-600" />
+                    Informations générales
+                  </h3>
 
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Nom de l'entreprise <span className="text-red-500">*</span>
-                </label>
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                  errors.name ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
-                }`}>
-                  <Building2 className="text-indigo-500 flex-shrink-0" size={18} />
-                  <input
-                    name="name"
-                    value={form.name}
-                    onChange={handleChange}
-                    placeholder="Ex: Entreprise LUXPUR"
-                    className="w-full bg-transparent outline-none text-gray-700 placeholder-gray-400"
-                  />
-                </div>
-                {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
-              </div>
+                  <div className="grid md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">
+                        Nom de l'entreprise <span className="text-rose-500">*</span>
+                      </label>
+                      <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.name ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
+                        }`}>
+                        <Building2 className="text-slate-400 flex-shrink-0" size={18} />
+                        <input
+                          name="name"
+                          value={form.name}
+                          onChange={handleChange}
+                          placeholder="Ex: Entreprise LUXPUR"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                      {errors.name && <p className="text-rose-500 text-xs mt-1.5">{errors.name}</p>}
+                    </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Ville</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <MapPin className="text-indigo-500 flex-shrink-0" size={18} />
-                  <input
-                    name="city"
-                    value={form.city}
-                    onChange={handleChange}
-                    placeholder="Ex: Casablanca"
-                    className="w-full bg-transparent outline-none text-gray-700 placeholder-gray-400"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION 2 - INFORMATIONS DE CONTACT */}
-          <div className="p-4 rounded-lg border border-green-100">
-            <h3 className="flex items-center gap-2 text-green-700 font-bold mb-4">
-              <Mail size={20} />
-              Informations de contact
-            </h3>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Nom du contact</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <User className="text-green-500 flex-shrink-0" size={18} />
-                  <input
-                    name="contact_name"
-                    value={form.contact_name}
-                    onChange={handleChange}
-                    placeholder="Ex: Jean Dupont"
-                    className="w-full bg-transparent outline-none text-gray-700 placeholder-gray-400"
-                  />
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Ville</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <MapPin className="text-slate-400 flex-shrink-0" size={18} />
+                        <input
+                          name="city"
+                          value={form.city}
+                          onChange={handleChange}
+                          placeholder="Ex: Casablanca"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Email</label>
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                  errors.contact_email ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
-                }`}>
-                  <Mail className="text-red-400 flex-shrink-0" size={18} />
-                  <input
-                    name="contact_email"
-                    type="email"
-                    value={form.contact_email}
-                    onChange={handleChange}
-                    placeholder="contact@entreprise.com"
-                    className="w-full bg-transparent outline-none text-gray-700 placeholder-gray-400"
-                  />
-                </div>
-                {errors.contact_email && <p className="text-red-500 text-xs mt-1">{errors.contact_email}</p>}
-              </div>
+            {/* SECTION 2 - INFORMATIONS DE CONTACT */}
+            {activeSection === "contact" && (
+              <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+                <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
+                  <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
+                    <Users size={18} className="text-slate-600" />
+                    Informations de contact
+                  </h3>
 
-              <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Téléphone</label>
-                <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                  errors.contact_phone ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
-                }`}>
-                  <Phone className="text-purple-500 flex-shrink-0" size={18} />
-                  <input
-                    name="contact_phone"
-                    value={form.contact_phone}
-                    onChange={handlePhoneChange}
-                    placeholder="+212 6 12 34 56 78"
-                    className="w-full bg-transparent outline-none text-gray-700 placeholder-gray-400"
-                  />
-                </div>
-                {errors.contact_phone && <p className="text-red-500 text-xs mt-1">{errors.contact_phone}</p>}
-              </div>
-            </div>
-          </div>
+                  <div className="grid md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Nom du contact</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <User className="text-slate-400 flex-shrink-0" size={18} />
+                        <input
+                          name="contact_name"
+                          value={form.contact_name}
+                          onChange={handleChange}
+                          placeholder="Ex: Jean Dupont"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                    </div>
 
-          {/* SECTION 3 - DÉTAILS ET ASSIGNATION */}
-          <div className="p-4 rounded-lg border border-purple-100">
-            <h3 className="flex items-center gap-2 text-purple-700 font-bold mb-4">
-              <Tag size={20} />
-              Détails et assignation
-            </h3>
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Email</label>
+                      <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.contact_email ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
+                        }`}>
+                        <Mail className="text-slate-400 flex-shrink-0" size={18} />
+                        <input
+                          name="contact_email"
+                          type="email"
+                          value={form.contact_email}
+                          onChange={handleChange}
+                          placeholder="contact@entreprise.com"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                      {errors.contact_email && <p className="text-rose-500 text-xs mt-1.5">{errors.contact_email}</p>}
+                    </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Priorité <span className="text-red-500">*</span>
-                </label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <Flag className="text-red-500 flex-shrink-0" size={18} />
-                  <select 
-                    name="priority" 
-                    value={form.priority} 
-                    onChange={handleChange}
-                    className="w-full bg-transparent outline-none text-gray-700"
-                  >
-                    <option value="low">Faible</option>
-                    <option value="medium">Moyenne</option>
-                    <option value="high">Élevée</option>
-                  </select>
+                    <div className="md:col-span-2">
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Téléphone</label>
+                      <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.contact_phone ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
+                        }`}>
+                        <Phone className="text-slate-400 flex-shrink-0" size={18} />
+                        <input
+                          name="contact_phone"
+                          value={form.contact_phone}
+                          onChange={handlePhoneChange}
+                          placeholder="+212 6 12 34 56 78"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                      {errors.contact_phone && <p className="text-rose-500 text-xs mt-1.5">{errors.contact_phone}</p>}
+                    </div>
+                  </div>
                 </div>
               </div>
+            )}
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Statut <span className="text-red-500">*</span>
-                </label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <Tag className="text-blue-500 flex-shrink-0" size={18} />
-                  <select 
-                    name="status" 
-                    value={form.status} 
-                    onChange={handleChange}
-                    className="w-full bg-transparent outline-none text-gray-700"
-                  >
-                    <option value="new">Nouveau</option>
-                    <option value="contacted">Contacté</option>
-                    <option value="negotiation">Négociation</option>
-                    <option value="converted">Converti</option>
-                    <option value="lost">Perdu</option>
-                  </select>
-                </div>
-              </div>
+            {/* SECTION 3 - DÉTAILS ET ASSIGNATION */}
+            {activeSection === "details" && (
+              <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-300">
+                <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
+                  <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
+                    <Layers size={18} className="text-slate-600" />
+                    Détails et assignation
+                  </h3>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Catégorie</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <Tag className="text-green-500 flex-shrink-0" size={18} />
-                  <select 
-                    name="category_id" 
-                    value={form.category_id} 
-                    onChange={handleChange}
-                    className="w-full bg-transparent outline-none text-gray-700"
-                  >
-                    <option value="">Sélectionner</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                  <div className="grid md:grid-cols-2 gap-5">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Priorité</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <Flag className="text-slate-400 flex-shrink-0" size={18} />
+                        <select
+                          name="priority"
+                          value={form.priority}
+                          onChange={handleChange}
+                          className="w-full bg-transparent outline-none text-slate-700 text-sm"
+                        >
+                          <option value="low">Basse</option>
+                          <option value="medium">Moyenne</option>
+                          <option value="high">Haute</option>
+                        </select>
+                      </div>
+                    </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Source</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <Tag className="text-purple-500 flex-shrink-0" size={18} />
-                  <select 
-                    name="source_id" 
-                    value={form.source_id} 
-                    onChange={handleChange}
-                    className="w-full bg-transparent outline-none text-gray-700"
-                  >
-                    <option value="">Sélectionner</option>
-                    {sources.map(src => (
-                      <option key={src.id} value={src.id}>{src.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Statut</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <Tag className="text-slate-400 flex-shrink-0" size={18} />
+                        <select
+                          name="status"
+                          value={form.status}
+                          onChange={handleChange}
+                          className="w-full bg-transparent outline-none text-slate-700 text-sm"
+                        >
+                          <option value="new">Nouveau</option>
+                          <option value="contacted">Contacté</option>
+                          <option value="negotiation">Négociation</option>
+                          <option value="converted">Converti</option>
+                          <option value="lost">Perdu</option>
+                        </select>
+                      </div>
+                    </div>
 
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Assigné à</label>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
-                  <User className="text-orange-500 flex-shrink-0" size={18} />
-                  <select 
-                    name="assigned_to" 
-                    value={form.assigned_to} 
-                    onChange={handleChange}
-                    className="w-full bg-transparent outline-none text-gray-700"
-                  >
-                    <option value="">Sélectionner un utilisateur</option>
-                    {loadingUsers ? (
-                      <option disabled>Chargement des utilisateurs...</option>
-                    ) : users.length === 0 ? (
-                      <option disabled>Aucun utilisateur disponible</option>
-                    ) : (
-                      users.map(user => (
-                        <option key={user.id} value={user.id}>
-                          {user.name || user.username || user.full_name || user.email || `Utilisateur ${user.id}`}
-                        </option>
-                      ))
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Catégorie</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <Briefcase className="text-slate-400 flex-shrink-0" size={18} />
+                        <select
+                          name="category_id"
+                          value={form.category_id}
+                          onChange={handleChange}
+                          className="w-full bg-transparent outline-none text-slate-700 text-sm"
+                        >
+                          <option value="">Sélectionner une catégorie</option>
+                          {categories.map(cat => (
+                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Source</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <Star className="text-slate-400 flex-shrink-0" size={18} />
+                        <select
+                          name="source_id"
+                          value={form.source_id}
+                          onChange={handleChange}
+                          className="w-full bg-transparent outline-none text-slate-700 text-sm"
+                        >
+                          <option value="">Sélectionner une source</option>
+                          {sources.map(src => (
+                            <option key={src.id} value={src.id}>{src.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Assigné à</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <User className="text-slate-400 flex-shrink-0" size={18} />
+                        <select
+                          name="assigned_to"
+                          value={form.assigned_to}
+                          onChange={handleChange}
+                          className="w-full bg-transparent outline-none text-slate-700 text-sm"
+                        >
+                          <option value="">Sélectionner un utilisateur</option>
+                          {loadingUsers ? (
+                            <option disabled>Chargement...</option>
+                          ) : users.length === 0 ? (
+                            <option disabled>Aucun utilisateur</option>
+                          ) : (
+                            users.map(user => (
+                              <option key={user.id} value={user.id}>{user.name}</option>
+                            ))
+                          )}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Valeur potentielle</label>
+                      <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
+                        <span className="text-slate-500 font-medium text-sm">MAD</span>
+                        <input
+                          name="potential_value"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={form.potential_value}
+                          onChange={handleChange}
+                          placeholder="Ex: 15000"
+                          className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Preview Badges - Professional */}
+                  <div className="mt-6 pt-5 border-t border-slate-200 flex flex-wrap gap-3">
+                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border ${statusBadge.color}`}>
+                      <Tag size={12} />
+                      Statut: {statusBadge.label}
+                    </div>
+                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border ${priorityBadge.color}`}>
+                      <Flag size={12} />
+                      Priorité: {priorityBadge.label}
+                    </div>
+                    {form.potential_value && (
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                        <DollarSign size={12} />
+                        Valeur: {parseInt(form.potential_value).toLocaleString()} MAD
+                      </div>
                     )}
-                  </select>
+                  </div>
                 </div>
-                {!loadingUsers && users.length === 0 && (
-                  <p className="text-amber-600 text-xs mt-1">
-                    ⚠️ Aucun utilisateur trouvé. Vérifiez la connexion à l'API.
-                  </p>
-                )}
               </div>
+            )}
+
+            {/* BUTTONS - Professional */}
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={loading}
+                className="px-6 py-2.5 border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition-all disabled:opacity-50"
+              >
+                Annuler
+              </button>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    {isEditing ? "Modification..." : "Enregistrement..."}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle size={18} />
+                    {isEditing ? "Mettre à jour" : "Ajouter le lead"}
+                  </>
+                )}
+              </button>
             </div>
+
           </div>
-
-          {/* BUTTONS */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={loading}
-              className="px-5 py-2 border-2 border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
-            >
-              Annuler
-            </button>
-
-            <button
-              type="submit"
-              onClick={handleSubmit}
-              disabled={loading}
-              className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transition disabled:opacity-50 flex items-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {isEditing ? "Modification..." : "Enregistrement..."}
-                </>
-              ) : (
-                <>
-                  <CheckCircle size={18} />
-                  {isEditing ? "Modifier" : "Enregistrer"}
-                </>
-              )}
-            </button>
-          </div>
-
         </form>
       </div>
     </div>

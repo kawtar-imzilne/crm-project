@@ -1,0 +1,247 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lead;
+use App\Models\LeadActivity;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ActivityController extends Controller
+{
+    /**
+     * GET /api/activities - Récupérer toutes les activités
+     */
+    public function index(Request $request)
+    {
+        $query = LeadActivity::with(['lead', 'user']);
+
+        // Filter by type or date range
+        if ($request->filter && $request->filter !== 'all') {
+            if ($request->filter === 'upcoming') {
+                $query->whereDate('due_date', '>', today());
+            } elseif ($request->filter === 'today') {
+                $query->whereDate('due_date', today());
+            } else {
+                $query->where('type', $request->filter);
+            }
+        }
+
+        // Filter by status
+        if ($request->status) {
+            $query->where('status', $request->status);
+        }
+
+        if (auth()->check() && auth()->user()->role === 'sales') {
+            $query->where('user_id', auth()->id());
+        }
+
+        $activities = $query->orderBy('created_at', 'desc')->paginate(20);
+
+        return response()->json([
+            'data' => $activities->items(),
+            'current_page' => $activities->currentPage(),
+            'last_page' => $activities->lastPage(),
+            'total' => $activities->total(),
+        ]);
+    }
+
+    /**
+     * POST /api/activities - Créer une activité
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'lead_id' => 'nullable|exists:leads,id',
+            'type' => 'required|in:call,email,meeting,note,task,reminder',
+            'subject' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'due_date' => 'nullable|date',
+            'priority' => 'nullable|in:low,medium,high',
+        ]);
+
+        $activity = LeadActivity::create([
+            'lead_id' => $validated['lead_id'] ?? null,
+            'user_id' => auth()->id(),
+            'type' => $validated['type'],
+            'subject' => $validated['subject'] ?? $this->getDefaultSubject($validated['type']),
+            'description' => $validated['description'] ?? null,
+            'due_date' => $validated['due_date'] ?? null,
+            'priority' => $validated['priority'] ?? 'medium',
+            'status' => 'pending',
+        ]);
+
+        return response()->json($activity->load(['lead', 'user']), 201);
+    }
+
+    /**
+     * GET /api/activities/stats - Statistiques
+     */
+    public function stats()
+    {
+        $query = LeadActivity::query();
+
+        if (auth()->check() && auth()->user()->role === 'sales') {
+            $query->where('user_id', auth()->id());
+        }
+
+        return response()->json([
+            'total' => $query->count(),
+            'completed_tasks' => (clone $query)->where('status', 'completed')->count(),
+            'planned_meetings' => (clone $query)
+                ->where('type', 'meeting')
+                ->where('due_date', '>', now())
+                ->where('status', 'pending')
+                ->count(),
+            'calls' => (clone $query)->where('type', 'call')->count(),
+            'emails' => (clone $query)->where('type', 'email')->count(),
+            'meetings' => (clone $query)->where('type', 'meeting')->count(),
+            'tasks' => (clone $query)->where('type', 'task')->count(),
+            'notes' => (clone $query)->where('type', 'note')->count(),
+        ]);
+    }
+
+    /**
+     * GET /api/activities/pending - Tâches en attente
+     */
+    public function pending(Request $request)
+    {
+        $query = LeadActivity::with(['lead', 'user'])
+            ->where('status', 'pending')
+            ->whereIn('type', ['task', 'call', 'meeting']);
+
+        if (auth()->check() && auth()->user()->role === 'sales') {
+            $query->where('user_id', auth()->id());
+        }
+
+        if ($request->filter === 'overdue') {
+            $query->where('due_date', '<', now());
+        } elseif ($request->filter === 'today') {
+            $query->whereDate('due_date', today());
+        } elseif ($request->filter === 'upcoming') {
+            $query->whereDate('due_date', '>', today());
+        }
+
+        $tasks = $query->orderBy('due_date', 'asc')->get();
+
+        return response()->json($tasks);
+    }
+
+    /**
+     * GET /api/activities/calendar-events - Événements pour calendrier
+     */
+    public function calendarEvents()
+    {
+        $query = LeadActivity::with('lead')
+            ->whereNotNull('due_date');
+
+        if (auth()->check() && auth()->user()->role === 'sales') {
+            $query->where('user_id', auth()->id());
+        }
+
+        $activities = $query->get();
+
+        $events = $activities->map(function ($activity) {
+            return [
+                'id' => $activity->id,
+                'title' => $activity->subject ?? ucfirst($activity->type),
+                'start' => $activity->due_date ? $activity->due_date->format('Y-m-d H:i:s') : null,
+                'type' => $activity->type,
+                'status' => $activity->status,
+                'lead_name' => $activity->lead?->name,
+                'backgroundColor' => $this->getEventColor($activity->type),
+                'borderColor' => $this->getEventColor($activity->type),
+            ];
+        });
+
+        return response()->json($events);
+    }
+
+    /**
+     * PUT /api/activities/{id}/status - Mettre à jour le statut
+     */
+    public function updateStatus(Request $request, $id)
+    {
+        $activity = LeadActivity::findOrFail($id);
+
+        if (auth()->check()) {
+            if (auth()->user()->role !== 'admin' && $activity->user_id !== auth()->id()) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:pending,completed,cancelled',
+        ]);
+
+        $data = ['status' => $validated['status']];
+
+        if ($validated['status'] === 'completed') {
+            $data['completed_at'] = now();
+        }
+
+        $activity->update($data);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * DELETE /api/activities/{id} - Supprimer une activité
+     */
+    public function destroy($id)
+    {
+        $activity = LeadActivity::findOrFail($id);
+
+        if (auth()->check()) {
+            if (auth()->user()->role !== 'admin' && $activity->user_id !== auth()->id()) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+        }
+
+        $activity->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * GET /api/leads/{lead}/activities - Activités d'un lead spécifique
+     */
+    public function leadActivities($leadId)
+    {
+        $lead = Lead::findOrFail($leadId);
+
+        $activities = $lead->activities()
+            ->with('user')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($activities);
+    }
+
+    private function getDefaultSubject($type)
+    {
+        $subjects = [
+            'call' => 'Appel téléphonique',
+            'email' => 'Email envoyé',
+            'meeting' => 'Réunion',
+            'note' => 'Note',
+            'task' => 'Tâche',
+            'reminder' => 'Rappel',
+        ];
+
+        return $subjects[$type] ?? 'Activité';
+    }
+
+    private function getEventColor($type)
+    {
+        return [
+            'call' => '#3b82f6',
+            'email' => '#06b6d4',
+            'meeting' => '#eab308',
+            'task' => '#ef4444',
+            'note' => '#6b7280',
+            'reminder' => '#8b5cf6',
+        ][$type] ?? '#6b7280';
+    }
+}

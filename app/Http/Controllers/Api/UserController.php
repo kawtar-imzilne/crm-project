@@ -12,8 +12,17 @@ class UserController extends Controller
      */
     public function index()
     {
-                return response()->json(User::select('id','name')->get());
+        $users = User::select('id', 'nom', 'prenom', 'email', 'name')->get()->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => trim(($user->prenom ?? '') . ' ' . ($user->nom ?? '')) ?: $user->name ?: $user->email,
+                'nom' => $user->nom,
+                'prenom' => $user->prenom,
+                'email' => $user->email,
+            ];
+        });
 
+        return response()->json($users);
     }
 
     /**

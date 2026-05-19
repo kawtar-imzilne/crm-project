@@ -1,284 +1,310 @@
-import { 
-  User, MapPin, Mail, Phone, Tag, Flag, 
+// LeadDetail.jsx - نسخة مصححة
+import { useState, useEffect } from 'react';
+import api from '../services/api';
+import {
+  User, MapPin, Mail, Phone, Tag, Flag,
   FolderOpen, UserCheck, Calendar, Clock,
   Building2, Globe, Briefcase, Award,
   X, Download, Share2, Edit3, Trash2,
-  CheckCircle, AlertCircle, HelpCircle
+  Activity, UserPlus, PenTool, Eye, AtSign, Smartphone, Home, Layers, Users,
+  MessageCircle, FileText, CheckCircle, TrendingUp
 } from "lucide-react";
 
-export default function LeadDetail({ lead, onClose }) {
+export default function LeadDetail({ lead, onClose, onEdit, onDelete, onUpdate }) {
+  const [history, setHistory] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+
+  useEffect(() => {
+    if (lead && lead.id) {
+      fetchLeadHistory();
+      fetchLeadActivities();
+    }
+  }, [lead]);
+
+  const fetchLeadHistory = async () => {
+    try {
+      setLoadingHistory(true);
+      const response = await api.get(`/pipeline/leads/${lead.id}/history`);
+      console.log('📜 Historique reçu:', response.data);
+      
+      if (response.data.success && response.data.data) {
+        setHistory(response.data.data);
+      } else {
+        setHistory([]);
+      }
+    } catch (error) {
+      console.error('Erreur chargement historique:', error);
+      setHistory([]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const fetchLeadActivities = async () => {
+    try {
+      const response = await api.get(`/leads/${lead.id}/activities`);
+      setActivities(response.data.data || []);
+    } catch (error) {
+      console.log('Pas d\'activités');
+      setActivities([]);
+    }
+  };
+
   if (!lead) return null;
 
-  const getStatusColor = (status) => {
-    const colors = {
-      new: "bg-blue-100 text-blue-700 border-blue-200",
-      contacted: "bg-yellow-100 text-yellow-700 border-yellow-200",
-      negotiation: "bg-purple-100 text-purple-700 border-purple-200",
-      converted: "bg-green-100 text-green-700 border-green-200",
-      lost: "bg-red-100 text-red-700 border-red-200",
+  const getStatusConfig = (status) => {
+    const configs = {
+      new: { label: "Nouveau", color: "bg-slate-100 text-slate-700", icon: "🆕", bgLight: "bg-slate-50" },
+      contacted: { label: "Contacté", color: "bg-blue-100 text-blue-700", icon: "📞", bgLight: "bg-blue-50" },
+      negotiation: { label: "Négociation", color: "bg-amber-100 text-amber-700", icon: "🤝", bgLight: "bg-amber-50" },
+      converted: { label: "Converti", color: "bg-emerald-100 text-emerald-700", icon: "✅", bgLight: "bg-emerald-50" },
+      lost: { label: "Perdu", color: "bg-rose-100 text-rose-700", icon: "❌", bgLight: "bg-rose-50" }
     };
-    return colors[status] || "bg-gray-100 text-gray-700 border-gray-200";
+    return configs[status] || configs.new;
   };
 
-  const getPriorityColor = (priority) => {
-    const colors = {
-      low: "bg-green-100 text-green-700 border-green-200",
-      medium: "bg-yellow-100 text-yellow-700 border-yellow-200",
-      high: "bg-red-100 text-red-700 border-red-200",
+  const getPriorityConfig = (priority) => {
+    const configs = {
+      low: { label: "Basse", color: "bg-green-100 text-green-700", icon: "🟢" },
+      medium: { label: "Moyenne", color: "bg-yellow-100 text-yellow-700", icon: "🟡" },
+      high: { label: "Haute", color: "bg-red-100 text-red-700", icon: "🔴" }
     };
-    return colors[priority] || "bg-gray-100 text-gray-700 border-gray-200";
+    return configs[priority] || configs.medium;
   };
 
-  const formatDate = (date) => {
-    if (!date) return "Non renseigné";
-    return new Date(date).toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric'
-    });
+  const formatDateTime = (date) => {
+    if (!date) return "Date inconnue";
+    const d = new Date(date);
+    const now = new Date();
+    const diffDays = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return "Aujourd'hui";
+    if (diffDays === 1) return "Hier";
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  const infoSections = [
-    {
-      title: "Informations personnelles",
-      icon: User,
-      color: "text-blue-500",
-      bgColor: "bg-blue-50",
-      fields: [
-        { label: "Nom complet", value: lead.name, icon: User, color: "text-blue-500" },
-        { label: "Ville", value: lead.city, icon: MapPin, color: "text-green-500" },
-        { label: "Contact", value: lead.contact_name, icon: UserCheck, color: "text-purple-500" },
-      ]
-    },
-    {
-      title: "Coordonnées",
-      icon: Mail,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-50",
-      fields: [
-        { label: "Email", value: lead.contact_email, icon: Mail, color: "text-indigo-500" },
-        { label: "Téléphone", value: lead.contact_phone, icon: Phone, color: "text-green-500" },
-      ]
-    },
-    {
-      title: "Suivi & Gestion",
-      icon: Tag,
-      color: "text-orange-500",
-      bgColor: "bg-orange-50",
-      fields: [
-        { 
-          label: "Statut", 
-          value: lead.status, 
-          icon: Tag, 
-          color: "text-purple-500",
-          badge: true,
-          badgeColor: getStatusColor(lead.status)
-        },
-        { 
-          label: "Priorité", 
-          value: lead.priority, 
-          icon: Flag, 
-          color: "text-red-500",
-          badge: true,
-          badgeColor: getPriorityColor(lead.priority)
-        },
-        { label: "Source", value: lead.source?.name, icon: Globe, color: "text-cyan-500" },
-        { label: "Catégorie", value: lead.category?.name, icon: FolderOpen, color: "text-yellow-500" },
-        { label: "Assigné à", value: lead.assignedTo?.nom, icon: User, color: "text-pink-500" },
-      ]
-    }
-  ];
+  const formatTime = (date) => {
+    if (!date) return "";
+    return new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getStageName = (stageId) => {
+    const stages = {
+      1: 'Nouveau',
+      2: 'Contacté', 
+      3: 'Négociation',
+      4: 'Converti',
+      5: 'Perdu'
+    };
+    return stages[stageId] || `Stage ${stageId}`;
+  };
+
+  const statusConfig = getStatusConfig(lead.status);
+  const priorityConfig = getPriorityConfig(lead.priority);
+
+  // تحضير الـ timeline مرتب حسب التاريخ
+  const sortedHistory = [...history].sort((a, b) => 
+    new Date(b.created_at) - new Date(a.created_at)
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl animate-slideUp">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-white rounded-xl shadow-2xl">
         
-        {/* Header avec gradient et actions */}
-        <div className="sticky top-0 z-10 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 py-6">
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
-                  <Briefcase className="w-6 h-6 text-white" />
+        {/* ========== HEADER ========== */}
+        <div className="sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-5">
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                  <Building2 className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold tracking-tight">
-                    {lead.name || "Lead sans nom"}
-                  </h2>
-                  <p className="text-blue-100 text-sm mt-1">
-                    ID: #{lead.id || "N/A"} • Créé le {formatDate(lead.created_at)}
-                  </p>
+                  <h2 className="text-xl font-bold text-gray-900">{lead.name}</h2>
+                  <p className="text-sm text-gray-500">Opportunité {lead.name}</p>
                 </div>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 hover:scale-105">
-                <Edit3 className="w-5 h-5" />
-              </button>
-              <button className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 hover:scale-105">
-                <Share2 className="w-5 h-5" />
-              </button>
-              <button className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 hover:scale-105">
-                <Download className="w-5 h-5" />
-              </button>
-              <button className="p-2 rounded-lg bg-white/10 hover:bg-red-500/30 transition-all duration-200 hover:scale-105">
-                <Trash2 className="w-5 h-5" />
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-200 hover:scale-105 ml-2"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Corps avec sections organisées */}
-        <div className="p-8 space-y-8">
-          {infoSections.map((section, idx) => (
-            <div key={idx} className="animate-slideIn" style={{ animationDelay: `${idx * 0.1}s` }}>
-              <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100">
-                <div className={`p-2 rounded-xl ${section.bgColor}`}>
-                  <section.icon className={`w-5 h-5 ${section.color}`} />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-800">{section.title}</h3>
-                <div className="flex-1"></div>
-                <span className="text-xs text-gray-400">{section.fields.length} informations</span>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {section.fields.map((field, fieldIdx) => {
-                  const IconComponent = field.icon;
-                  const displayValue = field.value || "Non renseigné";
-                  const isPlaceholder = !field.value;
-                  
-                  return (
-                    <div 
-                      key={fieldIdx}
-                      className="group relative rounded-xl border border-gray-200 bg-white p-4 transition-all duration-300 hover:shadow-lg hover:border-gray-300 hover:scale-[1.02]"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-lg ${isPlaceholder ? 'bg-gray-100' : 'bg-gray-50'} group-hover:bg-gradient-to-br group-hover:from-blue-50 group-hover:to-indigo-50 transition-all duration-300`}>
-                          <IconComponent className={`w-4 h-4 ${isPlaceholder ? 'text-gray-400' : field.color}`} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
-                            {field.label}
-                          </p>
-                          {field.badge ? (
-                            <span className={`inline-flex items-center px-3 py-1 rounded-lg text-sm font-medium border ${field.badgeColor}`}>
-                              {displayValue === "new" ? "Nouveau" :
-                               displayValue === "contacted" ? "Contacté" :
-                               displayValue === "negotiation" ? "Négociation" :
-                               displayValue === "converted" ? "Converti" :
-                               displayValue === "lost" ? "Perdu" :
-                               displayValue === "low" ? "Faible" :
-                               displayValue === "medium" ? "Moyenne" :
-                               displayValue === "high" ? "Élevée" :
-                               displayValue}
-                            </span>
-                          ) : (
-                            <p className={`text-sm font-medium break-words ${isPlaceholder ? 'text-gray-400 italic' : 'text-gray-900'}`}>
-                              {displayValue}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      
-                      {/* Effet de bordure au hover */}
-                      <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-500/0 via-blue-500/0 to-indigo-500/0 group-hover:from-blue-500/5 group-hover:to-indigo-500/5 transition-all duration-300 pointer-events-none" />
-                    </div>
-                  );
-                })}
+              {/* Badges comme dans l'image */}
+              <div className="flex flex-wrap gap-2 mt-3">
+                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${statusConfig.color}`}>
+                  <span>{statusConfig.icon}</span>
+                  <span>{statusConfig.label}</span>
+                </div>
+                <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${priorityConfig.color}`}>
+                  <span>{priorityConfig.icon}</span>
+                  <span>{priorityConfig.label}</span>
+                </div>
+                {lead.potential_value && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-700">
+                    <Award size={12} />
+                    <span>{parseInt(lead.potential_value).toLocaleString()} MAD</span>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
-
-          {/* Section supplémentaire - Activité récente */}
-          <div className="animate-slideIn" style={{ animationDelay: "0.3s" }}>
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100">
-              <div className="p-2 rounded-xl bg-purple-50">
-                <Clock className="w-5 h-5 text-purple-500" />
-              </div>
-              <h3 className="text-lg font-semibold text-gray-800">Activité récente</h3>
             </div>
             
-            <div className="space-y-3">
-              {[
-                { action: "Lead créé", date: lead.created_at, icon: Calendar, color: "text-green-500" },
-                { action: "Dernière modification", date: lead.updated_at, icon: Clock, color: "text-blue-500" },
-              ].map((activity, idx) => (
-                <div key={idx} className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-all duration-200">
-                  <div className="p-1.5 rounded-lg bg-white">
-                    <activity.icon className={`w-4 h-4 ${activity.color}`} />
+            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition">
+              <X size={20} className="text-gray-500" />
+            </button>
+          </div>
+        </div>
+
+        {/* ========== BODY ========== */}
+        <div className="p-6">
+          
+          {/* SECTION INFORMATIONS - 3 colonnes comme image */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Colonne 1: Infos générales */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-gray-700">
+                <Building2 size={16} />
+                <span className="text-sm font-medium">Entreprise</span>
+              </div>
+              <p className="text-gray-900 pl-6">{lead.name || "—"}</p>
+              
+              {lead.city && (
+                <>
+                  <div className="flex items-center gap-2 text-gray-700 mt-3">
+                    <MapPin size={16} />
+                    <span className="text-sm font-medium">Ville</span>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-700">{activity.action}</p>
-                    <p className="text-xs text-gray-500">{formatDate(activity.date)}</p>
-                  </div>
-                  <HelpCircle className="w-4 h-4 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <p className="text-gray-900 pl-6">{lead.city}</p>
+                </>
+              )}
+            </div>
+            
+            {/* Colonne 2: Contact */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-gray-700">
+                <User size={16} />
+                <span className="text-sm font-medium">Contact</span>
+              </div>
+              <div className="pl-6 space-y-2">
+                {lead.contact_name && <p className="text-gray-900">{lead.contact_name}</p>}
+                {lead.contact_email && (
+                  <a href={`mailto:${lead.contact_email}`} className="text-indigo-600 hover:underline text-sm block">
+                    {lead.contact_email}
+                  </a>
+                )}
+                {lead.contact_phone && (
+                  <a href={`tel:${lead.contact_phone}`} className="text-gray-600 text-sm block">
+                    {lead.contact_phone}
+                  </a>
+                )}
+              </div>
+            </div>
+            
+            {/* Colonne 3: Commercial */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-gray-700">
+                <TrendingUp size={16} />
+                <span className="text-sm font-medium">Commercial</span>
+              </div>
+              <div className="pl-6 space-y-2">
+                <p className="text-gray-900">
+                  {lead.assignedTo?.name || lead.assigned_to?.name || lead.assigned_to_name || "Non assigné"}
+                </p>
+                {lead.source?.name && (
+                  <p className="text-xs text-gray-500">Source: {lead.source.name}</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ========== SECTION ACTIVITÉ RÉCENTE ========== */}
+          <div>
+            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-gray-200">
+              <Activity size={18} className="text-indigo-600" />
+              <h3 className="text-base font-semibold text-gray-800">Activité récente</h3>
+              {loadingHistory && (
+                <div className="ml-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-indigo-600 border-t-transparent"></div>
                 </div>
-              ))}
+              )}
+            </div>
+
+            <div className="space-y-0">
+              {sortedHistory.length > 0 ? (
+                sortedHistory.map((item, index) => {
+                  const isCreation = !item.from_stage_id && item.description?.includes('créé');
+                  const userName = item.user?.name || item.user?.prenom || 'Utilisateur';
+                  const isFirst = index === 0;
+                  
+                  // استخراج الـ description مباشرة
+                  let displayDescription = item.description || '';
+                  
+                  // إذا كانت description فارغة، نحاول نصنعها
+                  if (!displayDescription && item.to_stage) {
+                    const fromName = item.from_stage?.name || 'étape précédente';
+                    const toName = item.to_stage?.name;
+                    displayDescription = `Déplacement de ${fromName} vers ${toName}`;
+                  }
+                  
+                  return (
+                    <div key={item.id || index} className="relative">
+                      {/* Ligne verticale */}
+                      {index !== sortedHistory.length - 1 && (
+                        <div className="absolute left-5 top-8 bottom-0 w-0.5 bg-gray-200"></div>
+                      )}
+                      
+                      <div className={`relative flex gap-4 pb-5 ${isFirst ? '' : 'pt-2'}`}>
+                        {/* Cercle avec icône */}
+                        <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center z-10 ${
+                          isCreation ? 'bg-emerald-100' : 'bg-indigo-100'
+                        }`}>
+                          {isCreation ? (
+                            <UserPlus size={18} className="text-emerald-600" />
+                          ) : (
+                            <PenTool size={18} className="text-indigo-600" />
+                          )}
+                        </div>
+                        
+                        {/* Contenu */}
+                        <div className="flex-1">
+                          <div className="bg-gray-50 rounded-lg p-4">
+                            <p className="text-sm text-gray-700">
+                              <span className="font-semibold">{userName}</span>{" "}
+                              {displayDescription}
+                            </p>
+                            
+                            <div className="flex items-center gap-3 mt-3 text-xs text-gray-400">
+                              <span className="flex items-center gap-1">
+                                <Calendar size={10} />
+                                {formatDateTime(item.created_at)}
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Clock size={10} />
+                                {formatTime(item.created_at)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : !loadingHistory ? (
+                <div className="text-center py-12 bg-gray-50 rounded-lg">
+                  <Activity size={40} className="mx-auto text-gray-300 mb-3" />
+                  <p className="text-gray-500">Aucune activité récente</p>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
 
-        {/* Footer avec actions */}
-        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-8 py-4 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-6 py-2.5 rounded-xl border-2 border-gray-300 bg-white text-gray-700 font-medium 
-            hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 hover:shadow-md"
-          >
+        {/* ========== FOOTER ========== */}
+        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 flex justify-end gap-3 rounded-b-xl">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition">
             Fermer
           </button>
-          
+          <button className="px-4 py-2 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">
+            Modifier
+          </button>
         </div>
       </div>
-
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        
-        @keyframes slideUp {
-          from {
-            opacity: 0;
-            transform: translateY(30px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateX(-20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-        
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out;
-        }
-        
-        .animate-slideUp {
-          animation: slideUp 0.4s ease-out;
-        }
-        
-        .animate-slideIn {
-          animation: slideIn 0.3s ease-out forwards;
-          opacity: 0;
-        }
-      `}</style>
     </div>
   );
 }

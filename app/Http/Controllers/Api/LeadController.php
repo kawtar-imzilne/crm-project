@@ -5,17 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Lead;
+use Illuminate\Support\Facades\Auth;
 
 class LeadController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
-        $query = Lead::with(['category','source','assignedTo']);
+        $query = Lead::with([
+            'category',
+            'source',
+            'assignedTo',
+            'createdBy',  // ⭐ AJOUTER
+            'updatedBy'   // ⭐ AJOUTER
+        ]);
 
-        // filtres
         if ($request->status) {
             $query->where('status', $request->status);
         }
@@ -33,54 +36,103 @@ class LeadController extends Controller
         );
     }
 
-    // POST /api/leads
     public function store(Request $request)
-{
-    $validated = $request->validate([
-        'name' => 'required|string|max:255',
-        'city' => 'nullable|string|max:255',
-
-        'contact_name' => 'nullable|string|max:255',
-        'contact_email' => 'nullable|email|max:255',
-        'contact_phone' => 'nullable|string|max:20',
-
-        'priority' => 'required|in:low,medium,high',
-        'status' => 'required|in:new,contacted,negotiation,converted,lost',
-
-        'category_id' => 'nullable|exists:categories,id',
-        'source_id' => 'nullable|exists:lead_sources,id',
-        'assigned_to' => 'nullable|exists:users,id',
-    ]);
-
-    $lead = Lead::create($validated);
-
-    return response()->json([
-        'message' => 'Lead created successfully',
-        'data' => $lead
-    ], 201);
-}
-    // GET /api/leads/{id}
-    public function show($id)
     {
-        $lead = Lead::with(['category','source','assignedTo'])->findOrFail($id);
-        return response()->json($lead);
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:20',
+            'priority' => 'required|in:low,medium,high',
+            'status' => 'required|in:new,contacted,negotiation,converted,lost',
+            'interest_level' => 'nullable|in:high,medium,low',
+            'potential_value' => 'nullable|numeric|min:0',
+            'category_id' => 'nullable|exists:categories,id',
+            'source_id' => 'nullable|exists:lead_sources,id',
+            'assigned_to' => 'nullable|exists:users,id',
+        ]);
+
+        // ⭐ AJOUTER L'UTILISATEUR CONNECTÉ COMME CRÉATEUR
+        $validated['created_by_id'] = Auth::id();
+        
+        $lead = Lead::create($validated);
+        
+        // ⭐ RECHARGER AVEC LES RELATIONS
+        $lead->load(['createdBy', 'assignedTo', 'category', 'source']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Lead created successfully',
+            'data' => $lead
+        ], 201);
     }
 
-    // PUT /api/leads/{id}
+    public function show($id)
+    {
+        $lead = Lead::with([
+            'category',
+            'source',
+            'assignedTo',
+            'createdBy',  // ⭐ AJOUTER
+            'updatedBy'   // ⭐ AJOUTER
+        ])->findOrFail($id);
+        
+        $leadArray = $lead->toArray();
+        $leadArray['assigned_to_name'] = optional($lead->assignedTo)->name;
+        
+        return response()->json([
+            'success' => true,
+            'data' => $leadArray
+        ]);
+    }
+
     public function update(Request $request, $id)
     {
         $lead = Lead::findOrFail($id);
+        
+        $validated = $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:20',
+            'priority' => 'sometimes|in:low,medium,high',
+            'status' => 'sometimes|in:new,contacted,negotiation,converted,lost',
+            'interest_level' => 'nullable|in:high,medium,low',
+            'potential_value' => 'nullable|numeric|min:0',
+            'category_id' => 'nullable|exists:categories,id',
+            'source_id' => 'nullable|exists:lead_sources,id',
+            'assigned_to' => 'nullable|exists:users,id',
+        ]);
+        
+        // ⭐ AJOUTER LE MODIFICATEUR
+        $validated['updated_by_id'] = Auth::id();
+        
+        $lead->update($validated);
+        
+        // ⭐ RECHARGER AVEC LES RELATIONS
+        $lead->load(['createdBy', 'updatedBy', 'assignedTo', 'category', 'source']);
 
-        $lead->update($request->all());
-
-        return response()->json($lead);
+        return response()->json([
+            'success' => true,
+            'message' => 'Lead updated successfully',
+            'data' => $lead
+        ]);
     }
 
-    // DELETE /api/leads/{id}
     public function destroy($id)
     {
-        Lead::findOrFail($id)->delete();
+        $lead = Lead::findOrFail($id);
+        $lead->delete();
 
-        return response()->json(['message' => 'Deleted']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Lead deleted successfully'
+        ]);
     }
 }
