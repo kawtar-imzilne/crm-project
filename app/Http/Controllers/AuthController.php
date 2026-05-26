@@ -91,6 +91,12 @@ class AuthController extends Controller
     public function me()
     {
         return response()->json(auth()->user());
+         try {
+            $user = JWTAuth::parseToken()->authenticate();
+            return response()->json($user);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
     }
 
     // LOGOUT
@@ -116,4 +122,6 @@ class AuthController extends Controller
             'token' => JWTAuth::refresh()
         ]);
     }
+
+   
 }

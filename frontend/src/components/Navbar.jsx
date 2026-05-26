@@ -14,8 +14,11 @@ import {
   User,
   HelpCircle,
   Moon,
-  Sun
+  Sun,
+  UserCircle
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import ProfileSettingsModal from "./ProfileSettingsModal";
 
 const titleMap = {
   "/home": { title: "Tableau de bord", icon: LayoutDashboard, description: "Vue d'ensemble de votre activité" },
@@ -29,8 +32,18 @@ const titleMap = {
 
 export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
   const location = useLocation();
+  const { user: contextUser } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  
+  // Use context user if available, fallback to props
+  const user = contextUser || { name: userName, role: userRole, avatar_path: userAvatar };
+  const displayName = user?.name || user?.nom || `${user?.prenom || ''} ${user?.nom || ''}`.trim() || "Utilisateur";
+  
+  // Vérifier si l'utilisateur a un avatar
+  const hasAvatar = user?.avatar_path && user.avatar_path !== null;
+  const avatarUrl = hasAvatar ? `http://localhost:8000/storage/${user.avatar_path}` : null;
   
   const currentPage = titleMap[location.pathname] || { 
     title: "Luxpure CRM", 
@@ -46,40 +59,35 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
 
   return (
     <header className="sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border-b border-slate-700/50 shadow-lg">
-      <div className="flex items-center justify-between px-6 py-4">
-        {/* Left Section - Title & Description */}
-        <div className="flex items-center gap-4">
-          {/* Page Icon */}
-          <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-lg">
-            <IconComponent className="h-5 w-5 text-white" />
+      <div className="flex items-center justify-between px-4 py-1.5">
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-lg">
+            <IconComponent className="h-4 w-4 text-white" />
           </div>
           
-          {/* Title & Breadcrumb */}
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
                 CRM Dashboard
               </p>
-              <span className="text-slate-600 text-xs">/</span>
-              <span className="text-xs text-indigo-400 font-medium">
+              <span className="text-slate-600 text-[10px]">/</span>
+              <span className="text-[10px] text-indigo-400 font-medium">
                 {currentPage.title}
               </span>
             </div>
-            <h1 className="text-xl lg:text-2xl font-bold text-white tracking-tight mt-0.5">
+            <h1 className="text-base lg:text-lg font-bold text-white tracking-tight">
               {currentPage.title}
             </h1>
-            <p className="text-xs text-slate-400 mt-0.5 hidden lg:block">
+            <p className="text-[10px] text-slate-400 hidden lg:block">
               {currentPage.description}
             </p>
           </div>
         </div>
 
-        {/* Right Section - Actions & User */}
-        <div className="flex items-center gap-3">
-          {/* Date Display */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-xs text-slate-300">
+        <div className="flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-800/50 border border-slate-700">
+            <Calendar className="h-3 w-3 text-slate-400" />
+            <span className="text-[10px] text-slate-300">
               {new Date().toLocaleDateString('fr-FR', { 
                 weekday: 'long', 
                 day: 'numeric', 
@@ -89,54 +97,50 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
             </span>
           </div>
 
-          {/* Notifications Button */}
-          <button className="relative p-2 rounded-lg bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200 group">
-            <Bell className="h-4 w-4 text-slate-400 group-hover:text-white transition-colors" />
-            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-slate-800" />
+          <button className="relative p-1.5 rounded-lg bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200 group">
+            <Bell className="h-3.5 w-3.5 text-slate-400 group-hover:text-white transition-colors" />
+            <span className="absolute top-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-1 ring-slate-800" />
           </button>
 
-          {/* Dark Mode Toggle */}
           <button 
             onClick={toggleDarkMode}
-            className="p-2 rounded-lg bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200"
+            className="p-1.5 rounded-lg bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200"
           >
             {isDarkMode ? (
-              <Sun className="h-4 w-4 text-yellow-400" />
+              <Sun className="h-3.5 w-3.5 text-yellow-400" />
             ) : (
-              <Moon className="h-4 w-4 text-slate-400" />
+              <Moon className="h-3.5 w-3.5 text-slate-400" />
             )}
           </button>
 
-          {/* User Profile Dropdown */}
           <div className="relative">
             <button
               onClick={() => setIsProfileOpen(!isProfileOpen)}
-              className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200 group"
+              className="flex items-center gap-2 pl-2 pr-2 py-1 rounded-xl bg-slate-800/50 border border-slate-700 hover:bg-slate-700/50 transition-all duration-200 group"
             >
-              {/* Avatar */}
               <div className="relative">
-                <div className="h-8 w-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm shadow-lg">
-                  {userAvatar ? (
-                    <img src={userAvatar} alt={userName} className="h-full w-full rounded-full object-cover" />
+                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold text-xs shadow-lg overflow-hidden">
+                  {hasAvatar && avatarUrl ? (
+                    // Afficher l'image si l'utilisateur a un avatar
+                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                   ) : (
-                    userName?.charAt(0)?.toUpperCase() || "U"
+                    // Afficher l'icône UserCircle si pas d'avatar
+                    <UserCircle className="h-5 w-5 text-white" strokeWidth={1.5} />
                   )}
                 </div>
-                <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-slate-800" />
+                <div className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-1 ring-slate-800" />
               </div>
               
-              {/* User Name */}
               <div className="hidden lg:block text-left">
-                <p className="text-sm font-medium text-white">
-                  {userName || "Utilisateur"}
+                <p className="text-xs font-medium text-white">
+                  {displayName}
                 </p>
-                <p className="text-xs text-slate-400">{userRole || "Administrateur"}</p>
+                <p className="text-[10px] text-slate-400">{user?.role || userRole || "Utilisateur"}</p>
               </div>
               
-              <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Dropdown Menu */}
             {isProfileOpen && (
               <>
                 <div 
@@ -144,15 +148,19 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
                   onClick={() => setIsProfileOpen(false)}
                 />
                 <div className="absolute right-0 mt-2 w-56 bg-slate-800 rounded-xl shadow-xl border border-slate-700 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                  {/* User Info */}
                   <div className="px-4 py-3 border-b border-slate-700">
-                    <p className="text-sm font-medium text-white">{userName || "Utilisateur"}</p>
+                    <p className="text-sm font-medium text-white">{displayName}</p>
                     <p className="text-xs text-slate-400 mt-0.5">Connecté depuis aujourd'hui</p>
                   </div>
                   
-                  {/* Menu Items */}
                   <div className="py-1">
-                    <button className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 transition-colors">
+                    <button 
+                      onClick={() => {
+                        setIsProfileSettingsOpen(true);
+                        setIsProfileOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 transition-colors"
+                    >
                       <User className="h-4 w-4" />
                       Mon profil
                     </button>
@@ -166,10 +174,8 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
                     </button>
                   </div>
                   
-                  {/* Divider */}
                   <div className="border-t border-slate-700 my-1" />
                   
-                  {/* Logout Button */}
                   <button 
                     onClick={onLogout}
                     className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-400 hover:bg-slate-700 transition-colors"
@@ -183,6 +189,7 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
           </div>
         </div>
       </div>
+      <ProfileSettingsModal isOpen={isProfileSettingsOpen} onClose={() => setIsProfileSettingsOpen(false)} />
     </header>
   );
 }

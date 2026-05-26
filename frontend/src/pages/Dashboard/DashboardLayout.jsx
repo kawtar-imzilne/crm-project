@@ -45,24 +45,36 @@ export default function DashboardLayout() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[#0B1220] text-white">
-        Chargement...
+      <div className="relative flex items-center justify-center h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative">
+            <div className="w-16 h-16 border-4 border-blue-300 rounded-full animate-spin border-t-blue-600"></div>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full animate-pulse"></div>
+            </div>
+          </div>
+          <p className="text-white text-lg font-medium animate-pulse">Chargement de votre espace...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex bg-white min-h-screen overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100">
       <Sidebar 
         onLogout={handleLogout}
         userName={user?.nom || user?.name || "Utilisateur"}
         userRole={user?.role || "Administrateur"}
       />
 
-      <div className="flex-1 flex flex-col min-h-screen">
-        <Navbar userName={user?.nom || user?.name || "Utilisateur"} />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <Navbar 
+          userName={user?.nom || user?.name || "Utilisateur"} 
+          userRole={user?.role || "Administrateur"}
+          onLogout={handleLogout}
+        />
 
-        <main className="flex-1 overflow-hidden p-6 pt-24 bg-white">
+        <main className="flex-1 overflow-y-auto">
           <Outlet />
         </main>
       </div>

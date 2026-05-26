@@ -11,14 +11,18 @@ class TicketMessage extends Model
 
     protected $fillable = [
         'ticket_id',
-        'sender_id',
-        'sender_type',
         'message',
+        'sender_id',
+        'sender_type'
     ];
 
-    // Relationships
     public function ticket()
     {
         return $this->belongsTo(Ticket::class);
+    }
+
+    public function sender()
+    {
+        return $this->morphTo();
     }
 }

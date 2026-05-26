@@ -64,5 +64,33 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+        User::factory()->create([
+            'name' => 'Test User',
+            'nom' => 'Test',
+            'prenom' => 'User',
+            'email' => 'test@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'viewer',
+        ]);
+
+        User::factory()->create([
+            'name' => 'Admin User',
+            'nom' => 'Admin',
+            'prenom' => 'User',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+        ]);
+
+        // Example test data for overdue invoice
+        \App\Models\Client::factory()->create();
+        \App\Models\Invoice::create([
+            'client_id' => 1,
+            'total_amount' => 100.00,
+            'status' => 'unpaid',
+            'issued_date' => now()->subDays(30),
+            'due_date' => now()->subDays(5), // Past due date
+        ]);
+
     }
 }

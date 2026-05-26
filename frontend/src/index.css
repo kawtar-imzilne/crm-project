@@ -121,3 +121,60 @@
 .animate-in {
     animation: fadeIn 0.2s ease-out;
 }
+
+
+/* Reset CSS - Supprime tous les espaces par défaut */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Supprime les marges du body */
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Le root prend toute la hauteur sans débordement */
+#root {
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Animation fadeInUp sans marges */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.2s ease-out;
+}
+
+/* Scrollbar personnalisée (optionnel) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}

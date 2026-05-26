@@ -38,7 +38,7 @@ export default function Login() {
       }
 
       setSuccess("Connexion réussie ! Redirection...");
-      setTimeout(() => navigate("/home"), 1500);
+      setTimeout(() => navigate("/dashboard"), 1500);
     } catch (err) {
       setError(err.response?.data?.message || "Email ou mot de passe incorrect");
     } finally {

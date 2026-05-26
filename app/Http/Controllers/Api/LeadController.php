@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Lead;
+use App\Services\ObjectiveService;
 use Illuminate\Support\Facades\Auth;
 
 class LeadController extends Controller
@@ -114,6 +115,10 @@ class LeadController extends Controller
         $validated['updated_by_id'] = Auth::id();
         
         $lead->update($validated);
+
+        if (($validated['status'] ?? null) === 'converted') {
+            app(ObjectiveService::class)->refreshObjectivesForLead($lead);
+        }
         
         // ⭐ RECHARGER AVEC LES RELATIONS
         $lead->load(['createdBy', 'updatedBy', 'assignedTo', 'category', 'source']);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Objective;
 
 class Lead extends Model
 {
@@ -67,6 +68,11 @@ class Lead extends Model
         return $this->hasMany(LeadActivity::class);
     }
 
+    public function objectives()
+    {
+        return $this->belongsToMany(Objective::class, 'objective_lead')->withTimestamps();
+    }
+
     public function pipelineLeads()
     {
         return $this->hasMany(PipelineLead::class);
@@ -81,4 +87,5 @@ class Lead extends Model
     {
         return $this->hasOneThrough(PipelineStage::class, PipelineLead::class, 'lead_id', 'id', 'id', 'stage_id');
     }
+    
 }

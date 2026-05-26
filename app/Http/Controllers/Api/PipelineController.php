@@ -8,6 +8,7 @@ use App\Models\Pipeline;
 use App\Models\PipelineStage;
 use App\Models\PipelineHistory;
 use App\Models\Lead;
+use App\Services\ObjectiveService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -240,6 +241,10 @@ class PipelineController extends Controller
                 'status' => $newStatus,
                 'updated_by_id' => $userId
             ]);
+
+            if ($newStatus === 'converted') {
+                app(ObjectiveService::class)->refreshObjectivesForLead($lead);
+            }
             
             // Préparer la description détaillée
             $description = $request->description;

@@ -17,7 +17,10 @@ class User extends Authenticatable implements JWTSubject
         'email',
         'password',
         'role',
+        'avatar_path',
     ];
+
+    protected $appends = ['name'];
 
     protected $hidden = [
         'password',
@@ -39,5 +42,20 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    public function getNameAttribute()
+    {
+        return trim(sprintf('%s %s', $this->prenom ?? '', $this->nom ?? ''));
+    }
+
+    public function assignedTickets()
+    {
+        return $this->hasMany(Ticket::class, 'assigned_to');
+    }
+
+    public function objectives()
+    {
+        return $this->hasMany(Objective::class, 'created_by');
     }
 }

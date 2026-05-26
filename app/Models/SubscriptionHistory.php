@@ -9,6 +9,9 @@ class SubscriptionHistory extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+    protected $table = 'subscription_history';
+
     protected $fillable = [
         'subscription_id',
         'old_status',

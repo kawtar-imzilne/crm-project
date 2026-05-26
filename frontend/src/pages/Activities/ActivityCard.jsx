@@ -19,6 +19,7 @@ const getTypeConfig = (type) => {
 const getStatusBadge = (status) => {
   const badges = {
     pending: { label: 'En attente', bgColor: 'bg-yellow-100', textColor: 'text-yellow-800' },
+    in_progress: { label: 'En cours', bgColor: 'bg-sky-100', textColor: 'text-sky-800' },
     completed: { label: 'Terminé', bgColor: 'bg-green-100', textColor: 'text-green-800' },
     cancelled: { label: 'Annulé', bgColor: 'bg-red-100', textColor: 'text-red-800' },
   };
@@ -82,6 +83,16 @@ const ActivityCard = ({ activity, onUpdate }) => {
                     Haute priorité
                   </span>
                 )}
+                {activity.priority === 'medium' && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                    Priorité moyenne
+                  </span>
+                )}
+                {activity.priority === 'low' && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                    Priorité basse
+                  </span>
+                )}
               </div>
               
               {activity.subject && (
@@ -93,12 +104,15 @@ const ActivityCard = ({ activity, onUpdate }) => {
               )}
               
               <div className="flex flex-wrap gap-4 text-xs text-gray-500">
-                {activity.user && (
-                  <span className="inline-flex items-center"><UserIcon className="h-3 w-3 mr-1" />{activity.user.name}</span>
+                {(activity.assigned_to?.name || activity.user?.name) && (
+                  <span className="inline-flex items-center"><UserIcon className="h-3 w-3 mr-1" />{activity.assigned_to?.name || activity.user?.name}</span>
                 )}
                 <span className="inline-flex items-center"><CalendarIcon className="h-3 w-3 mr-1" />{new Date(activity.created_at).toLocaleString()}</span>
                 {activity.due_date && (
                   <span className="inline-flex items-center"><ClockIcon className="h-3 w-3 mr-1" />Échéance: {new Date(activity.due_date).toLocaleString()}</span>
+                )}
+                {activity.reminder && (
+                  <span className="inline-flex items-center"><ClockIcon className="h-3 w-3 mr-1" />Rappel: {activity.reminder === '30_minutes' ? '30 min avant' : activity.reminder === '1_hour' ? '1 h avant' : '1 jour avant'}</span>
                 )}
               </div>
             </div>

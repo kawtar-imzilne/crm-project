@@ -2,12 +2,11 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
   Home,
+  Bell,
   Users,
-  CreditCard,
   Layers,
   Ticket,
   Percent,
-  Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -20,12 +19,16 @@ import {
   BarChart3,
   FileText,
   Menu,
-  X
+  X,
+  CreditCard,
+  Settings,
+  Target
 } from "lucide-react";
 
 const navItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, badge: null, color: "indigo" },
   { label: "Leads", path: "/leads", icon: Users, badge: null, color: "blue" },
+  { label: "Objectifs", path: "/objectives", icon: Target, badge: null, color: "fuchsia" },
   { label: "Clients", path: "/clients", icon: Briefcase, badge: null, color: "emerald" },
   { label: "Pipeline", path: "/kanban", icon: Layers, badge: null, color: "purple" },
   { label: "Paiements", path: "/payments", icon: CreditCard, badge: null, color: "green" },
@@ -41,7 +44,6 @@ export default function Sidebar({ onLogout, userName, userRole }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const location = useLocation();
 
-  // Fermer le menu mobile quand on change de page
   useEffect(() => {
     setIsMobileOpen(false);
   }, [location]);
@@ -63,6 +65,7 @@ export default function Sidebar({ onLogout, userName, userRole }) {
       green: { active: "from-green-600 to-green-700", hover: "hover:bg-green-500/10" },
       orange: { active: "from-orange-600 to-orange-700", hover: "hover:bg-orange-500/10" },
       red: { active: "from-red-600 to-red-700", hover: "hover:bg-red-500/10" },
+      fuchsia: { active: "from-fuchsia-600 to-fuchsia-700", hover: "hover:bg-fuchsia-500/10" },
       teal: { active: "from-teal-600 to-teal-700", hover: "hover:bg-teal-500/10" },
       cyan: { active: "from-cyan-600 to-cyan-700", hover: "hover:bg-cyan-500/10" },
       gray: { active: "from-gray-600 to-gray-700", hover: "hover:bg-gray-500/10" },
@@ -71,7 +74,6 @@ export default function Sidebar({ onLogout, userName, userRole }) {
   };
 
   const sidebarWidth = isCollapsed ? "w-20" : "w-64";
-  const contentMargin = isCollapsed ? "ml-20" : "ml-64";
 
   return (
     <>
@@ -96,9 +98,9 @@ export default function Sidebar({ onLogout, userName, userRole }) {
         className={`
           ${sidebarWidth} h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 
           border-r border-slate-700/50 flex flex-col justify-between shadow-2xl
-          transition-all duration-300 ease-in-out fixed left-0 top-0 z-40
+          transition-all duration-300 ease-in-out
           ${isCollapsed ? 'lg:w-20' : 'lg:w-64'}
-          ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          ${isMobileOpen ? 'fixed left-0 top-0 z-50' : 'hidden lg:flex'}
         `}
       >
         {/* Header with Logo & Collapse Button */}
@@ -212,15 +214,7 @@ export default function Sidebar({ onLogout, userName, userRole }) {
           </button>
 
           {/* Logout Button */}
-          <button
-            onClick={onLogout}
-            className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white transition-all duration-200 shadow-md ${isCollapsed ? 'justify-center' : ''}`}
-            title={isCollapsed ? "Déconnexion" : ""}
-          >
-            <LogOut size={16} />
-            {!isCollapsed && <span>Déconnexion</span>}
-          </button>
-
+         
           {/* Version Info */}
           {!isCollapsed && (
             <p className="text-center text-xs text-slate-500 mt-4">
@@ -229,9 +223,6 @@ export default function Sidebar({ onLogout, userName, userRole }) {
           )}
         </div>
       </aside>
-
-      {/* Spacer for content */}
-      <div className={`hidden lg:block ${contentMargin} transition-all duration-300`} />
     </>
   );
 }

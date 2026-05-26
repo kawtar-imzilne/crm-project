@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
-import { Users, TrendingUp, DollarSign, Calendar } from "lucide-react";
-import api from "../../services/api";
+import { Users, TrendingUp, DollarSign, Calendar, Bell } from "lucide-react";
+import { getNotifications } from "../../services/notificationService";
+
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -10,6 +11,7 @@ export default function Dashboard() {
     activeTasks: 0,
     upcomingEvents: 0
   });
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,6 +25,9 @@ export default function Dashboard() {
           activeTasks: 8,
           upcomingEvents: 3
         });
+
+        const response = await getNotifications({ per_page: 3 });
+        setNotifications(response.data.data || []);
       } catch (error) {
         console.error("Erreur lors du chargement des statistiques:", error);
       } finally {
@@ -103,6 +108,33 @@ export default function Dashboard() {
             <p className="text-xs text-muted-foreground">
               Cette semaine
             </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6">
+        <Card>
+          <CardHeader className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Notifications récentes</CardTitle>
+            </div>
+            <span className="text-xs text-muted-foreground">{notifications.filter((notif) => !notif.read_at).length} non lues</span>
+          </CardHeader>
+          <CardContent>
+            {notifications.length === 0 ? (
+              <div className="text-sm text-gray-500">Aucune notification récente.</div>
+            ) : (
+              <div className="space-y-4">
+                {notifications.map((notif) => (
+                  <div key={notif.id} className={`p-3 rounded-lg border ${!notif.read_at ? 'bg-blue-50 border-blue-100' : 'bg-white border-slate-200'}`}>
+                    <p className="text-sm font-semibold">{notif.title}</p>
+                    <p className="text-xs text-gray-600">{notif.message}</p>
+                    <p className="text-xs text-gray-400 mt-1">{new Date(notif.created_at).toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
