@@ -37,4 +37,6 @@ export const refreshSingleObjective = async (id) => {
     throw error;
   }
 };
-// Supprimer un objectif spécifique
+export const getDashboardStats = (params) => {
+  return api.get('/dashboard/stats', { params });
+};

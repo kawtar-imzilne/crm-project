@@ -18,6 +18,7 @@ class User extends Authenticatable implements JWTSubject
         'password',
         'role',
         'avatar_path',
+        'verification_token',
     ];
 
     protected $appends = ['name'];
@@ -57,5 +58,25 @@ class User extends Authenticatable implements JWTSubject
     public function objectives()
     {
         return $this->hasMany(Objective::class, 'created_by');
+    }
+
+    public function conversations()
+    {
+        return $this->belongsToMany(Conversation::class, 'conversation_user')
+            ->withPivot('last_read_at', 'deleted_at')
+            ->withTimestamps()
+            ->wherePivotNull('deleted_at');
+    }
+
+    public function allConversations()
+    {
+        return $this->belongsToMany(Conversation::class, 'conversation_user')
+            ->withPivot('last_read_at', 'deleted_at')
+            ->withTimestamps();
+    }
+
+    public function sentMessages()
+    {
+        return $this->hasMany(Message::class, 'sender_id');
     }
 }

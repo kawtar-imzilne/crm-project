@@ -1,8 +1,11 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Mail\VerifyEmailMail;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use Illuminate\Support\Facades\Http;
 
@@ -13,7 +16,6 @@ class AuthController extends Controller
     {
         $googleToken = $request->credential;
 
-        // Vérifier le token Google
         $response = Http::get('https://oauth2.googleapis.com/tokeninfo', [
             'id_token' => $googleToken
         ]);
@@ -24,7 +26,6 @@ class AuthController extends Controller
 
         $googleUser = $response->json();
 
-        // Chercher ou créer l'utilisateur
         $user = User::where('email', $googleUser['email'])->first();
 
         if (!$user) {
@@ -32,8 +33,9 @@ class AuthController extends Controller
                 'nom' => $googleUser['family_name'] ?? 'User',
                 'prenom' => $googleUser['given_name'] ?? 'Google',
                 'email' => $googleUser['email'],
-                'password' => bcrypt('google_' . uniqid()), // Mot de passe factice
+                'password' => bcrypt('google_' . uniqid()),
                 'avatar' => $googleUser['picture'] ?? null,
+                'email_verified_at' => now(),
             ]);
         }
 
@@ -49,25 +51,27 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-        'nom' => 'required|string|max:100',
-        'prenom' => 'required|string|max:100',
-        'email' => 'required|email|unique:users',
-        'password' => 'required|min:6|confirmed',
+            'nom' => 'required|string|max:100',
+            'prenom' => 'required|string|max:100',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|min:6|confirmed',
         ]);
 
         $user = User::create([
-        'nom' => $request->nom,
-        'prenom' => $request->prenom,
-        'email' => $request->email,
-        'password' => bcrypt($request->password),
+            'nom' => $request->nom,
+            'prenom' => $request->prenom,
+            'email' => $request->email,
+            'password' => bcrypt($request->password),
+            'email_verified_at' => now(),
         ]);
 
         $token = JWTAuth::fromUser($user);
 
         return response()->json([
+            'message' => 'Inscription réussie.',
             'user' => $user,
-            'token' => $token
-        ]);
+            'token' => $token,
+        ], 201);
     }
 
     // LOGIN
@@ -77,12 +81,21 @@ class AuthController extends Controller
 
         if (!$token = JWTAuth::attempt($credentials)) {
             return response()->json([
-                'message' => 'Invalid credentials'
+                'message' => 'Email ou mot de passe incorrect'
             ], 401);
         }
 
+        $user = JWTAuth::user();
+
+        if (!$user->email_verified_at) {
+            return response()->json([
+                'message' => 'Veuillez confirmer votre email avant de vous connecter.',
+                'email' => $user->email,
+            ], 403);
+        }
+
         return response()->json([
-            'user' => JWTAuth::user(),
+            'user' => $user,
             'token' => $token
         ]);
     }
@@ -90,10 +103,8 @@ class AuthController extends Controller
     // GET USER
     public function me()
     {
-        return response()->json(auth()->user());
-         try {
-            $user = JWTAuth::parseToken()->authenticate();
-            return response()->json($user);
+        try {
+            return response()->json(auth()->user());
         } catch (\Exception $e) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }

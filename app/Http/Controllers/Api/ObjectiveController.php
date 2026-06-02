@@ -87,7 +87,15 @@ class ObjectiveController extends Controller
                 'end_date' => 'required|date|after_or_equal:start_date',
             ]);
 
-            $validated['created_by'] = Auth::id();
+            $userId = Auth::id();
+            if (!$userId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Utilisateur non authentifié'
+                ], 401);
+            }
+
+            $validated['created_by'] = $userId;
             $validated['status'] = 'pending';
             $validated['current_amount'] = 0;
 

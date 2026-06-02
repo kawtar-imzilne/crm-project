@@ -2,6 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --bg-page: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-surface: #f8fafc;
+    --bg-hover: #f1f5f9;
+    --bg-input: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --text-on-accent: #ffffff;
+    --border-default: #e2e8f0;
+    --border-light: #f1f5f9;
+    --ring: #e2e8f0;
+    --header-bg: #ffffff;
+    --header-border: #e5e7eb;
+    --sidebar-bg: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --nav-text: #4b5563;
+    --nav-hover: #f3f4f6;
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
+  }
+
+  .dark {
+    --bg-page: #0f172a;
+    --bg-card: #1e293b;
+    --bg-surface: #1e293b;
+    --bg-hover: #334155;
+    --bg-input: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --text-on-accent: #ffffff;
+    --border-default: #334155;
+    --border-light: #1e293b;
+    --ring: #475569;
+    --header-bg: #0f172a;
+    --header-border: #1e293b;
+    --sidebar-bg: #0f172a;
+    --sidebar-border: #1e293b;
+    --nav-text: #94a3b8;
+    --nav-hover: #1e293b;
+    --modal-overlay: rgba(0, 0, 0, 0.7);
+    --card-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+}
+
 .inputTailwind {
   @apply w-full px-4 py-2.5 border border-gray-300 rounded-md bg-white text-sm 
   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
@@ -106,6 +154,11 @@
     font-weight: 600 !important;
 }
 
+/* Theme transition */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
 /* Animations personnalisées */
 @keyframes fadeIn {
     from {
@@ -133,6 +186,7 @@
 /* Supprime les marges du body */
 body {
   margin: 0;
+
   padding: 0;
   overflow: hidden;
 }
@@ -177,4 +231,128 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Animations personnalisées */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.animate-scale-up {
+  animation: scale-up 0.2s ease-out;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Action buttons */
+.action-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+}
+
+.action-btn:active {
+  transform: translateY(0);
+}
+
+/* Pagination buttons */
+.pagination-btn {
+  transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pagination-btn:active:not(:disabled) {
+  transform: translateY(0);
 }

@@ -6,9 +6,11 @@ use App\Models\Objective;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Client;
+use App\Mail\ObjectiveAchievedMail;
 use App\Events\ObjectiveUpdated;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class ObjectiveService
 {
@@ -143,11 +145,23 @@ class ObjectiveService
         try {
             $currentAmount = $this->computeCurrentAmount($objective);
             $status = $this->computeStatus($objective, $currentAmount);
+            $oldStatus = $objective->status;
 
             if ($objective->current_amount != $currentAmount || $objective->status !== $status) {
                 $objective->current_amount = $currentAmount;
                 $objective->status = $status;
                 $objective->saveQuietly();
+            }
+
+            if ($status === 'achieved' && $oldStatus !== 'achieved') {
+                try {
+                    $objective->load('creator');
+                    if ($objective->creator) {
+                        Mail::to($objective->creator->email)->send(new ObjectiveAchievedMail($objective));
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('ObjectiveService@refreshObjective mail failed: ' . $e->getMessage());
+                }
             }
 
             try {

@@ -60,7 +60,7 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100">
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
       <Sidebar 
         onLogout={handleLogout}
         userName={user?.nom || user?.name || "Utilisateur"}

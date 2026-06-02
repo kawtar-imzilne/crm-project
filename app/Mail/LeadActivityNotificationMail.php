@@ -20,7 +20,7 @@ class LeadActivityNotificationMail extends Mailable implements ShouldQueue{
 
     public function build()
     {
-        return $this->subject($this->buildSubject())
+        return $this->subject($this->getSubject())
             ->view('emails.lead-activity-notification')
             ->with([
                 'activity' => $this->activity,
@@ -35,26 +35,26 @@ class LeadActivityNotificationMail extends Mailable implements ShouldQueue{
     private function getActivityLabel(): string
     {
         return match ($this->activity->type) {
-            'meeting' => 'R�union',
-            'call' => 'Appel t�l�phonique',
-            'task' => 'T�che',
-            'reminder' => 'Rappel',
-            'email' => 'Email',
+            'meeting' => "R\u00e9union",
+            'call' => "Appel t\u00e9l\u00e9phonique",
+            'task' => "T\u00e2che",
+            'reminder' => "Rappel",
+            'email' => "Email",
             default => ucfirst($this->activity->type),
         };
     }
 
-    private function buildSubject(): string
+    private function getSubject(): string
     {
         $leadName = $this->activity->lead->name ?? $this->activity->lead->contact_name ?? 'votre lead';
 
         return match ($this->activity->type) {
-            'meeting' => "Invitation � une r�union avec {$leadName}",
-            'call' => "Nouveau rendez-vous t�l�phonique avec {$leadName}",
-            'task' => "Nouvelle t�che cr��e pour {$leadName}",
-            'reminder' => "Rappel programm� pour {$leadName}",
-            'email' => "Email ajout� pour {$leadName}",
-            default => "Nouvelle activit� CRM pour {$leadName}",
+            'meeting' => "Invitation \u00e0 une r\u00e9union avec {$leadName}",
+            'call' => "Nouveau rendez-vous t\u00e9l\u00e9phonique avec {$leadName}",
+            'task' => "Nouvelle t\u00e2che cr\u00e9\u00e9e pour {$leadName}",
+            'reminder' => "Rappel programm\u00e9 pour {$leadName}",
+            'email' => "Email ajout\u00e9 pour {$leadName}",
+            default => "Nouvelle activit\u00e9 CRM pour {$leadName}",
         };
     }
 }

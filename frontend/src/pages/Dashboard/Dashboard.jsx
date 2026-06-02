@@ -41,16 +41,16 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">Chargement du dashboard...</div>
+        <div className="text-gray-500 dark:text-slate-400">Chargement du dashboard...</div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 dark:bg-slate-950 dark:bg-none transition-colors duration-300">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-        <div className="text-sm text-gray-500">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+        <div className="text-sm text-gray-500 dark:text-slate-400">
           Bienvenue sur votre tableau de bord CRM
         </div>
       </div>
@@ -59,12 +59,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Leads</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium dark:text-white">Total Leads</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground dark:text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalLeads}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold dark:text-white">{stats.totalLeads}</div>
+            <p className="text-xs text-muted-foreground dark:text-slate-400">
               +12% par rapport au mois dernier
             </p>
           </CardContent>
@@ -72,14 +72,14 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Revenus</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium dark:text-white">Revenus</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground dark:text-slate-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-2xl font-bold dark:text-white">
               {stats.totalRevenue.toLocaleString()}€
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground dark:text-slate-400">
               +8% par rapport au mois dernier
             </p>
           </CardContent>
@@ -123,14 +123,14 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             {notifications.length === 0 ? (
-              <div className="text-sm text-gray-500">Aucune notification récente.</div>
+              <div className="text-sm text-gray-500 dark:text-slate-400">Aucune notification récente.</div>
             ) : (
               <div className="space-y-4">
                 {notifications.map((notif) => (
-                  <div key={notif.id} className={`p-3 rounded-lg border ${!notif.read_at ? 'bg-blue-50 border-blue-100' : 'bg-white border-slate-200'}`}>
+                  <div key={notif.id} className={`p-3 rounded-lg border ${!notif.read_at ? 'bg-blue-50 border-blue-100' : 'bg-white border-slate-200 dark:bg-slate-800/40 dark:border-slate-700/50'}`}>
                     <p className="text-sm font-semibold">{notif.title}</p>
-                    <p className="text-xs text-gray-600">{notif.message}</p>
-                    <p className="text-xs text-gray-400 mt-1">{new Date(notif.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-gray-600 dark:text-slate-400">{notif.message}</p>
+                    <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{new Date(notif.created_at).toLocaleString()}</p>
                   </div>
                 ))}
               </div>
@@ -151,21 +151,21 @@ export default function Dashboard() {
                 <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                 <div className="flex-1">
                   <p className="text-sm font-medium">Nouveau lead ajouté</p>
-                  <p className="text-xs text-gray-500">Il y a 2 heures</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Il y a 2 heures</p>
                 </div>
               </div>
               <div className="flex items-center space-x-4">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                 <div className="flex-1">
                   <p className="text-sm font-medium">Tâche complétée</p>
-                  <p className="text-xs text-gray-500">Il y a 4 heures</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Il y a 4 heures</p>
                 </div>
               </div>
               <div className="flex items-center space-x-4">
                 <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
                 <div className="flex-1">
                   <p className="text-sm font-medium">Rendez-vous programmé</p>
-                  <p className="text-xs text-gray-500">Il y a 6 heures</p>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Il y a 6 heures</p>
                 </div>
               </div>
             </div>
@@ -178,19 +178,19 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4">
-              <button className="p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+              <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 dark:border-slate-700/50 dark:hover:bg-slate-700/30 transition-colors duration-200">
                 <Users className="h-6 w-6 mx-auto mb-2 text-blue-500" />
                 <span className="text-sm font-medium">Nouveau Lead</span>
               </button>
-              <button className="p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+              <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 dark:border-slate-700/50 dark:hover:bg-slate-700/30 transition-colors duration-200">
                 <Calendar className="h-6 w-6 mx-auto mb-2 text-green-500" />
                 <span className="text-sm font-medium">Planifier</span>
               </button>
-              <button className="p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+              <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 dark:border-slate-700/50 dark:hover:bg-slate-700/30 transition-colors duration-200">
                 <TrendingUp className="h-6 w-6 mx-auto mb-2 text-purple-500" />
                 <span className="text-sm font-medium">Rapports</span>
               </button>
-              <button className="p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+              <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 dark:border-slate-700/50 dark:hover:bg-slate-700/30 transition-colors duration-200">
                 <DollarSign className="h-6 w-6 mx-auto mb-2 text-orange-500" />
                 <span className="text-sm font-medium">Factures</span>
               </button>

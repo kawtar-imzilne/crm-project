@@ -156,7 +156,7 @@ export default function Tickets() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:bg-none transition-colors duration-300">
       <div className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto">
 
@@ -167,17 +167,17 @@ export default function Tickets() {
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
                   Tickets Support
                 </h1>
-                <p className="text-slate-500 mt-1">Gérez et suivez toutes les demandes d'assistance</p>
+                <p className="text-gray-500 dark:text-slate-400 mt-1">Gérez et suivez toutes les demandes d'assistance</p>
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => fetchTickets()}
-                  className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all duration-200"
+                  className="p-2.5 rounded-xl bg-white border border-gray-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 text-gray-600 hover:bg-gray-50 dark:hover:bg-slate-700/30 hover:border-gray-300 dark:hover:border-slate-600 transition-all duration-200"
                   title="Actualiser"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
-                <button className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all duration-200">
+                <button className="p-2.5 rounded-xl bg-white border border-gray-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 text-gray-600 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-all duration-200">
                   <Download className="w-4 h-4" />
                 </button>
                 <button
@@ -193,11 +193,11 @@ export default function Tickets() {
             {/* Cartes Statistiques - Comme dans l'image */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Carte Total Tickets */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Tous les tickets</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{stats.total}</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Tous les tickets</p>
+                    <p className="text-3xl font-bold text-slate-800 dark:text-white mt-1">{stats.total}</p>
                     <p className="text-xs text-slate-500 mt-2">{stats.total > 0 ? `${stats.total} tickets au total` : 'Aucun ticket'}</p>
                   </div>
                   <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -207,11 +207,11 @@ export default function Tickets() {
               </div>
 
               {/* Carte Ouverts */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Ouverts</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">{stats.open}</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Ouverts</p>
+                    <p className="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">{stats.open}</p>
                     <p className="text-xs text-slate-500 mt-2">
                       {stats.total > 0 ? ((stats.open / stats.total) * 100).toFixed(0) : 0}% du total
                     </p>
@@ -223,10 +223,10 @@ export default function Tickets() {
               </div>
 
               {/* Carte En cours */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">En cours</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">En cours</p>
                     <p className="text-3xl font-bold text-blue-600 mt-1">{stats.in_progress}</p>
                     <p className="text-xs text-slate-500 mt-2">
                       {stats.total > 0 ? ((stats.in_progress / stats.total) * 100).toFixed(0) : 0}% du total
@@ -239,10 +239,10 @@ export default function Tickets() {
               </div>
 
               {/* Carte Résolus */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Résolus</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Résolus</p>
                     <p className="text-3xl font-bold text-emerald-600 mt-1">{stats.resolved}</p>
                     <p className="text-xs text-slate-500 mt-2">
                       {stats.total > 0 ? ((stats.resolved / stats.total) * 100).toFixed(0) : 0}% du total

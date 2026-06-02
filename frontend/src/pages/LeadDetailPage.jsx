@@ -155,9 +155,9 @@ export default function LeadDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50">
+      <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
         <div className="relative">
-          <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-indigo-600"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 dark:border-slate-700 border-t-indigo-600"></div>
         </div>
       </div>
     );
@@ -165,13 +165,13 @@ export default function LeadDetailPage() {
 
   if (error || !lead) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <div className="text-center bg-white rounded-lg shadow-sm p-8 max-w-md">
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="text-center bg-white dark:bg-slate-800 rounded-lg shadow-sm p-8 max-w-md">
+          <div className="w-16 h-16 bg-red-50 dark:bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8 text-red-500" />
           </div>
-          <h1 className="text-xl font-semibold text-slate-900 mb-2">Lead non trouvé</h1>
-          <p className="text-slate-500 text-sm mb-6">Le lead que vous recherchez n'existe pas ou a été supprimé.</p>
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">Lead non trouvé</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">Le lead que vous recherchez n'existe pas ou a été supprimé.</p>
           <button
             onClick={() => navigate('/leads')}
             className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors"
@@ -196,13 +196,13 @@ export default function LeadDetailPage() {
 
   const getStatusColor = (status) => {
     const colors = {
-      new: 'bg-blue-50 text-blue-700',
-      contacted: 'bg-cyan-50 text-cyan-700',
-      negotiation: 'bg-purple-50 text-purple-700',
-      converted: 'bg-emerald-50 text-emerald-700',
-      lost: 'bg-rose-50 text-rose-700',
+      new: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
+      contacted: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-400',
+      negotiation: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400',
+      converted: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+      lost: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400',
     };
-    return colors[status] || 'bg-slate-50 text-slate-700';
+    return colors[status] || 'bg-slate-50 text-slate-700 dark:bg-slate-500/10 dark:text-slate-400';
   };
 
   const getStatusBadgeColor = (status) => {
@@ -218,11 +218,11 @@ export default function LeadDetailPage() {
 
   const getPriorityColor = (priority) => {
     const colors = {
-      low: 'bg-slate-50 text-slate-600',
-      medium: 'bg-amber-50 text-amber-600',
-      high: 'bg-red-50 text-red-600',
+      low: 'bg-slate-50 text-slate-600 dark:bg-slate-500/10 dark:text-slate-400',
+      medium: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
+      high: 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400',
     };
-    return colors[priority] || 'bg-slate-50 text-slate-600';
+    return colors[priority] || 'bg-slate-50 text-slate-600 dark:bg-slate-500/10 dark:text-slate-400';
   };
 
   const getPriorityLabel = (priority) => {
@@ -338,34 +338,34 @@ export default function LeadDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       {/* Header professionnel */}
       <header className={`sticky top-0 z-30 transition-all duration-200 ${
-        isHeaderScrolled ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm' : 'bg-white border-b border-slate-200'
+        isHeaderScrolled ? 'bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm dark:bg-slate-800/95 dark:border-slate-700/50' : 'bg-white border-b border-slate-200 dark:bg-slate-800 dark:border-slate-700/50'
       }`}>
         <div className="max-w-[1440px] mx-auto px-6">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => navigate('/leads')}
-                className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-700"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
-              <div className="h-5 w-px bg-slate-200" />
+              <div className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
               <div>
-                <h1 className="text-lg font-semibold text-slate-900">{lead.name}</h1>
-                <p className="text-xs text-slate-500">{lead.company || 'Sans société'}</p>
+                <h1 className="text-lg font-semibold text-slate-900 dark:text-white">{lead.name}</h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{lead.company || 'Sans société'}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-700">
                 <Share2 className="w-4 h-4" />
               </button>
-              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-700">
                 <Edit2 className="w-4 h-4" />
               </button>
-              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+              <button className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-700">
                 <MoreVertical className="w-4 h-4" />
               </button>
             </div>
@@ -384,7 +384,7 @@ export default function LeadDetailPage() {
               exit={{ opacity: 0, y: -10 }}
               className="mb-6"
             >
-              <PipelineHistory 
+              <PipelineHistory
                 leadId={parseInt(id)} 
                 onClose={() => setShowPipelineHistory(false)} 
                 leadName={lead.name}
@@ -403,7 +403,7 @@ export default function LeadDetailPage() {
             <div className="lg:col-span-3">
               <div className="sticky top-24">
                 {/* Carte lead professionnelle */}
-                <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden dark:bg-slate-800/40 dark:border-slate-700/50">
                   {/* En-tête avec gradient subtil */}
                   <div className="relative bg-gradient-to-r from-indigo-600 to-indigo-700 px-5 pt-6 pb-14">
                     <div className="flex items-start gap-3">
@@ -423,7 +423,7 @@ export default function LeadDetailPage() {
                   </div>
 
                   {/* Badges */}
-                  <div className="px-5 py-3 flex flex-wrap gap-2 border-b border-slate-100 bg-white">
+                  <div className="px-5 py-3 flex flex-wrap gap-2 border-b border-slate-100 bg-white dark:border-slate-700/50 dark:bg-slate-800/60">
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${getStatusColor(lead.status)}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${getStatusBadgeColor(lead.status)}`} />
                       {getStatusLabel(lead.status)}
@@ -435,19 +435,19 @@ export default function LeadDetailPage() {
                   </div>
 
                   {/* Niveau d'intérêt */}
-                  <div className="px-5 py-3 border-b border-slate-100">
+                  <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700/50">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Niveau d'intérêt</span>
+                      <span className="text-xs font-medium text-slate-500 uppercase tracking-wide dark:text-slate-400">Niveau d'intérêt</span>
                       <button
                         onClick={() => setShowInterestSelector(!showInterestSelector)}
-                        className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                        className="text-xs text-indigo-600 hover:text-indigo-700 font-medium dark:text-indigo-400 dark:hover:text-indigo-300"
                       >
                         {currentInterestTag ? 'Modifier' : 'Ajouter'}
                       </button>
                     </div>
                     
                     {currentInterestTag && !showInterestSelector && (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-50 text-slate-700">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-50 text-slate-700 dark:bg-slate-700/50 dark:text-slate-300">
                         <currentInterestTag.icon className="w-3.5 h-3.5" />
                         {currentInterestTag.label}
                       </div>
@@ -477,7 +477,7 @@ export default function LeadDetailPage() {
                             ))}
                             <button
                               onClick={() => setShowInterestSelector(false)}
-                              className="w-full text-center text-xs text-slate-400 hover:text-slate-600 py-1"
+                              className="w-full text-center text-xs text-slate-400 hover:text-slate-600 py-1 dark:text-slate-500 dark:hover:text-slate-300"
                             >
                               Annuler
                             </button>
@@ -488,29 +488,29 @@ export default function LeadDetailPage() {
                   </div>
 
                   {/* Informations de contact */}
-                  <div className="px-5 py-3 space-y-2.5 border-b border-slate-100">
-                    <p className="text-xs font-medium text-slate-400 uppercase tracking-wide">Contact</p>
+                  <div className="px-5 py-3 space-y-2.5 border-b border-slate-100 dark:border-slate-700/50">
+                    <p className="text-xs font-medium text-slate-400 uppercase tracking-wide dark:text-slate-500">Contact</p>
                     {lead.contact_email && (
-                      <a href={`mailto:${lead.contact_email}`} className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group">
-                        <Mail className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
+                      <a href={`mailto:${lead.contact_email}`} className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group dark:text-slate-300 dark:hover:text-indigo-400">
+                        <Mail className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 dark:text-slate-500 dark:group-hover:text-indigo-400" />
                         <span className="truncate">{lead.contact_email}</span>
                       </a>
                     )}
                     {lead.contact_phone && (
-                      <a href={`tel:${lead.contact_phone}`} className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group">
-                        <Phone className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
+                      <a href={`tel:${lead.contact_phone}`} className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group dark:text-slate-300 dark:hover:text-indigo-400">
+                        <Phone className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 dark:text-slate-500 dark:group-hover:text-indigo-400" />
                         <span>{lead.contact_phone}</span>
                       </a>
                     )}
                     {lead.city && (
-                      <div className="flex items-center gap-2.5 text-sm text-slate-600">
-                        <MapPin className="w-4 h-4 text-slate-400" />
+                      <div className="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300">
+                        <MapPin className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                         <span>{lead.city}</span>
                       </div>
                     )}
                     {lead.website && (
-                      <a href={lead.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group">
-                        <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
+                      <a href={lead.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 text-sm text-slate-600 hover:text-indigo-600 transition-colors group dark:text-slate-300 dark:hover:text-indigo-400">
+                        <Globe className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 dark:text-slate-500 dark:group-hover:text-indigo-400" />
                         <span className="truncate">{lead.website.replace(/^https?:\/\//, '')}</span>
                         <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </a>
@@ -518,14 +518,14 @@ export default function LeadDetailPage() {
                   </div>
 
                   {/* Propriétaire */}
-                  <div className="px-5 py-3 border-b border-slate-100">
+                  <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700/50">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
-                        <UserCheck className="w-4 h-4 text-indigo-600" />
+                      <div className="w-8 h-8 bg-indigo-50 dark:bg-indigo-500/10 rounded-lg flex items-center justify-center">
+                        <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       </div>
                       <div>
-                        <p className="text-xs text-slate-400">Propriétaire</p>
-                        <p className="text-sm font-medium text-slate-800">{getAssignedUserName(lead)}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500">Propriétaire</p>
+                        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{getAssignedUserName(lead)}</p>
                       </div>
                     </div>
                   </div>
@@ -533,10 +533,10 @@ export default function LeadDetailPage() {
                   {/* Date création */}
                   <div className="px-5 py-3">
                     <div className="flex items-center gap-2.5">
-                      <Calendar className="w-4 h-4 text-slate-400" />
+                      <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                       <div>
-                        <p className="text-xs text-slate-400">Ajouté le</p>
-                        <p className="text-sm text-slate-700">
+                        <p className="text-xs text-slate-400 dark:text-slate-500">Ajouté le</p>
+                        <p className="text-sm text-slate-700 dark:text-slate-300">
                           {lead.created_at ? new Date(lead.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date inconnue'}
                         </p>
                       </div>
@@ -551,37 +551,37 @@ export default function LeadDetailPage() {
               
               {/* Cartes statistiques */}
               <div className="grid grid-cols-4 gap-4 mb-6">
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
+                <div className="bg-white rounded-lg border border-slate-200 p-4 dark:bg-slate-800/40 dark:border-slate-700/50">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Total</span>
+                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide dark:text-slate-400">Total</span>
                     <Activity className="w-4 h-4 text-slate-400" />
                   </div>
-                  <p className="text-2xl font-semibold text-slate-900">{stats.total}</p>
-                  <p className="text-xs text-slate-500 mt-1">activités</p>
+                  <p className="text-2xl font-semibold text-slate-900 dark:text-white">{stats.total}</p>
+                  <p className="text-xs text-slate-500 mt-1 dark:text-slate-400">activités</p>
                 </div>
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
+                <div className="bg-white rounded-lg border border-slate-200 p-4 dark:bg-slate-800/40 dark:border-slate-700/50">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Complétées</span>
+                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide dark:text-slate-400">Complétées</span>
                     <CheckCheck className="w-4 h-4 text-emerald-500" />
                   </div>
                   <p className="text-2xl font-semibold text-emerald-600">{stats.completed}</p>
-                  <p className="text-xs text-slate-500 mt-1">{stats.completionRate}% taux</p>
+                  <p className="text-xs text-slate-500 mt-1 dark:text-slate-400">{stats.completionRate}% taux</p>
                 </div>
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
+                <div className="bg-white rounded-lg border border-slate-200 p-4 dark:bg-slate-800/40 dark:border-slate-700/50">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">En attente</span>
+                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide dark:text-slate-400">En attente</span>
                     <Clock className="w-4 h-4 text-amber-500" />
                   </div>
                   <p className="text-2xl font-semibold text-amber-600">{stats.pending}</p>
-                  <p className="text-xs text-slate-500 mt-1">à traiter</p>
+                  <p className="text-xs text-slate-500 mt-1 dark:text-slate-400">à traiter</p>
                 </div>
-                <div className="bg-white rounded-lg border border-slate-200 p-4">
+                <div className="bg-white rounded-lg border border-slate-200 p-4 dark:bg-slate-800/40 dark:border-slate-700/50">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Réunions</span>
+                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wide dark:text-slate-400">Réunions</span>
                     <Users className="w-4 h-4 text-purple-500" />
                   </div>
                   <p className="text-2xl font-semibold text-purple-600">{stats.meetings}</p>
-                  <p className="text-xs text-slate-500 mt-1">planifiées</p>
+                  <p className="text-xs text-slate-500 mt-1 dark:text-slate-400">planifiées</p>
                 </div>
               </div>
 
@@ -602,7 +602,7 @@ export default function LeadDetailPage() {
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                         activeFilter === filter.key
                           ? 'bg-indigo-600 text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
                       }`}
                     >
                       {filter.icon}
@@ -616,8 +616,8 @@ export default function LeadDetailPage() {
                     onClick={() => setShowPipelineHistory(!showPipelineHistory)}
                     className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center gap-1.5 ${
                       showPipelineHistory 
-                        ? 'bg-indigo-50 text-indigo-600' 
-                        : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' 
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
                     <History className="w-4 h-4" />
@@ -638,12 +638,12 @@ export default function LeadDetailPage() {
               {upcomingActivities.length > 0 && (
                 <div className="mb-6">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                       <Bell className="w-4 h-4 text-amber-500" />
                       Prochaines activités
                     </h3>
                     {urgentCount > 0 && (
-                      <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                      <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded-full dark:text-red-400 dark:bg-red-500/10">
                         {urgentCount} urgent{urgentCount > 1 ? 's' : ''}
                       </span>
                     )}
@@ -654,7 +654,7 @@ export default function LeadDetailPage() {
                       return (
                         <div
                           key={activity.id}
-                          className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-sm transition-shadow"
+                          className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-sm transition-shadow dark:bg-slate-800/40 dark:border-slate-700/50"
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -662,15 +662,15 @@ export default function LeadDetailPage() {
                                 {getActivityTypeIcon(activity.type)}
                               </div>
                               <div>
-                                <p className="text-sm font-medium text-slate-900">{activity.title || activity.subject}</p>
-                                <p className="text-xs text-slate-500 capitalize">{activity.type}</p>
+                                <p className="text-sm font-medium text-slate-900 dark:text-white">{activity.title || activity.subject}</p>
+                                <p className="text-xs text-slate-500 capitalize dark:text-slate-400">{activity.type}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-2">
                               {getUrgencyIcon(daysRemaining)}
                               <span className={`text-xs font-medium ${
-                                daysRemaining <= 0 ? 'text-red-600' :
-                                daysRemaining === 1 ? 'text-orange-600' : 'text-slate-500'
+                                daysRemaining <= 0 ? 'text-red-600 dark:text-red-400' :
+                                daysRemaining === 1 ? 'text-orange-600 dark:text-orange-400' : 'text-slate-500 dark:text-slate-400'
                               }`}>
                                 {daysRemaining <= 0 ? "En retard" :
                                  daysRemaining === 1 ? "Demain" :
@@ -680,9 +680,9 @@ export default function LeadDetailPage() {
                             </div>
                           </div>
                           {activity.due_date && (
-                            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-100">
+                            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/50">
                               <Calendar className="w-3 h-3 text-slate-400" />
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {new Date(activity.due_date).toLocaleString('fr-FR', {
                                   day: 'numeric',
                                   month: 'short',
@@ -700,26 +700,26 @@ export default function LeadDetailPage() {
               )}
 
               {/* Timeline des activités */}
-              <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/50">
+              <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden dark:bg-slate-800/40 dark:border-slate-700/50">
+                <div className="px-5 py-3 border-b border-slate-100 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/60">
                   <div className="flex items-center gap-2">
-                    <MessageCircle className="w-4 h-4 text-indigo-600" />
-                    <h3 className="font-medium text-slate-900">Flux d'activités</h3>
+                    <MessageCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h3 className="font-medium text-slate-900 dark:text-white">Flux d'activités</h3>
                   </div>
                 </div>
 
                 <div className="p-5">
                   {loadingActivities ? (
                     <div className="flex justify-center py-12">
-                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-indigo-600" />
+                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 dark:border-slate-700 border-t-indigo-600" />
                     </div>
                   ) : activities.length === 0 ? (
                     <div className="text-center py-12">
-                      <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <div className="w-16 h-16 bg-slate-50 dark:bg-slate-700/50 rounded-full flex items-center justify-center mx-auto mb-3">
                         <Calendar className="w-8 h-8 text-slate-400" />
                       </div>
-                      <p className="text-slate-500 font-medium">Aucune activité</p>
-                      <p className="text-slate-400 text-sm mt-1">Créez votre première activité pour commencer</p>
+                      <p className="text-slate-500 font-medium dark:text-slate-300">Aucune activité</p>
+                      <p className="text-slate-400 text-sm mt-1 dark:text-slate-500">Créez votre première activité pour commencer</p>
                       <button
                         onClick={() => setShowActivityForm(true)}
                         className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"

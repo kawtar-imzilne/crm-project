@@ -16,6 +16,9 @@ use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\TicketController;
+use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\CallController;
 use Illuminate\Support\Facades\Route;
     use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -31,6 +34,9 @@ Route::post('/auth/google', [AuthController::class, 'googleAuth']);
 // Password reset endpoints (public)
 Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot']);
 Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
+// Email verification (public)
+Route::post('/auth/verify-email', [App\Http\Controllers\Auth\EmailVerificationController::class, 'verify']);
+Route::post('/auth/resend-verification', [App\Http\Controllers\Auth\EmailVerificationController::class, 'resend']);
 
 // Routes protégées par token JWT
 Route::middleware('auth:api')->group(function () {
@@ -49,10 +55,17 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/calendar/events/{id}', [CalendarController::class, 'show']);
 
     // Leads
-    Route::apiResource('/leads', LeadController::class);
+    Route::get('/leads/export', [LeadController::class, 'export']);
+    Route::post('/leads/import', [LeadController::class, 'import']);
+    Route::get('/leads/template', [LeadController::class, 'downloadTemplate']);
+    Route::apiResource('/leads', LeadController::class)->where(['lead' => '[0-9]+']);
+
 
     // Clients
-    Route::apiResource('/clients', ClientController::class);
+    Route::get('/clients/export', [ClientController::class, 'export']);
+    Route::post('/clients/import', [ClientController::class, 'import']);
+    Route::get('/clients/template', [ClientController::class, 'downloadTemplate']);
+    Route::apiResource('/clients', ClientController::class)->where(['client' => '[0-9]+']);
 
     // Catégories, sources, utilisateurs
     Route::get('/categories', [CategoryController::class, 'index']);
@@ -124,7 +137,25 @@ Route::middleware('auth:api')->group(function () {
     // Ajoute cette route
 Route::post('/objectives/refresh-all', [ObjectiveController::class, 'refreshAll']);
 
+    // ========== MESSAGERIE ==========
+    Route::get('/conversations/unread-count', [ConversationController::class, 'unreadCount']);
+    Route::get('/conversations', [ConversationController::class, 'index']);
+    Route::post('/conversations', [ConversationController::class, 'store']);
+    Route::get('/conversations/{conversation}', [ConversationController::class, 'show']);
+    Route::put('/conversations/{conversation}', [ConversationController::class, 'update']);
+    Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy']);
+    Route::patch('/conversations/{conversation}/read', [ConversationController::class, 'markAsRead']);
+    Route::post('/conversations/{conversation}/participants', [ConversationController::class, 'addParticipants']);
+    Route::delete('/conversations/{conversation}/participants', [ConversationController::class, 'removeParticipant']);
+    Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
+    Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
+    Route::patch('/conversations/{conversation}/messages/{message}/read', [MessageController::class, 'markAsRead']);
 
+    // ========== APPELS VOCAUX / VIDÉO ==========
+    Route::post('/calls/offer', [CallController::class, 'offer']);
+    Route::post('/calls/answer', [CallController::class, 'answer']);
+    Route::post('/calls/ice-candidate', [CallController::class, 'iceCandidate']);
+    Route::post('/calls/hangup', [CallController::class, 'hangup']);
 
 Route::get('/test-email', function () {
 

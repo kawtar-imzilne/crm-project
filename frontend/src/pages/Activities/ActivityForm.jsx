@@ -269,7 +269,7 @@ const ActivityForm = ({ onClose, onSuccess, leadId = null }) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
+            className="inline-block align-bottom bg-white dark:bg-slate-900 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full"
           >
             {/* Header avec gradient moderne */}
             <div className={`bg-gradient-to-r ${currentTypeConfig.gradient} px-6 pt-6 pb-5`}>
@@ -296,18 +296,18 @@ const ActivityForm = ({ onClose, onSuccess, leadId = null }) => {
               </div>
             </div>
             
-            <div className="bg-white px-6 py-6">
+            <div className="bg-white dark:bg-slate-900 px-6 py-6">
               {/* Error message - style moderne */}
               {error && (
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 shadow-sm"
+                  className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-700/30 rounded-xl flex items-start gap-3 shadow-sm"
                 >
-                  <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-red-100 dark:bg-red-800/30 rounded-lg flex items-center justify-center flex-shrink-0">
                     <AlertCircle className="w-4 h-4 text-red-600" />
                   </div>
-                  <p className="text-red-700 text-sm flex-1">{error}</p>
+                  <p className="text-red-700 dark:text-red-300 text-sm flex-1">{error}</p>
                 </motion.div>
               )}
               
@@ -315,7 +315,7 @@ const ActivityForm = ({ onClose, onSuccess, leadId = null }) => {
                 <div className="space-y-5">
                   {/* Type d'activité - Sélecteur visuel amélioré */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
                       Type d'activité
                     </label>
                     <div className="grid grid-cols-4 gap-2">
@@ -330,7 +330,7 @@ const ActivityForm = ({ onClose, onSuccess, leadId = null }) => {
                             className={`group relative flex flex-col items-center gap-1.5 p-2.5 rounded-xl border-2 transition-all duration-200 ${
                               isSelected
                                 ? `${config.bgColor} ${config.borderColor} shadow-md scale-[1.02]`
-                                : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500 hover:shadow-sm'
                             }`}
                           >
                             <Icon className={`w-5 h-5 transition-all duration-200 ${

@@ -225,7 +225,7 @@ export default function Subscriptions() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:bg-none transition-colors duration-300">
       <div className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto">
           
@@ -236,12 +236,12 @@ export default function Subscriptions() {
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
                   Dashboard des abonnements
                 </h1>
-                <p className="text-slate-500 mt-1">Gérez les abonnements, factures et paiements en un seul endroit</p>
+                <p className="text-gray-500 dark:text-slate-400 mt-1">Gérez les abonnements, factures et paiements en un seul endroit</p>
               </div>
               <div className="flex items-center gap-3">
                 <button 
                   onClick={() => loadData()}
-                  className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all duration-200"
+                  className="p-2.5 rounded-xl bg-white border border-gray-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 text-gray-600 hover:bg-slate-50 dark:hover:bg-slate-700/30 hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200"
                   title="Actualiser"
                 >
                   <RefreshCw className="w-4 h-4" />
@@ -259,11 +259,11 @@ export default function Subscriptions() {
             {/* Cartes Statistiques - Style identique à Leads */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Carte Revenu total */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Revenu total</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{formatMoney(stats.revenue)} DH</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Revenu total</p>
+                    <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{formatMoney(stats.revenue)} DH</p>
                     <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
                       <TrendingUp className="w-3 h-3" />
                       +14.2% vs dernier mois
@@ -276,12 +276,12 @@ export default function Subscriptions() {
               </div>
               
               {/* Carte Revenu mensuel */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Revenu mensuel</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Revenu mensuel</p>
                     <p className="text-3xl font-bold text-emerald-600 mt-1">{formatMoney(stats.monthly)} DH</p>
-                    <p className="text-xs text-slate-500 mt-2">Moyenne mensuelle</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Moyenne mensuelle</p>
                   </div>
                   <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
                     <TrendingUp className="w-6 h-6 text-emerald-600" />
@@ -290,12 +290,12 @@ export default function Subscriptions() {
               </div>
               
               {/* Carte Abonnements actifs */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Abonnements actifs</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Abonnements actifs</p>
                     <p className="text-3xl font-bold text-indigo-600 mt-1">{stats.active}</p>
-                    <p className="text-xs text-slate-500 mt-2">Souscriptions en cours</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Souscriptions en cours</p>
                   </div>
                   <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
                     <Users className="w-6 h-6 text-indigo-600" />
@@ -304,10 +304,10 @@ export default function Subscriptions() {
               </div>
               
               {/* Carte Abonnements expirés */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Abonnements expirés</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Abonnements expirés</p>
                     <p className="text-3xl font-bold text-rose-600 mt-1">{stats.expired}</p>
                     <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
@@ -321,12 +321,12 @@ export default function Subscriptions() {
               </div>
 
               {/* Carte Factures impayées */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Factures impayées</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Factures impayées</p>
                     <p className="text-3xl font-bold text-amber-600 mt-1">{stats.unpaid}</p>
-                    <p className="text-xs text-slate-500 mt-2">En attente de paiement</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">En attente de paiement</p>
                   </div>
                   <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
                     <CreditCard className="w-6 h-6 text-amber-600" />
@@ -335,10 +335,10 @@ export default function Subscriptions() {
               </div>
 
               {/* Carte Factures en retard */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Factures en retard</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Factures en retard</p>
                     <p className="text-3xl font-bold text-red-600 mt-1">{stats.overdue}</p>
                     <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" />
@@ -352,24 +352,24 @@ export default function Subscriptions() {
               </div>
 
               {/* Carte Paiements récents */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Paiements récents</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{formatMoney(stats.recent)} DH</p>
-                    <p className="text-xs text-slate-500 mt-2">30 derniers jours</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Paiements récents</p>
+                    <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{formatMoney(stats.recent)} DH</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">30 derniers jours</p>
                   </div>
-                  <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-slate-600" />
+                  <div className="w-12 h-12 bg-slate-100 dark:bg-slate-700/50 rounded-xl flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-gray-600 dark:text-slate-400" />
                   </div>
                 </div>
               </div>
 
               {/* Carte Taux de collecte */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Taux de collecte</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Taux de collecte</p>
                     <p className="text-3xl font-bold text-green-600 mt-1">{stats.collection}%</p>
                     <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
                       <TrendingUp className="w-3 h-3" />
@@ -385,18 +385,18 @@ export default function Subscriptions() {
           </div>
 
           {/* Barre de recherche et filtres */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm mb-6">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm dark:bg-slate-800/40 dark:border-slate-700/50 mb-6">
             <div className="p-5">
               <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                 {/* Search */}
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
                   <input
                     type="text"
                     placeholder="Rechercher un abonnement (client, produit, ID)..."
                     value={filters.search}
                     onChange={(e) => handleFilterChange('search', e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none text-sm"
                   />
                 </div>
                 
@@ -406,7 +406,7 @@ export default function Subscriptions() {
                     <select
                       value={filters.status}
                       onChange={(e) => handleFilterChange('status', e.target.value)}
-                      className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                      className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white dark:bg-slate-800 appearance-none"
                     >
                       <option value="">Tous les statuts</option>
                       <option value="active">✅ Actif</option>
@@ -420,7 +420,7 @@ export default function Subscriptions() {
                     <select
                       value={filters.clientId}
                       onChange={(e) => handleFilterChange('clientId', e.target.value)}
-                      className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                      className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white dark:bg-slate-800 appearance-none"
                     >
                       <option value="">Tous les clients</option>
                       {clients.map((client) => (
@@ -433,7 +433,7 @@ export default function Subscriptions() {
                     <select
                       value={filters.paymentStatus}
                       onChange={(e) => handleFilterChange('paymentStatus', e.target.value)}
-                      className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                      className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white dark:bg-slate-800 appearance-none"
                     >
                       <option value="">Tous les paiements</option>
                       <option value="paid">✅ Payée</option>
@@ -447,7 +447,7 @@ export default function Subscriptions() {
                       onClick={() => {
                         setFilters({ search: '', status: '', clientId: '', paymentStatus: '', dateFrom: '', dateTo: '' });
                       }}
-                      className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition-all duration-200 flex items-center gap-1.5"
+                      className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-600/50 text-gray-600 dark:text-slate-400 text-sm font-medium transition-all duration-200 flex items-center gap-1.5"
                     >
                       Réinitialiser
                     </button>
@@ -461,15 +461,15 @@ export default function Subscriptions() {
                   type="date"
                   value={filters.dateFrom}
                   onChange={(e) => handleFilterChange('dateFrom', e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none"
+                  className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 dark:bg-slate-800 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none"
                   placeholder="Date début"
                 />
-                <span className="text-slate-400 text-sm">à</span>
+                <span className="text-gray-400 dark:text-slate-500 text-sm">à</span>
                 <input
                   type="date"
                   value={filters.dateTo}
                   onChange={(e) => handleFilterChange('dateTo', e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none"
+                  className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 dark:bg-slate-800 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none"
                   placeholder="Date fin"
                 />
               </div>
@@ -477,8 +477,8 @@ export default function Subscriptions() {
           </div>
 
           {/* Onglets */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="border-b border-slate-100">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden dark:bg-slate-800/40 dark:border-slate-700/50">
+            <div className="border-b border-gray-100 dark:border-slate-700/30">
               <nav className="flex gap-1 px-4">
                 {TAB_OPTIONS.map((tab) => (
                   <button
@@ -487,7 +487,7 @@ export default function Subscriptions() {
                     className={`px-4 py-3 text-sm font-medium transition-all duration-200 border-b-2 ${
                       activeTab === tab.id
                         ? 'border-blue-500 text-blue-600'
-                        : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                        : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 hover:border-slate-300'
                     }`}
                   >
                     {tab.label}

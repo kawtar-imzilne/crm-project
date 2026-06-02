@@ -4,7 +4,7 @@ import api from "../services/api";
 import { 
   UserPlus, Mail, Lock, User, CheckCircle, 
   AlertCircle, ArrowRight, BarChart3, 
-  ShieldCheck, Zap, Eye, EyeOff 
+  ShieldCheck, Zap, Eye, EyeOff, Send
 } from "lucide-react";
 
 export default function Register() {
@@ -42,10 +42,8 @@ export default function Register() {
 
     try {
       const res = await api.post("/register", form);
-      localStorage.setItem("token", res.data.token);
-
-      setSuccess("Inscription réussie ! Redirection...");
-      setTimeout(() => navigate("/login"), 1500);
+      setSuccess("Inscription réussie ! Vérifiez votre email.");
+      setTimeout(() => navigate(`/verify-email-notice?email=${encodeURIComponent(form.email)}`), 1500);
     } catch (err) {
       setErrors(err.response?.data?.errors || { message: "Erreur serveur" });
     } finally {

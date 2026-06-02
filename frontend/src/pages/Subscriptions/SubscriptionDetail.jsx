@@ -57,7 +57,7 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl animate-slideUp">
+      <div className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-800/95 shadow-2xl animate-slideUp">
         {/* Header gradient */}
         <div className="sticky top-0 z-10 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 py-6">
           <div className="flex items-start justify-between">
@@ -83,65 +83,65 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
         <div className="p-8 space-y-8">
           {/* Détails de l'abonnement */}
           <div>
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100">
-              <div className="p-2 rounded-xl bg-indigo-50">
+            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100 dark:border-slate-700/30">
+              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10">
                 <Package className="w-5 h-5 text-indigo-500" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">Détails de l'abonnement</h3>
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">Détails de l'abonnement</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-blue-50"><User className="w-4 h-4 text-blue-500" /></div>
+                  <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-500/10"><User className="w-4 h-4 text-blue-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Client</p>
-                    <p className="text-sm font-medium text-gray-900">{subscription.client?.name}</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Client</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{subscription.client?.name}</p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-purple-50"><Package className="w-4 h-4 text-purple-500" /></div>
+                  <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-500/10"><Package className="w-4 h-4 text-purple-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Produit</p>
-                    <p className="text-sm font-medium text-gray-900">{subscription.product?.name}</p>
-                    <p className="text-xs text-gray-500">{subscription.product?.price} MAD</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Produit</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{subscription.product?.name}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400">{subscription.product?.price} MAD</p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-amber-50"><Tag className="w-4 h-4 text-amber-500" /></div>
+                  <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10"><Tag className="w-4 h-4 text-amber-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Type</p>
-                    <p className="text-sm font-medium text-gray-900">{subscription.type === 'monthly' ? 'Mensuel' : 'Annuel'}</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Type</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{subscription.type === 'monthly' ? 'Mensuel' : 'Annuel'}</p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-green-50"><Calendar className="w-4 h-4 text-green-500" /></div>
+                  <div className="p-2 rounded-lg bg-green-50 dark:bg-green-500/10"><Calendar className="w-4 h-4 text-green-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Date début</p>
-                    <p className="text-sm font-medium text-gray-900">{formatDate(subscription.start_date)}</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Date début</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{formatDate(subscription.start_date)}</p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-red-50"><Clock className="w-4 h-4 text-red-500" /></div>
+                  <div className="p-2 rounded-lg bg-red-50 dark:bg-red-500/10"><Clock className="w-4 h-4 text-red-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Date fin</p>
-                    <p className="text-sm font-medium text-gray-900">{formatDate(subscription.end_date)}</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Date fin</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{formatDate(subscription.end_date)}</p>
                     {isExpiringSoon && <p className="text-xs text-orange-600 mt-1">Expire dans {daysLeft} jour(s)</p>}
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 p-4 hover:shadow-md transition">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-700/50 p-4 hover:shadow-md transition dark:bg-slate-800/40">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-50"><CheckCircle className="w-4 h-4 text-emerald-500" /></div>
+                  <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10"><CheckCircle className="w-4 h-4 text-emerald-500" /></div>
                   <div>
-                    <p className="text-xs font-semibold uppercase text-gray-500">Statut</p>
+                    <p className="text-xs font-semibold uppercase text-gray-500 dark:text-slate-400">Statut</p>
                     <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium ring-1 ${getStatusColor(subscription.status)}`}>
                       {subscription.status === 'active' ? 'Actif' : subscription.status === 'expired' ? 'Expiré' : 'Annulé'}
                     </span>
@@ -153,34 +153,34 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
 
           {/* Factures associées */}
           <div>
-            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100">
-              <div className="p-2 rounded-xl bg-orange-50"><FileText className="w-5 h-5 text-orange-500" /></div>
-              <h3 className="text-lg font-semibold text-gray-800">Factures associées</h3>
+            <div className="flex items-center gap-3 mb-4 pb-2 border-b-2 border-gray-100 dark:border-slate-700/30">
+              <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-500/10"><FileText className="w-5 h-5 text-orange-500" /></div>
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">Factures associées</h3>
             </div>
             {loading ? (
-              <div className="text-center py-8">Chargement des factures...</div>
+              <div className="text-center py-8 dark:text-slate-400">Chargement des factures...</div>
             ) : invoices.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">Aucune facture trouvée pour ce client</div>
+              <div className="text-center py-8 text-gray-500 dark:text-slate-400">Aucune facture trouvée pour ce client</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50">
+                  <thead className="bg-gray-50 dark:bg-slate-800/50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-semibold">N°</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold">Montant</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold">Émission</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold">Échéance</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold">Statut</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold dark:text-slate-300">N°</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold dark:text-slate-300">Montant</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold dark:text-slate-300">Émission</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold dark:text-slate-300">Échéance</th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold dark:text-slate-300">Statut</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-gray-100 dark:divide-slate-700/30">
                     {invoices.map(inv => (
-                      <tr key={inv.id} className="hover:bg-gray-50 transition">
-                        <td className="px-4 py-3">#{inv.id}</td>
-                        <td className="px-4 py-3 font-medium">{inv.total_amount} MAD</td>
-                        <td className="px-4 py-3">{inv.issued_date}</td>
-                        <td className="px-4 py-3">{inv.due_date}</td>
+                      <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition">
+                        <td className="px-4 py-3 dark:text-slate-300">#{inv.id}</td>
+                        <td className="px-4 py-3 font-medium dark:text-slate-200">{inv.total_amount} MAD</td>
+                        <td className="px-4 py-3 dark:text-slate-300">{inv.issued_date}</td>
+                        <td className="px-4 py-3 dark:text-slate-300">{inv.due_date}</td>
                         <td className="px-4 py-3">{getInvoiceStatusBadge(inv.status)}</td>
                         <td className="px-4 py-3 text-right">
                           {inv.status !== 'paid' && (
@@ -201,10 +201,10 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
           </div>
         </div>
 
-        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-8 py-4 flex justify-end">
+        <div className="sticky bottom-0 bg-gray-50 dark:bg-slate-800/90 border-t border-gray-200 dark:border-slate-700/50 px-8 py-4 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl border-2 border-gray-300 bg-white text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-400 transition"
+            className="px-6 py-2.5 rounded-xl border-2 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-700 dark:text-slate-200 font-medium hover:bg-gray-50 dark:hover:bg-slate-600 hover:border-gray-400 dark:hover:border-slate-500 transition"
           >
             Fermer
           </button>

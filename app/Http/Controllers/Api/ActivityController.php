@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Mail\LeadActivityNotificationMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class ActivityController extends Controller
 {
     /**
-     * GET /api/activities - Récupérer toutes les activités
+     * GET /api/activities - Rï¿½cupï¿½rer toutes les activitï¿½s
      */
     public function index(Request $request)
     {
@@ -48,7 +50,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * POST /api/activities - Créer une activité
+     * POST /api/activities - Crï¿½er une activitï¿½
      */
     public function store(Request $request)
     {
@@ -59,6 +61,7 @@ class ActivityController extends Controller
             'description' => 'nullable|string',
             'due_date' => 'nullable|date',
             'priority' => 'nullable|in:low,medium,high',
+            'assigned_to' => 'nullable|exists:users,id',
         ]);
 
         $activity = LeadActivity::create([
@@ -70,9 +73,23 @@ class ActivityController extends Controller
             'due_date' => $validated['due_date'] ?? null,
             'priority' => $validated['priority'] ?? 'medium',
             'status' => 'pending',
+            'assigned_to' => $validated['assigned_to'] ?? null,
         ]);
 
-        return response()->json($activity->load(['lead', 'user']), 201);
+        $activity->load(['lead', 'user', 'assignedTo']);
+
+        try {
+            if ($activity->lead && $activity->lead->contact_email) {
+                Mail::to($activity->lead->contact_email)->queue(new LeadActivityNotificationMail($activity));
+            }
+            if ($activity->assignedTo) {
+                Mail::to($activity->assignedTo->email)->queue(new LeadActivityNotificationMail($activity));
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Activity mail failed: ' . $e->getMessage());
+        }
+
+        return response()->json($activity, 201);
     }
 
     /**
@@ -103,7 +120,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities/pending - Tâches en attente
+     * GET /api/activities/pending - Tï¿½ches en attente
      */
     public function pending(Request $request)
     {
@@ -129,7 +146,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities/calendar-events - Événements pour calendrier
+     * GET /api/activities/calendar-events - ï¿½vï¿½nements pour calendrier
      */
     public function calendarEvents()
     {
@@ -159,7 +176,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * PUT /api/activities/{id}/status - Mettre à jour le statut
+     * PUT /api/activities/{id}/status - Mettre ï¿½ jour le statut
      */
     public function updateStatus(Request $request, $id)
     {
@@ -187,7 +204,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * DELETE /api/activities/{id} - Supprimer une activité
+     * DELETE /api/activities/{id} - Supprimer une activitï¿½
      */
     public function destroy($id)
     {
@@ -205,7 +222,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/leads/{lead}/activities - Activités d'un lead spécifique
+     * GET /api/leads/{lead}/activities - Activitï¿½s d'un lead spï¿½cifique
      */
     public function leadActivities($leadId)
     {
@@ -222,15 +239,15 @@ class ActivityController extends Controller
     private function getDefaultSubject($type)
     {
         $subjects = [
-            'call' => 'Appel téléphonique',
-            'email' => 'Email envoyé',
-            'meeting' => 'Réunion',
+            'call' => 'Appel tï¿½lï¿½phonique',
+            'email' => 'Email envoyï¿½',
+            'meeting' => 'Rï¿½union',
             'note' => 'Note',
-            'task' => 'Tâche',
+            'task' => 'Tï¿½che',
             'reminder' => 'Rappel',
         ];
 
-        return $subjects[$type] ?? 'Activité';
+        return $subjects[$type] ?? 'Activitï¿½';
     }
 
     private function getEventColor($type)

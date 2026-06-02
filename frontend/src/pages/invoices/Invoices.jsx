@@ -73,7 +73,7 @@ export default function Invoices() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:bg-none transition-colors duration-300">
       <div className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto">
           {/* En-tête avec statistiques */}
@@ -83,10 +83,10 @@ export default function Invoices() {
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
                   Factures
                 </h1>
-                <p className="text-slate-500 mt-1">Gérez les factures et les paiements</p>
+                <p className="text-gray-500 dark:text-slate-400 mt-1">Gérez les factures et les paiements</p>
               </div>
               <div className="flex items-center gap-3">
-                <button onClick={fetchInvoices} className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+                <button onClick={fetchInvoices} className="p-2.5 rounded-xl bg-white border border-gray-200 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 text-gray-600 hover:bg-slate-50 dark:hover:bg-slate-700/30">
                   <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
@@ -101,12 +101,12 @@ export default function Invoices() {
 
             {/* Cartes statistiques */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Total factures</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{stats.total}</p>
-                    <p className="text-xs text-slate-500 mt-2">Tous statuts confondus</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Total factures</p>
+                    <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{stats.total}</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Tous statuts confondus</p>
                   </div>
                   <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
                     <FileText className="w-6 h-6 text-blue-600" />
@@ -114,12 +114,12 @@ export default function Invoices() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Montant total</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{stats.totalAmount.toLocaleString()} MAD</p>
-                    <p className="text-xs text-slate-500 mt-2">TTC</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Montant total</p>
+                    <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{stats.totalAmount.toLocaleString()} MAD</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">TTC</p>
                   </div>
                   <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
                     <CreditCard className="w-6 h-6 text-indigo-600" />
@@ -127,12 +127,12 @@ export default function Invoices() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">En attente</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">En attente</p>
                     <p className="text-3xl font-bold text-amber-600 mt-1">{stats.pending}</p>
-                    <p className="text-xs text-slate-500 mt-2">{stats.total > 0 ? Math.round((stats.pending / stats.total) * 100) : 0}% des factures</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">{stats.total > 0 ? Math.round((stats.pending / stats.total) * 100) : 0}% des factures</p>
                   </div>
                   <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
                     <Clock className="w-6 h-6 text-amber-600" />
@@ -140,12 +140,12 @@ export default function Invoices() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
+              <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">En retard</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">En retard</p>
                     <p className="text-3xl font-bold text-rose-600 mt-1">{stats.overdue}</p>
-                    <p className="text-xs text-slate-500 mt-2">Paiement urgent</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Paiement urgent</p>
                   </div>
                   <div className="w-12 h-12 bg-rose-100 rounded-xl flex items-center justify-center">
                     <AlertCircle className="w-6 h-6 text-rose-600" />
@@ -156,24 +156,24 @@ export default function Invoices() {
           </div>
 
           {/* Barre de recherche et filtres */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm mb-6">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm dark:bg-slate-800/40 dark:border-slate-700/50 mb-6">
             <div className="p-5">
               <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
                   <input
                     type="text"
                     placeholder="Rechercher par client..."
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none text-sm"
                   />
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <select
                     value={filters.status || ''}
                     onChange={e => setFilters({ ...filters, status: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white dark:bg-slate-800 appearance-none"
                   >
                     <option value="">Tous statuts</option>
                     <option value="paid">✅ Payée</option>
@@ -183,7 +183,7 @@ export default function Invoices() {
                   <select
                     value={filters.client_id || ''}
                     onChange={e => setFilters({ ...filters, client_id: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white dark:bg-slate-800 appearance-none"
                   >
                     <option value="">Tous clients</option>
                     {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -191,7 +191,7 @@ export default function Invoices() {
                   {(filters.status || filters.client_id || search) && (
                     <button
                       onClick={() => { setFilters({}); setSearch(''); setPage(1); }}
-                      className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition flex items-center gap-1.5"
+                      className="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 hover:bg-slate-200 dark:hover:bg-slate-600/50 text-gray-600 dark:text-slate-400 text-sm font-medium transition flex items-center gap-1.5"
                     >
                       <X className="w-3.5 h-3.5" />
                       Réinitialiser
@@ -203,51 +203,51 @@ export default function Invoices() {
           </div>
 
           {/* Tableau des factures */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden dark:bg-slate-800/40 dark:border-slate-700/50">
+            <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-700/30 flex items-center justify-between bg-slate-50/30 dark:bg-slate-800/50">
               <div className="flex items-center gap-3">
-                <FolderKanban className="w-5 h-5 text-slate-400" />
-                <span className="text-sm font-medium text-slate-600">
+                <FolderKanban className="w-5 h-5 text-gray-400 dark:text-slate-500" />
+                <span className="text-sm font-medium text-gray-600 dark:text-slate-400">
                   {invoices.length} facture{invoices.length > 1 ? 's' : ''} trouvée{invoices.length > 1 ? 's' : ''}
                 </span>
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-100">
+                <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700/30">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">N°</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Client</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Montant</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Date émission</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Échéance</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">N°</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Client</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Montant</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Date émission</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Échéance</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Statut</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-gray-50 dark:divide-slate-700/30">
                   {loading ? (
                     <tr><td colSpan="7" className="px-6 py-12 text-center"><div className="flex flex-col items-center gap-3"><div className="relative w-10 h-10"><div className="w-10 h-10 border-3 border-slate-200 rounded-full"></div><div className="absolute top-0 left-0 w-10 h-10 border-3 border-blue-500 rounded-full border-t-transparent animate-spin"></div></div><span className="text-sm text-slate-500">Chargement des factures...</span></div></td></tr>
                   ) : invoices.length === 0 ? (
-                    <tr><td colSpan="7" className="px-6 py-12 text-center"><div className="flex flex-col items-center gap-3"><div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center"><FileText className="w-8 h-8 text-slate-400" /></div><div><p className="text-sm font-medium text-slate-900">Aucune facture trouvée</p><p className="text-xs text-slate-500 mt-1">Modifiez vos filtres ou créez une nouvelle facture</p></div><button onClick={() => { setEditingInvoice(null); setShowForm(true); }} className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl">+ Créer une facture</button></div></td></tr>
+                    <tr><td colSpan="7" className="px-6 py-12 text-center"><div className="flex flex-col items-center gap-3"><div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-700/50 flex items-center justify-center"><FileText className="w-8 h-8 text-gray-400 dark:text-slate-500" /></div><div><p className="text-sm font-medium text-gray-900 dark:text-white">Aucune facture trouvée</p><p className="text-xs text-gray-500 dark:text-slate-400 mt-1">Modifiez vos filtres ou créez une nouvelle facture</p></div><button onClick={() => { setEditingInvoice(null); setShowForm(true); }} className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl">+ Créer une facture</button></div></td></tr>
                   ) : (
                     invoices.map(inv => {
                       const statusStyle = getStatusBadge(inv.status);
                       const isOverdue = inv.status === 'pending' && inv.due_date && inv.due_date < new Date().toISOString().split('T')[0];
                       return (
-                        <tr key={inv.id} className="hover:bg-slate-50/50 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedInvoice(inv)}>
-                          <td className="px-6 py-4 font-mono text-sm text-slate-600">#{inv.id}</td>
+                        <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedInvoice(inv)}>
+                          <td className="px-6 py-4 font-mono text-sm text-gray-600 dark:text-slate-400">#{inv.id}</td>
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center">
                                 <span className="text-xs font-bold text-blue-700">{inv.client?.name?.charAt(0).toUpperCase() || '?'}</span>
                               </div>
-                              <span className="text-sm font-medium text-slate-700">{inv.client?.name}</span>
+                              <span className="text-sm font-medium text-gray-700 dark:text-slate-300">{inv.client?.name}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4 font-semibold text-slate-800">{inv.total_amount?.toLocaleString()} MAD</td>
-                          <td className="px-6 py-4 text-sm text-slate-600">{inv.issued_date}</td>
-                          <td className="px-6 py-4 text-sm text-slate-600">
+                          <td className="px-6 py-4 font-semibold text-gray-800 dark:text-slate-200">{inv.total_amount?.toLocaleString()} MAD</td>
+                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">{inv.issued_date}</td>
+                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">
                             <span className={isOverdue ? 'text-rose-600 font-medium' : ''}>{inv.due_date}</span>
                             {isOverdue && <span className="ml-2 text-xs text-rose-500">(En retard)</span>}
                           </td>
@@ -272,11 +272,11 @@ export default function Invoices() {
               </table>
             </div>
             {meta.last_page > 1 && (
-              <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/30">
-                <div className="text-sm text-slate-500">Page {page} sur {meta.last_page}</div>
+              <div className="px-6 py-4 border-t border-gray-100 dark:border-slate-700/30 flex items-center justify-between bg-gray-50/30 dark:bg-slate-800/50">
+                <div className="text-sm text-gray-500 dark:text-slate-400">Page {page} sur {meta.last_page}</div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => setPage(p => p - 1)} disabled={page <= 1} className={`p-2 rounded-lg transition flex items-center gap-1 text-sm font-medium ${page <= 1 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white hover:shadow-sm'}`}><ChevronLeft className="w-4 h-4" /> Précédent</button>
-                  <button onClick={() => setPage(p => p + 1)} disabled={page >= meta.last_page} className={`p-2 rounded-lg transition flex items-center gap-1 text-sm font-medium ${page >= meta.last_page ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white hover:shadow-sm'}`}>Suivant <ChevronRight className="w-4 h-4" /></button>
+                  <button onClick={() => setPage(p => p - 1)} disabled={page <= 1} className={`p-2 rounded-lg transition flex items-center gap-1 text-sm font-medium ${page <= 1 ? 'text-gray-300 dark:text-slate-600 cursor-not-allowed' : 'text-gray-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm'}`}><ChevronLeft className="w-4 h-4" /> Précédent</button>
+                  <button onClick={() => setPage(p => p + 1)} disabled={page >= meta.last_page} className={`p-2 rounded-lg transition flex items-center gap-1 text-sm font-medium ${page >= meta.last_page ? 'text-gray-300 dark:text-slate-600 cursor-not-allowed' : 'text-gray-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm'}`}>Suivant <ChevronRight className="w-4 h-4" /></button>
                 </div>
               </div>
             )}

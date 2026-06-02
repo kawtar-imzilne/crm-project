@@ -8,7 +8,7 @@ import {
   Download, RefreshCw, FolderKanban, MapPin, Mail, Phone,
   UserCheck, TrendingUp, Globe, Award, Star, Briefcase, 
   ShoppingBag, Home, Car, Utensils, Heart, Zap, StickyNote,
-  CheckCircle, AlertCircle, Target, Flag
+  CheckCircle, AlertCircle, Target, Flag, Upload
 } from "lucide-react";
 
 export default function Clients() {
@@ -24,6 +24,15 @@ export default function Clients() {
   const [stats, setStats] = useState({ total: 0, converted: 0, inProgress: 0, highPriority: 0 });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [clientToDelete, setClientToDelete] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [toast, setToast] = useState({ show: false, message: '', type: '' });
+  const [importErrors, setImportErrors] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: '', type: '' }), 5000);
+  };
 
   // Fonction pour obtenir la couleur et l'icône selon la catégorie
   const getCategoryStyle = (categoryName) => {
@@ -151,6 +160,96 @@ export default function Clients() {
     setClientToDelete(null);
   };
 
+  const handleDownloadTemplate = async () => {
+    try {
+      const response = await api.get("/clients/template", { responseType: 'blob', timeout: 30000 });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'client_template.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      showToast('Template téléchargé !', 'success');
+    } catch (error) {
+      showToast('Erreur lors du téléchargement du template', 'error');
+    }
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const params = new URLSearchParams({
+        status: filters.status || '',
+        city: filters.city || '',
+        priority: filters.priority || '',
+        category_id: filters.category_id || '',
+        search: searchText || '',
+      });
+
+      const response = await api.get(`/clients/export?${params}`, {
+        responseType: 'blob',
+        timeout: 60000,
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `clients_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      showToast('Export réussi !', 'success');
+    } catch (error) {
+      console.error('Erreur export:', error);
+      showToast('Erreur lors de l\'export des clients', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImport = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const validTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv', 'application/vnd.ms-excel'];
+    if (!validTypes.includes(file.type) && !file.name.match(/\.(xlsx|csv)$/i)) {
+      showToast('Veuillez sélectionner un fichier Excel (.xlsx) ou CSV (.csv)', 'error');
+      e.target.value = null;
+      return;
+    }
+
+    setImporting(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await api.post("/clients/import", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 60000,
+      });
+
+      if (response.data.errors && response.data.errors.length > 0) {
+        setImportErrors(response.data.errors);
+        showToast(`Import terminé avec ${response.data.errors.length} erreur(s) — cliquez pour voir les détails`, 'warning');
+        console.error('Erreurs d\'import:', response.data.errors);
+      } else {
+        showToast(`Import réussi ! ${response.data.imported_count || 'Les clients'} ont été importés.`, 'success');
+      }
+
+      await fetchClients();
+    } catch (error) {
+      console.error('Erreur import:', error);
+      showToast(error.response?.data?.message || 'Erreur lors de l\'import du fichier', 'error');
+    } finally {
+      setImporting(false);
+      e.target.value = null;
+    }
+  };
+
   const resetFilters = () => {
     setFilters({ city: "", category_id: "", status: "", priority: "" });
     setSearchText("");
@@ -158,7 +257,7 @@ export default function Clients() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:bg-none">
       <div className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto">
           
@@ -169,15 +268,50 @@ export default function Clients() {
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
                   Clients
                 </h1>
-                <p className="text-slate-500 mt-1">Gérez votre portefeuille clients</p>
+                <p className="text-gray-500 dark:text-slate-400 mt-1">Gérez votre portefeuille clients</p>
               </div>
               <div className="flex items-center gap-3">
-                <button onClick={fetchClients} className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all" title="Actualiser">
+                <button onClick={fetchClients} className="p-2.5 rounded-xl bg-white border border-gray-200 dark:border-slate-700/50 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-all" title="Actualiser">
                   <RefreshCw className="w-4 h-4" />
                 </button>
-                <button className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all" title="Exporter">
-                  <Download className="w-4 h-4" />
+                <button
+                  onClick={handleExport}
+                  disabled={exporting}
+                  className="p-2.5 rounded-xl bg-white border border-gray-200 dark:border-slate-700/50 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Exporter les clients"
+                >
+                  {exporting ? (
+                    <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
                 </button>
+                <button
+                  onClick={handleDownloadTemplate}
+                  className="px-3 py-2.5 rounded-xl bg-white border border-gray-200 dark:border-slate-700/50 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-all duration-200 text-xs font-medium flex items-center gap-1.5"
+                  title="Télécharger le template d'import"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Template
+                </button>
+                <label className="relative cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".xlsx,.csv"
+                    onChange={handleImport}
+                    disabled={importing}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                  />
+                  <div className={`p-2.5 rounded-xl bg-white border border-gray-200 dark:border-slate-700/50 text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-all duration-200 ${importing ? 'opacity-50' : ''}`} title="Importer des clients">
+                    {importing ? (
+                      <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4" />
+                    )}
+                  </div>
+                </label>
                 <button
                   onClick={() => { setEditingClient(null); setShowForm(true); }}
                   className="group px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2"
@@ -190,11 +324,11 @@ export default function Clients() {
 
             {/* Cartes statistiques */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 dark:border-slate-700/30 shadow-sm hover:shadow-md transition-all dark:bg-slate-800/40">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Total clients</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{stats.total}</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Total clients</p>
+                    <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{stats.total}</p>
                     <p className="text-xs text-blue-600 mt-2 flex items-center gap-1">
                       <TrendingUp className="w-3 h-3" />
                       {stats.total > 0 ? `${stats.total} au total` : 'Aucun client'}
@@ -206,12 +340,12 @@ export default function Clients() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 dark:border-slate-700/30 shadow-sm hover:shadow-md transition-all dark:bg-slate-800/40">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Converti</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Converti</p>
                     <p className="text-3xl font-bold text-emerald-600 mt-1">{stats.converted}</p>
-                    <p className="text-xs text-slate-500 mt-2">Clients marqués comme convertis</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Clients marqués comme convertis</p>
                   </div>
                   <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
                     <CheckCircle className="w-6 h-6 text-emerald-600" />
@@ -219,12 +353,12 @@ export default function Clients() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 dark:border-slate-700/30 shadow-sm hover:shadow-md transition-all dark:bg-slate-800/40">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">En progression</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">En progression</p>
                     <p className="text-3xl font-bold text-amber-600 mt-1">{stats.inProgress}</p>
-                    <p className="text-xs text-slate-500 mt-2">Clients en cours de suivi</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Clients en cours de suivi</p>
                   </div>
                   <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
                     <Target className="w-6 h-6 text-amber-600" />
@@ -232,12 +366,12 @@ export default function Clients() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 dark:border-slate-700/30 shadow-sm hover:shadow-md transition-all dark:bg-slate-800/40">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Priorité haute</p>
+                    <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Priorité haute</p>
                     <p className="text-3xl font-bold text-red-600 mt-1">{stats.highPriority}</p>
-                    <p className="text-xs text-slate-500 mt-2">Clients nécessitant une attention prioritaire</p>
+                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">Clients nécessitant une attention prioritaire</p>
                   </div>
                   <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
                     <AlertCircle className="w-6 h-6 text-red-600" />
@@ -248,17 +382,17 @@ export default function Clients() {
           </div>
 
           {/* Barre de recherche et filtres */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm mb-6">
+          <div className="bg-white rounded-2xl border border-gray-100 dark:border-slate-700/30 shadow-sm mb-6 dark:bg-slate-800/40 dark:shadow-lg">
             <div className="p-5">
               <div className="flex flex-col lg:flex-row lg:items-center gap-4">
                 <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
                   <input
                     type="text"
                     placeholder="Rechercher par nom, ville, email, téléphone..."
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700/50 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none text-sm dark:bg-slate-800 dark:text-slate-200"
                   />
                 </div>
                 
@@ -266,7 +400,7 @@ export default function Clients() {
                   <select
                     value={filters.city}
                     onChange={(e) => setFilters({ ...filters, city: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700/50 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
                   >
                     <option value="">Toutes les villes</option>
                     <option value="Casablanca">📍 Casablanca</option>
@@ -280,7 +414,7 @@ export default function Clients() {
                   <select
                     value={filters.category_id}
                     onChange={(e) => setFilters({ ...filters, category_id: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700/50 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
                   >
                     <option value="">Toutes catégories</option>
                   </select>
@@ -288,7 +422,7 @@ export default function Clients() {
                   <select
                     value={filters.status}
                     onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700/50 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
                   >
                     <option value="">Tous statuts</option>
                     <option value="in_progress">En progression</option>
@@ -298,7 +432,7 @@ export default function Clients() {
                   <select
                     value={filters.priority}
                     onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
-                    className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
+                    className="pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700/50 text-sm text-gray-700 dark:text-slate-300 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
                   >
                     <option value="">Toutes priorités</option>
                     <option value="low">Basse</option>
@@ -309,7 +443,7 @@ export default function Clients() {
                   {(filters.city || filters.category_id || filters.status || filters.priority || searchText) && (
                     <button
                       onClick={resetFilters}
-                      className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition-all flex items-center gap-1.5"
+                      className="px-3 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-700/50 hover:bg-gray-200 dark:hover:bg-slate-600/30 text-gray-600 dark:text-slate-400 text-sm font-medium transition-all flex items-center gap-1.5"
                     >
                       <X className="w-3.5 h-3.5" />
                       Réinitialiser
@@ -321,11 +455,11 @@ export default function Clients() {
           </div>
 
           {/* Tableau des clients */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
+          <div className="bg-white rounded-2xl border border-gray-100 dark:border-slate-700/30 shadow-sm overflow-hidden dark:bg-slate-800/40 dark:shadow-lg">
+            <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-700/30 flex items-center justify-between bg-gray-50/50 dark:bg-slate-800/50">
               <div className="flex items-center gap-2">
-                <FolderKanban className="w-5 h-5 text-slate-400" />
-                <span className="text-sm font-medium text-slate-600">
+                <FolderKanban className="w-5 h-5 text-gray-400 dark:text-slate-500" />
+                <span className="text-sm font-medium text-gray-600 dark:text-slate-400">
                   {filteredClients.length} client{filteredClients.length > 1 ? 's' : ''} trouvé{filteredClients.length > 1 ? 's' : ''}
                 </span>
               </div>
@@ -333,28 +467,28 @@ export default function Clients() {
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-100">
+                <thead className="bg-gray-50/50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-700/30">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Client</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Localisation</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Priorité</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Catégorie</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Notes</th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Client</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Contact</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Localisation</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Statut</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Priorité</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Catégorie</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Notes</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700/30">
                   {loading ? (
                     <tr>
                       <td colSpan="6" className="px-6 py-12 text-center">
                         <div className="flex flex-col items-center gap-3">
                           <div className="relative w-10 h-10">
-                            <div className="w-10 h-10 border-3 border-slate-200 rounded-full"></div>
+                            <div className="w-10 h-10 border-3 border-gray-200 dark:border-slate-700/50 rounded-full"></div>
                             <div className="absolute top-0 left-0 w-10 h-10 border-3 border-blue-500 rounded-full border-t-transparent animate-spin"></div>
                           </div>
-                          <span className="text-sm text-slate-500">Chargement des clients...</span>
+                          <span className="text-sm text-gray-500 dark:text-slate-400">Chargement des clients...</span>
                         </div>
                       </td>
                     </tr>
@@ -362,12 +496,12 @@ export default function Clients() {
                     <tr>
                       <td colSpan="6" className="px-6 py-12 text-center">
                         <div className="flex flex-col items-center gap-3">
-                          <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
-                            <Users className="w-8 h-8 text-slate-400" />
+                          <div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-slate-700/50 flex items-center justify-center">
+                            <Users className="w-8 h-8 text-gray-400 dark:text-slate-500" />
                           </div>
                           <div>
-                            <p className="text-sm font-medium text-slate-900">Aucun client trouvé</p>
-                            <p className="text-xs text-slate-500 mt-1">Modifiez vos filtres ou créez un nouveau client</p>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">Aucun client trouvé</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">Modifiez vos filtres ou créez un nouveau client</p>
                           </div>
                           <button onClick={() => { setEditingClient(null); setShowForm(true); }} className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 transition-colors">
                             + Créer un client
@@ -382,7 +516,7 @@ export default function Clients() {
                       const CategoryIcon = categoryStyle.icon;
                       
                       return (
-                        <tr key={client.id} className="hover:bg-slate-50/50 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedClient(client)}>
+                        <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedClient(client)}>
                           {/* Colonne Client avec icône colorée */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
@@ -390,8 +524,8 @@ export default function Clients() {
                                 <Building2 className={`w-5 h-5 ${iconColor.icon}`} />
                               </div>
                               <div>
-                                <p className="text-sm font-semibold text-slate-800">{client.name}</p>
-                                <p className="text-xs text-slate-400">ID: #{client.id}</p>
+                                <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{client.name}</p>
+                                <p className="text-xs text-gray-400 dark:text-slate-500">ID: #{client.id}</p>
                               </div>
                             </div>
                           </td>
@@ -400,20 +534,20 @@ export default function Clients() {
                           <td className="px-6 py-4">
                             <div className="space-y-1">
                               {client.contact_name && (
-                                <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                                  <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+                                <p className="text-sm text-gray-600 dark:text-slate-400 flex items-center gap-1.5">
+                                  <UserCheck className="w-3.5 h-3.5 text-gray-400 dark:text-slate-500" />
                                   {client.contact_name}
                                 </p>
                               )}
                               {client.contact_email && (
-                                <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                                  <Mail className="w-3 h-3 text-slate-400" />
+                                <p className="text-xs text-gray-400 dark:text-slate-500 flex items-center gap-1.5">
+                                  <Mail className="w-3 h-3 text-gray-400 dark:text-slate-500" />
                                   {client.contact_email}
                                 </p>
                               )}
                               {client.contact_phone && (
-                                <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                                  <Phone className="w-3 h-3 text-slate-400" />
+                                <p className="text-xs text-gray-400 dark:text-slate-500 flex items-center gap-1.5">
+                                  <Phone className="w-3 h-3 text-gray-400 dark:text-slate-500" />
                                   {client.contact_phone}
                                 </p>
                               )}
@@ -423,8 +557,8 @@ export default function Clients() {
                           {/* Colonne Localisation - Icône neutre (grise) */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-1.5">
-                              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                              <span className="text-sm text-slate-600">{client.city || "-"}</span>
+                              <MapPin className="w-3.5 h-3.5 text-gray-400 dark:text-slate-500" />
+                              <span className="text-sm text-gray-600 dark:text-slate-400">{client.city || "-"}</span>
                             </div>
                           </td>
 
@@ -475,14 +609,14 @@ export default function Clients() {
   {client.notes ? (
     <div className="flex items-center gap-1.5">
       <StickyNote className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-      <p className="text-xs text-slate-600 line-clamp-2">
+      <p className="text-xs text-gray-600 dark:text-slate-400 line-clamp-2">
         {client.notes.length > 60 ? client.notes.substring(0, 60) + '...' : client.notes}
       </p>
     </div>
   ) : (
     <div className="flex items-center gap-1.5">
-      <StickyNote className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
-      <p className="text-xs text-slate-300 italic">Aucune note</p>
+      <StickyNote className="w-3.5 h-3.5 text-gray-300 dark:text-slate-600 flex-shrink-0" />
+      <p className="text-xs text-gray-300 dark:text-slate-600 italic">Aucune note</p>
     </div>
   )}
 </td>
@@ -492,21 +626,21 @@ export default function Clients() {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={(e) => { e.stopPropagation(); setSelectedClient(client); }}
-                                className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200 group/btn"
+                                className="p-2 rounded-xl text-gray-400 dark:text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200 group/btn"
                                 title="Voir détails"
                               >
                                 <Eye className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
                               </button>
                               <button
                                 onClick={(e) => { e.stopPropagation(); setEditingClient(client); setShowForm(true); }}
-                                className="p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all duration-200 group/btn"
+                                className="p-2 rounded-xl text-gray-400 dark:text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-all duration-200 group/btn"
                                 title="Modifier"
                               >
                                 <Edit2 className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
                               </button>
                               <button
                                 onClick={(e) => { e.stopPropagation(); handleDelete(client.id); }}
-                                className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group/btn"
+                                className="p-2 rounded-xl text-gray-400 dark:text-slate-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200 group/btn"
                                 title="Supprimer"
                               >
                                 <Trash2 className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
@@ -523,8 +657,8 @@ export default function Clients() {
 
             {/* Pagination */}
             {meta.last_page > 1 && (
-              <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/30">
-                <div className="text-sm text-slate-500">
+              <div className="px-6 py-4 border-t border-gray-100 dark:border-slate-700/30 flex items-center justify-between bg-gray-50/50 dark:bg-slate-800/50">
+                <div className="text-sm text-gray-500 dark:text-slate-400">
                   Page {page} sur {meta.last_page}
                 </div>
                 <div className="flex items-center gap-2">
@@ -532,7 +666,7 @@ export default function Clients() {
                     onClick={() => setPage(p => p-1)}
                     disabled={page <= 1}
                     className={`p-2 rounded-lg transition-all flex items-center gap-1 text-sm font-medium ${
-                      page <= 1 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white hover:shadow-sm'
+                      page <= 1 ? 'text-gray-300 dark:text-slate-600 cursor-not-allowed' : 'text-gray-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700/30 hover:shadow-sm'
                     }`}
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -542,7 +676,7 @@ export default function Clients() {
                     onClick={() => setPage(p => p+1)}
                     disabled={page >= meta.last_page}
                     className={`p-2 rounded-lg transition-all flex items-center gap-1 text-sm font-medium ${
-                      page >= meta.last_page ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white hover:shadow-sm'
+                      page >= meta.last_page ? 'text-gray-300 dark:text-slate-600 cursor-not-allowed' : 'text-gray-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-700/30 hover:shadow-sm'
                     }`}
                   >
                     Suivant
@@ -574,7 +708,7 @@ export default function Clients() {
       {/* Modal de confirmation stylisé */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-lg flex items-center justify-center z-50 animate-in fade-in duration-300">
-          <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden border border-white/20 animate-in scale-95 duration-300">
+          <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden border border-white/20 dark:border-slate-700/30 animate-in scale-95 duration-300">
             <div className="relative bg-gradient-to-r from-red-600/10 to-rose-600/10 p-6">
               <div className="flex items-center gap-4">
                 <div className="relative">
@@ -584,18 +718,18 @@ export default function Clients() {
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-800">Confirmation</h3>
-                  <p className="text-xs text-slate-500">Voulez-vous continuer ?</p>
+                  <h3 className="text-lg font-bold text-gray-800 dark:text-slate-200">Confirmation</h3>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Voulez-vous continuer ?</p>
                 </div>
               </div>
             </div>
             
             <div className="p-6">
-              <div className="bg-gradient-to-r from-red-50/50 to-rose-50/50 rounded-xl p-4 backdrop-blur-sm border border-red-100">
-                <p className="text-center text-slate-700 font-medium">
+              <div className="bg-gradient-to-r from-red-50/50 to-rose-50/50 rounded-xl p-4 backdrop-blur-sm border border-red-100 dark:border-red-900/50">
+                <p className="text-center text-gray-700 dark:text-slate-300 font-medium">
                   Supprimer <span className="font-bold text-red-600">ce client</span> ?
                 </p>
-                <div className="flex items-center justify-center gap-4 mt-3 text-xs text-slate-500">
+                <div className="flex items-center justify-center gap-4 mt-3 text-xs text-gray-500 dark:text-slate-400">
                   <span className="flex items-center gap-1">
                     <div className="w-1 h-1 rounded-full bg-red-400"></div>
                     Toutes les données associées seront supprimées
@@ -607,7 +741,7 @@ export default function Clients() {
             <div className="p-6 pt-0 flex gap-3">
               <button
                 onClick={cancelDelete}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 shadow-sm"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-white border-2 border-gray-200 dark:border-slate-700/50 text-gray-600 dark:text-slate-400 text-sm font-semibold hover:bg-gray-50 dark:hover:bg-slate-700/30 hover:border-gray-300 dark:hover:border-slate-600 transition-all duration-200 shadow-sm"
               >
                 Non, annuler
               </button>
@@ -617,6 +751,55 @@ export default function Clients() {
               >
                 <Trash2 className="w-4 h-4 group-hover:rotate-12 transition-transform" />
                 Oui, supprimer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast.show && (
+        <div className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl backdrop-blur-sm border transition-all duration-500 animate-in slide-in-from-bottom-2 ${
+          toast.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+          toast.type === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' :
+          'bg-red-50 border-red-200 text-red-800'
+        }`}>
+          <div className="flex items-center gap-2.5">
+            {toast.type === 'success' ? <CheckCircle className="w-4 h-4" /> :
+             toast.type === 'warning' ? <AlertCircle className="w-4 h-4" /> :
+             <AlertCircle className="w-4 h-4" />}
+            <span className="text-sm font-medium">{toast.message}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Modal erreurs d'import */}
+      {importErrors && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setImportErrors(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[80vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 text-amber-500" />
+                <h3 className="text-lg font-bold text-slate-800">Erreurs d'import ({importErrors.length})</h3>
+              </div>
+              <button onClick={() => setImportErrors(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto max-h-[60vh] space-y-2">
+              {importErrors.map((err, i) => (
+                <div key={i} className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 border border-red-100">
+                  <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                  <span className="text-sm text-red-700">{err}</span>
+                </div>
+              ))}
+            </div>
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+              <button
+                onClick={() => setImportErrors(null)}
+                className="px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:-translate-y-0.5 transition-all duration-300"
+              >
+                Compris
               </button>
             </div>
           </div>

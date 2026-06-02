@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../services/api";
 import { 
   LogIn, Mail, Lock, CheckCircle, AlertCircle, 
   ArrowRight, BarChart3, Users, Shield, Eye, EyeOff,
-  Fingerprint, Zap
+  Fingerprint, Zap, Send
 } from "lucide-react";
 
 export default function Login() {
@@ -40,14 +40,18 @@ export default function Login() {
       setSuccess("Connexion réussie ! Redirection...");
       setTimeout(() => navigate("/dashboard"), 1500);
     } catch (err) {
-      setError(err.response?.data?.message || "Email ou mot de passe incorrect");
+      if (err.response?.status === 403) {
+        navigate(`/verify-email-notice?email=${encodeURIComponent(form.email)}`);
+      } else {
+        setError(err.response?.data?.message || "Email ou mot de passe incorrect");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   // Load remembered email on mount
-  useState(() => {
+  useEffect(() => {
     const savedEmail = localStorage.getItem("rememberEmail");
     if (savedEmail) {
       setForm(prev => ({ ...prev, email: savedEmail }));
