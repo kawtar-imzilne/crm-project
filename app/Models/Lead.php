@@ -12,22 +12,41 @@ class Lead extends Model
     protected $fillable = [
         'name',
         'city',
+        'address',
         'contact_name',
         'contact_email',
         'contact_phone',
+        'phone',
         'priority',
         'status',
+        'interest_level',
         'category_id',
         'source_id',
-         'assigned_to',
+        'assigned_to',
+        'potential_value',
+        'created_by_id',
+        'updated_by_id',
     ];
 
     protected $casts = [
         'priority' => 'string',
         'status' => 'string',
+        'interest_level' => 'string',
+        'potential_value' => 'decimal:2',
     ];
 
-    // Relationships
+    // ⭐ RELATION POUR LE CRÉATEUR
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by_id');
+    }
+
+    // ⭐ RELATION POUR LE MODIFICATEUR
+    public function updatedBy()
+    {
+        return $this->belongsTo(User::class, 'updated_by_id');
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);
@@ -36,6 +55,11 @@ class Lead extends Model
     public function source()
     {
         return $this->belongsTo(LeadSource::class, 'source_id');
+    }
+
+    public function assignedTo()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     public function activities()
@@ -51,11 +75,6 @@ class Lead extends Model
     public function pipelineHistories()
     {
         return $this->hasMany(PipelineHistory::class);
-    }
-
-     public function assignedTo()
-    {
-        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     public function currentStage()

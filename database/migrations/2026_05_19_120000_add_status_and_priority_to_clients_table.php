@@ -8,16 +8,31 @@ return new class extends Migration
 {
     public function up()
     {
-        Schema::table('clients', function (Blueprint $table) {
-            $table->string('status')->nullable()->after('category_id');
-            $table->string('priority')->nullable()->after('status');
-        });
+        if (!Schema::hasColumn('clients', 'status')) {
+            Schema::table('clients', function (Blueprint $table) {
+                $table->string('status')->nullable()->after('category_id');
+            });
+        }
+
+        if (!Schema::hasColumn('clients', 'priority')) {
+            Schema::table('clients', function (Blueprint $table) {
+                $table->string('priority')->nullable()->after('status');
+            });
+        }
     }
 
     public function down()
     {
-        Schema::table('clients', function (Blueprint $table) {
-            $table->dropColumn(['status', 'priority']);
-        });
+        if (Schema::hasColumn('clients', 'status')) {
+            Schema::table('clients', function (Blueprint $table) {
+                $table->dropColumn('status');
+            });
+        }
+
+        if (Schema::hasColumn('clients', 'priority')) {
+            Schema::table('clients', function (Blueprint $table) {
+                $table->dropColumn('priority');
+            });
+        }
     }
 };

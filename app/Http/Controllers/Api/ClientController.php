@@ -33,8 +33,21 @@ class ClientController extends Controller
         return response()->json($query->paginate(10));
     }
 
+    protected function normalizeClientContactFields(Request $request)
+    {
+        if ($request->filled('email') && !$request->filled('contact_email')) {
+            $request->merge(['contact_email' => $request->input('email')]);
+        }
+
+        if ($request->filled('phone') && !$request->filled('contact_phone')) {
+            $request->merge(['contact_phone' => $request->input('phone')]);
+        }
+    }
+
     public function store(Request $request)
     {
+        $this->normalizeClientContactFields($request);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'city' => 'nullable|string|max:255',
@@ -59,6 +72,8 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client)
     {
+        $this->normalizeClientContactFields($request);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'city' => 'nullable|string|max:255',

@@ -56,7 +56,7 @@ export default function Login() {
   }, []);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-100 transition-colors duration-300 p-4">
       
       {/* Animated Background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -66,7 +66,7 @@ export default function Login() {
       </div>
 
       {/* Main Card */}
-      <div className="w-full max-w-6xl overflow-hidden rounded-3xl shadow-2xl flex flex-col lg:flex-row bg-white/10 backdrop-blur-xl border border-white/20 transition-all duration-500 hover:shadow-blue-500/20">
+      <div className="w-full max-w-6xl overflow-hidden rounded-3xl shadow-2xl flex flex-col lg:flex-row bg-white/10 dark:bg-slate-950/95 backdrop-blur-xl border border-white/20 dark:border-slate-800 text-slate-900 dark:text-slate-100 transition-all duration-500 hover:shadow-blue-500/20">
         
         {/* LEFT SIDE - Features */}
         <div className="lg:w-1/2 p-8 lg:p-12 text-white bg-gradient-to-br from-blue-900/60 via-indigo-900/40 to-slate-900/60 backdrop-blur-sm">
@@ -122,7 +122,7 @@ export default function Login() {
         </div>
 
         {/* RIGHT SIDE - Form */}
-        <div className="lg:w-1/2 bg-white p-8 lg:p-12 flex items-center justify-center">
+        <div className="lg:w-1/2 bg-white dark:bg-slate-950 p-8 lg:p-12 flex items-center justify-center transition-colors duration-300">
           <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
             <div className="text-center mb-6">
               <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
@@ -136,7 +136,7 @@ export default function Login() {
 
             {/* SUCCESS MESSAGE */}
             {success && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm flex items-center gap-3 animate-slideDown">
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-200 text-sm flex items-center gap-3 animate-slideDown">
                 <CheckCircle className="w-5 h-5 flex-shrink-0" />
                 <span>{success}</span>
               </div>
@@ -144,7 +144,7 @@ export default function Login() {
 
             {/* ERROR MESSAGE */}
             {error && (
-              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-3 animate-shake">
+              <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-200 text-sm flex items-center gap-3 animate-shake">
                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -162,9 +162,9 @@ export default function Login() {
                   onChange={handleChange}
                   onFocus={() => setFocusedField('email')}
                   onBlur={() => setFocusedField(null)}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-slate-200 
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 
                   focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none
-                  transition-all duration-200 bg-white/90 hover:bg-white"
+                  transition-all duration-200 bg-white/90 dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800"
                   required
                 />
               </div>
@@ -182,9 +182,9 @@ export default function Login() {
                   onChange={handleChange}
                   onFocus={() => setFocusedField('password')}
                   onBlur={() => setFocusedField(null)}
-                  className="w-full pl-12 pr-12 py-3 rounded-xl border-2 border-slate-200 
+                  className="w-full pl-12 pr-12 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 
                   focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none
-                  transition-all duration-200 bg-white/90 hover:bg-white"
+                  transition-all duration-200 bg-white/90 dark:bg-slate-900/90 text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800"
                   required
                 />
                 <button
@@ -249,15 +249,15 @@ export default function Login() {
             </button>
 
             {/* Demo Credentials */}
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 text-center">
-              <p className="text-xs text-blue-600 font-medium mb-1">🔐 Compte de démonstration</p>
-              <p className="text-xs text-slate-500">demo@leadmanager.com / password123</p>
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-slate-900/70 border border-blue-100 dark:border-slate-700 text-center text-slate-900 dark:text-slate-100">
+              <p className="text-xs text-blue-600 dark:text-blue-300 font-medium mb-1">🔐 Compte de démonstration</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">demo@leadmanager.com / password123</p>
             </div>
 
             {/* REGISTER LINK */}
-            <p className="text-center text-sm text-slate-500">
+            <p className="text-center text-sm text-slate-500 dark:text-slate-400">
               Pas encore de compte ?{" "}
-              <Link to="/register" className="text-blue-600 font-semibold hover:text-blue-700 hover:underline transition-colors">
+              <Link to="/register" className="text-blue-600 dark:text-blue-300 font-semibold hover:text-blue-700 dark:hover:text-blue-400 hover:underline transition-colors">
                 Créer un compte
               </Link>
             </p>

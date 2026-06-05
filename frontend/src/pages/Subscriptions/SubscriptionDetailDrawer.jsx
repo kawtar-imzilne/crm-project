@@ -27,12 +27,11 @@ export default function SubscriptionDetailDrawer({ subscription, invoices, payme
   if (!subscription) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose}></div>
-      <div className="relative ml-auto w-full max-w-3xl h-full bg-white shadow-2xl overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white shadow-2xl overflow-y-auto rounded-2xl animate-slideUp">
         
         {/* HEADER */}
-        <div className="sticky top-0 z-10 bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-6 py-5">
+        <div className="sticky top-0 z-10 bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-6 py-5 rounded-t-2xl">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">

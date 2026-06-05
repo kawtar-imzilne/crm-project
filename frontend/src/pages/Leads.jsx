@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import LeadDetail from "./LeadDetail";
 import LeadForm from "./LeadForm";
 import api from "../services/api";
@@ -36,6 +37,7 @@ const priorityConfig = {
 };
 
 export default function Leads() {
+  const navigate = useNavigate();
   const [leads, setLeads] = useState([]);
   const [filters, setFilters] = useState(initialFilters);
   const [searchText, setSearchText] = useState("");
@@ -58,10 +60,9 @@ export default function Leads() {
         page,
       });
       
-      console.log("API Response:", response.data); // Pour déboguer
-      
-      const leadsData = response.data.data || [];
-      const metaData = response.data.meta || {};
+      const payload = response.data || {};
+      const leadsData = Array.isArray(payload.data) ? payload.data : (Array.isArray(payload) ? payload : []);
+      const metaData = payload.meta || {};
       
       setLeads(leadsData);
       setMeta(metaData);
@@ -108,7 +109,7 @@ export default function Leads() {
   };
 
   const handleView = (lead) => {
-    setSelectedLead(lead);
+    navigate(`/leads/${lead.id}`);
   };
 
   const handleSave = async (lead) => {
@@ -117,8 +118,12 @@ export default function Leads() {
     try {
       if (lead.id) {
         await api.put(`/leads/${lead.id}`, lead);
+        // Dispatch event for lead update
+        window.dispatchEvent(new CustomEvent('leadUpdated', { detail: lead }));
       } else {
         await api.post("/leads", lead);
+        // Dispatch event for lead creation
+        window.dispatchEvent(new CustomEvent('leadCreated', { detail: lead }));
       }
       await fetchLeads();
       setShowForm(false);
@@ -155,7 +160,7 @@ export default function Leads() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
-      <div className="p-6 lg:p-8">
+      <div className="p-6 lg:p-8 ">
         <div className="max-w-[1600px] mx-auto">
           
           {/* Header avec statistiques */}
@@ -163,7 +168,7 @@ export default function Leads() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div>
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-                  Dashboard des leads
+                  Dashboard des leads 
                 </h1>
                 <p className="text-slate-500 mt-1">Gérez et suivez tous vos prospects en un seul endroit</p>
               </div>
@@ -444,9 +449,6 @@ export default function Leads() {
           onSubmit={handleSave}
           loading={saving}
         />
-      )}
-      {selectedLead && (
-        <LeadDetail lead={selectedLead} onClose={() => setSelectedLead(null)} />
       )}
     </div>
   );

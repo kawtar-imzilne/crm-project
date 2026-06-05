@@ -1,10 +1,50 @@
 import { Eye, Edit2, Trash2, CreditCard, Sparkles } from 'lucide-react';
 
 const STATUS_CONFIG = {
-  active: { label: 'Actif', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200', dot: 'bg-emerald-500' },
-  expired: { label: 'Expiré', bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200', dot: 'bg-rose-500' },
-  cancelled: { label: 'Annulé', bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200', dot: 'bg-slate-400' },
-  pending: { label: 'En attente', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500' },
+  active: {
+    label: 'Actif',
+    bg: 'bg-emerald-50',
+    text: 'text-emerald-700',
+    ring: 'ring-emerald-200',
+    dot: 'bg-emerald-500',
+    darkBg: 'dark:bg-emerald-900/60',
+    darkText: 'dark:text-emerald-200',
+    darkRing: 'dark:ring-emerald-700',
+    darkDot: 'dark:bg-emerald-300',
+  },
+  expired: {
+    label: 'Expiré',
+    bg: 'bg-rose-50',
+    text: 'text-rose-700',
+    ring: 'ring-rose-200',
+    dot: 'bg-rose-500',
+    darkBg: 'dark:bg-rose-900/60',
+    darkText: 'dark:text-rose-200',
+    darkRing: 'dark:ring-rose-700',
+    darkDot: 'dark:bg-rose-300',
+  },
+  cancelled: {
+    label: 'Annulé',
+    bg: 'bg-slate-100',
+    text: 'text-slate-600',
+    ring: 'ring-slate-200',
+    dot: 'bg-slate-400',
+    darkBg: 'dark:bg-slate-800',
+    darkText: 'dark:text-slate-200',
+    darkRing: 'dark:ring-slate-700',
+    darkDot: 'dark:bg-slate-500',
+  },
+  pending: {
+    label: 'En attente',
+    bg: 'bg-amber-50',
+    text: 'text-amber-700',
+    ring: 'ring-amber-200',
+    dot: 'bg-amber-500',
+    darkBg: 'dark:bg-amber-900/50',
+    darkText: 'dark:text-amber-200',
+    darkRing: 'dark:ring-amber-700',
+    darkDot: 'dark:bg-amber-300',
+  },
 };
 
 const formatDate = (value) => {
@@ -64,12 +104,12 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
                   <tr key={sub.id} className="hover:bg-gray-50/50 transition-colors duration-150">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-blue-100 flex items-center justify-center text-indigo-700 font-semibold text-sm">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-blue-100 dark:from-indigo-900/30 dark:to-blue-900/30 flex items-center justify-center text-indigo-700 dark:text-indigo-200 font-semibold text-sm">
                           {sub.client?.name?.charAt(0)?.toUpperCase() || '?'}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900">{sub.client?.name || 'Client inconnu'}</p>
-                          <p className="text-xs text-gray-400">ID #{sub.id}</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{sub.client?.name || 'Client inconnu'}</p>
+                          <p className="text-xs text-gray-400 dark:text-slate-400">ID #{sub.id}</p>
                         </div>
                       </div>
                     </td>
@@ -89,8 +129,8 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-700">{formatDate(sub.next_invoice_date)}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${status.bg} ${status.text} ring-1 ${status.ring}`}>
-                        <span className={`w-2 h-2 rounded-full ${status.dot}`} />
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${status.bg} ${status.text} ring-1 ${status.ring} ${status.darkBg || ''} ${status.darkText || ''} ${status.darkRing || ''}`}>
+                        <span className={`w-2 h-2 rounded-full ${status.dot} ${status.darkDot || ''}`} />
                         {status.label}
                       </span>
                     </td>

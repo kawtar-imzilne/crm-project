@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getProducts, deleteProduct } from '../../services/productService';
+import { getProducts, deleteProduct, updateProduct } from '../../services/productService';
 import { 
   Plus, Search, X, Edit2, Trash2, Package, RefreshCw, 
   FolderKanban, TrendingUp, DollarSign, Box, AlertCircle, Image 
@@ -30,6 +30,16 @@ export default function Products() {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleFieldChange = async (id, updates) => {
+    // optimistic update
+    setProducts((prev) => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+    try {
+      await updateProduct(id, updates);
+    } catch (err) {
+      console.error('Erreur sauvegarde produit:', err);
     }
   };
 
@@ -170,6 +180,8 @@ export default function Products() {
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Image</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Produit</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Catégorie</th>
+                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">TVA %</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Description</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Prix</th>
                     <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
@@ -233,6 +245,14 @@ export default function Products() {
                             </div>
                           </div>
                         </td>
+                        {/* Colonne Catégorie */}
+                        <td className="px-6 py-4">
+                          <input value={prod.category || ''} onChange={(e) => handleFieldChange(prod.id, { category: e.target.value })} className="px-2 py-1 rounded border text-sm" />
+                        </td>
+                        {/* Colonne TVA */}
+                        <td className="px-6 py-4 text-right">
+                          <input type="number" min="0" max="40" step="0.01" value={prod.tax_rate ?? prod.tax ?? 0} onChange={(e) => handleFieldChange(prod.id, { tax_rate: e.target.value })} className="w-20 px-2 py-1 rounded border text-sm text-right" />
+                        </td>
                         
                         {/* Colonne Description */}
                         <td className="px-6 py-4">
@@ -241,7 +261,7 @@ export default function Products() {
                         
                         {/* Colonne Prix */}
                         <td className="px-6 py-4 text-right">
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-200 dark:ring-emerald-700">
                             {prod.price} MAD
                           </span>
                         </td>

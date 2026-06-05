@@ -13,6 +13,9 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
+ use App\Http\Controllers\Api\PipelineController;
+use App\Http\Controllers\Api\ActivityController;
+
 
 
 
@@ -20,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/auth/google', [AuthController::class, 'googleAuth']);
+
+// Public dashboards for development / anonymous preview (removed)
 
 // Routes protégées par token JWT
 Route::middleware('auth:api')->group(function () {
@@ -79,4 +84,33 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/tickets/{id}/messages', [TicketController::class, 'addMessage']);
     Route::patch('/tickets/{id}/status', [TicketController::class, 'updateStatus']);
     Route::apiResource('/tickets', TicketController::class);
+
+
+        // Routes Pipeline
+        
+    Route::get('/pipeline', [PipelineController::class, 'index']);
+    Route::put('/pipeline/leads/{leadId}/move', [PipelineController::class, 'moveLead']);
+    Route::get('/pipeline/leads/{leadId}/history', [PipelineController::class, 'getHistory']);
+    Route::get('/pipeline/stats', [PipelineController::class, 'getStats']);
+
+
+// Activities routes
+
+    // Activities
+    Route::get('/activities', [ActivityController::class, 'index']);
+    Route::post('/activities', [ActivityController::class, 'store']);
+    Route::get('/activities/stats', [ActivityController::class, 'stats']);
+    Route::get('/activities/pending', [ActivityController::class, 'pending']);
+    Route::get('/activities/calendar-events', [ActivityController::class, 'calendarEvents']);
+    Route::put('/activities/{id}/status', [ActivityController::class, 'updateStatus']);
+    Route::delete('/activities/{id}', [ActivityController::class, 'destroy']);
+    
+    // Lead specific activities
+    Route::get('/leads/{lead}/activities', [ActivityController::class, 'leadActivities']);
+    // Revenue/Team/Dashboard routes removed
+    // routes/api.php - Route API pour envoyer solution par email &-(a )
+Route::post('/tickets/{id}/send-solution', [TicketController::class, 'sendSolution']);
+Route::post('/dashboards', [App\Http\Controllers\Api\DashboardController::class, 'sendByEmail']);
 });
+
+

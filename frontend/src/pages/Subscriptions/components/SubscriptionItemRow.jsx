@@ -14,6 +14,8 @@ export default function SubscriptionItemRow({
   onRemove,
   onDuplicate,
   onChange,
+  selected = false,
+  onSelectChange = () => {},
   disabled = false,
   compact = false,
 }) {
@@ -51,6 +53,10 @@ export default function SubscriptionItemRow({
   if (compact) {
     return (
       <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="text-xs text-slate-600 font-semibold">Ligne</div>
+          <input type="checkbox" checked={!!selected} onChange={(e) => onSelectChange(e.target.checked)} />
+        </div>
         {/* Produit */}
         <div>
           <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Produit</label>
@@ -110,6 +116,12 @@ export default function SubscriptionItemRow({
           />
         </div>
 
+        {/* TVA */}
+        <div>
+          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">TVA %</label>
+          <input type="number" min="0" max="40" step="0.01" value={item.tax_rate || ''} onChange={(e)=>onChange({ tax_rate: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+
         {/* Total ligne */}
         <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
           <div className="text-xs text-slate-600 uppercase tracking-wider font-semibold">Total ligne</div>
@@ -152,16 +164,8 @@ export default function SubscriptionItemRow({
   // Affichage tableau pour desktop
   return (
     <tr className="hover:bg-slate-50 transition">
-      {/* Drag handle */}
       <td className="px-4 py-3 text-center text-slate-400">
-        <svg className="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 4 8">
-          <circle cx="1" cy="1" r="1" />
-          <circle cx="1" cy="4" r="1" />
-          <circle cx="1" cy="7" r="1" />
-          <circle cx="3" cy="1" r="1" />
-          <circle cx="3" cy="4" r="1" />
-          <circle cx="3" cy="7" r="1" />
-        </svg>
+        <input type="checkbox" checked={!!selected} onChange={(e) => onSelectChange(e.target.checked)} />
       </td>
 
       {/* Produit */}
@@ -227,6 +231,33 @@ export default function SubscriptionItemRow({
             className="w-24 px-2 py-1.5 border border-slate-300 rounded text-right text-sm font-medium text-slate-900 disabled:bg-slate-100 disabled:cursor-not-allowed"
           />
           <span className="text-slate-500 text-sm">DH</span>
+        </div>
+      </td>
+
+      {/* TVA % */}
+      <td className="px-4 py-3 text-right">
+        <input
+          type="number"
+          min="0"
+          max="40"
+          step="0.01"
+          value={item.tax_rate || ''}
+          onChange={(e) => onChange({ tax_rate: e.target.value })}
+          disabled={disabled}
+          className="w-20 px-2 py-1.5 border border-slate-300 rounded text-right text-sm font-medium text-slate-900"
+        />
+      </td>
+
+      {/* Montant TVA */}
+      <td className="px-4 py-3 text-right">
+        <div className="text-sm text-slate-700">
+          {(() => {
+            const q = parseFloat(item.quantity) || 0;
+            const p = parseFloat(item.unit_price) || 0;
+            const base = q * p - (parseFloat(item.discount) || 0);
+            const tax = base * (parseFloat(item.tax_rate) || 0) / 100;
+            return `${tax.toLocaleString('fr-FR', { minimumFractionDigits:2 })} DH`;
+          })()}
         </div>
       </td>
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plus, Trash2, Copy, GripVertical } from 'lucide-react';
 import SubscriptionItemRow from './SubscriptionItemRow';
 
@@ -18,6 +18,10 @@ export default function SubscriptionItemsTable({
   onReorder,
   disabled = false,
 }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 15;
+  const [selectedKeys, setSelectedKeys] = useState(new Set());
+
   // Calculs des totaux
   const totals = useMemo(() => {
     return items.reduce(
@@ -28,16 +32,30 @@ export default function SubscriptionItemsTable({
         const discount = parseFloat(item.discount) || 0;
         const discountedTotal = itemTotal - discount;
 
+        const taxAmount = discountedTotal * (parseFloat(item.tax_rate) || 0) / 100;
         return {
           subtotal: acc.subtotal + itemTotal,
           discount: acc.discount + discount,
           subtotalAfterDiscount: acc.subtotalAfterDiscount + discountedTotal,
-          tax: acc.tax + (discountedTotal * (parseFloat(item.tax_rate) || 0) / 100),
-          total: acc.total + discountedTotal + (discountedTotal * (parseFloat(item.tax_rate) || 0) / 100),
+          tax: acc.tax + taxAmount,
+          total: acc.total + discountedTotal + taxAmount,
         };
       },
       { subtotal: 0, discount: 0, subtotalAfterDiscount: 0, tax: 0, total: 0 }
     );
+  }, [items]);
+
+  // Group subtotals by category
+  const groupSubtotals = useMemo(() => {
+    const map = {};
+    items.forEach(item => {
+      const cat = item.category || 'Général';
+      const quantity = parseFloat(item.quantity) || 0;
+      const unitPrice = parseFloat(item.unit_price) || 0;
+      const itemTotal = quantity * unitPrice - (parseFloat(item.discount) || 0);
+      map[cat] = (map[cat] || 0) + itemTotal;
+    });
+    return map;
   }, [items]);
 
   // Empty state
@@ -68,34 +86,98 @@ export default function SubscriptionItemsTable({
 
   return (
     <div className="space-y-4">
+      {/* Bulk actions toolbar */}
+      <div className="flex items-center justify-between">
+        <div>
+          {selectedKeys.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm">{selectedKeys.size} sélectionné(s)</span>
+              <button onClick={() => {
+                // delete selected
+                const indexes = items.map((it,idx) => ({ key: it.rowKey || `i_${idx}`, idx }));
+                const toRemove = indexes.filter(i => selectedKeys.has(i.key)).map(i => i.idx).sort((a,b)=>b-a);
+                toRemove.forEach(i => onRemoveItem(i));
+                setSelectedKeys(new Set());
+              }} className="px-2 py-1 bg-red-600 text-white rounded">Supprimer</button>
+              <button onClick={() => {
+                const percent = parseFloat(prompt('Remise en % à appliquer sur les lignes sélectionnées', '10')) || 0;
+                if (!percent) return;
+                items.forEach((it, idx) => { if (selectedKeys.has(it.rowKey)) {
+                  const quantity = parseFloat(it.quantity) || 0; const unitPrice = parseFloat(it.unit_price) || 0;
+                  const discount = ((quantity * unitPrice) * percent / 100);
+                  onItemChange(idx, { discount: (parseFloat(it.discount || 0) + discount) });
+                }});
+              }} className="px-2 py-1 bg-amber-500 text-white rounded">Appliquer remise %</button>
+              <button onClick={() => {
+                items.forEach((it, idx) => { if (selectedKeys.has(it.rowKey)) onItemChange(idx, { quantity: (parseFloat(it.quantity)||0) + 1 }); });
+              }} className="px-2 py-1 bg-blue-600 text-white rounded">+1 quantité</button>
+            </div>
+          )}
+        </div>
+        <div className="text-sm text-slate-500">Page {currentPage} / {Math.max(1, Math.ceil(items.length / pageSize))}</div>
+      </div>
       {/* Tableau sur desktop */}
       <div className="hidden sm:block overflow-x-auto rounded-2xl border border-slate-200">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-10"></th>
+              <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-10">
+                <input type="checkbox" className="rounded" onChange={(e) => {
+                  const start = (currentPage - 1) * pageSize;
+                  const pageItems = items.slice(start, start + pageSize);
+                  if (e.target.checked) {
+                    const next = new Set(selectedKeys);
+                    pageItems.forEach(it => next.add(it.rowKey));
+                    setSelectedKeys(next);
+                  } else {
+                    const next = new Set(selectedKeys);
+                    pageItems.forEach(it => next.delete(it.rowKey));
+                    setSelectedKeys(next);
+                  }
+                }} checked={(() => {
+                  const start = (currentPage - 1) * pageSize;
+                  const pageItems = items.slice(start, start + pageSize);
+                  if (pageItems.length === 0) return false;
+                  return pageItems.every(it => selectedKeys.has(it.rowKey));
+                })()} />
+              </th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider">Produit</th>
               <th className="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-24">Quantité</th>
               <th className="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-32">Prix unitaire</th>
+              <th className="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-20">TVA %</th>
+              <th className="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-32">Montant TVA</th>
               <th className="text-right px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-32">Total ligne</th>
               <th className="text-center px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider w-24">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {items.map((item, index) => (
-              <SubscriptionItemRow
-                key={item.rowKey || index}
-                index={index}
-                item={item}
-                products={products}
-                error={errors[index]}
-                loading={loading}
-                onRemove={() => onRemoveItem(index)}
-                onDuplicate={() => onDuplicateItem(index)}
-                onChange={(updates) => onItemChange(index, updates)}
-                disabled={disabled}
-              />
-            ))}
+            {(() => {
+              const start = (currentPage - 1) * pageSize;
+              const paged = items.slice(start, start + pageSize);
+              return paged.map((item, idx) => {
+                const realIndex = start + idx;
+                return (
+                  <SubscriptionItemRow
+                    key={item.rowKey || realIndex}
+                    index={realIndex}
+                    item={item}
+                    products={products}
+                    selected={selectedKeys.has(item.rowKey)}
+                    onSelectChange={(checked) => {
+                      const next = new Set(selectedKeys);
+                      if (checked) next.add(item.rowKey); else next.delete(item.rowKey);
+                      setSelectedKeys(next);
+                    }}
+                    error={errors[realIndex]}
+                    loading={loading}
+                    onRemove={() => onRemoveItem(realIndex)}
+                    onDuplicate={() => onDuplicateItem(realIndex)}
+                    onChange={(updates) => onItemChange(realIndex, updates)}
+                    disabled={disabled}
+                  />
+                );
+              });
+            })()}
           </tbody>
         </table>
       </div>
@@ -113,6 +195,12 @@ export default function SubscriptionItemsTable({
               onRemove={() => onRemoveItem(index)}
               onDuplicate={() => onDuplicateItem(index)}
               onChange={(updates) => onItemChange(index, updates)}
+              selected={selectedKeys.has(item.rowKey)}
+              onSelectChange={(v) => {
+                const next = new Set(selectedKeys);
+                if (v) next.add(item.rowKey); else next.delete(item.rowKey);
+                setSelectedKeys(next);
+              }}
               disabled={disabled}
               compact
             />
@@ -151,6 +239,13 @@ export default function SubscriptionItemsTable({
       </div>
 
       {/* Bouton ajouter en bas */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button onClick={() => setCurrentPage((p) => Math.max(1, p-1))} className="px-3 py-1 border rounded" disabled={currentPage===1}>Précédent</button>
+          <button onClick={() => setCurrentPage((p) => Math.min(Math.ceil(items.length/pageSize), p+1))} className="px-3 py-1 border rounded" disabled={currentPage===Math.ceil(items.length/pageSize)}>Suivant</button>
+        </div>
+        <div className="text-sm text-slate-500">Affichage {Math.min(items.length, pageSize)} / {items.length} éléments — Page {currentPage} / {Math.max(1, Math.ceil(items.length / pageSize))}</div>
+      </div>
       <button
         type="button"
         onClick={onAddItem}

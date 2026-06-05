@@ -3,8 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Pipeline;
+use App\Models\PipelineStage;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Database\Seeders\CategorySeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,35 +20,68 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'nom' => 'Test',
-            'prenom' => 'User',
-            'email' => 'test@example.com',
-            'password' => bcrypt('password123'),
-            'role' => 'viewer',
+        $this->call([
+            CategorySeeder::class,
+            LeadSourceSeeder ::class,
+            LeadSource::class,
         ]);
 
-        User::factory()->create([
-            'name' => 'Admin User',
-            'nom' => 'Admin',
-            'prenom' => 'User',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password'),
-            'role' => 'admin',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'nom' => 'Test',
+                'prenom' => 'User',
+                'password' => bcrypt('password123'),
+                'role' => 'viewer',
+            ]
+        );
+
+        User::firstOrCreate(
+            ['email' => 'admin@example.com'],
+            [
+                'name' => 'Admin User',
+                'nom' => 'Admin',
+                'prenom' => 'User',
+                'password' => bcrypt('password'),
+                'role' => 'admin',
+            ]
+        );
 
         // Example test data for overdue invoice
         \App\Models\Client::factory()->create();
         \App\Models\Invoice::create([
             'client_id' => 1,
             'total_amount' => 100.00,
-            'status' => 'unpaid',
+            'status' => 'pending',
             'issued_date' => now()->subDays(30),
             'due_date' => now()->subDays(5), // Past due date
         ]);
 
+        // Create Pipeline with Stages (if it doesn't exist)
+        $pipeline = Pipeline::firstOrCreate(
+            ['name' => 'Sales Pipeline']
+        );
+
+        // Create pipeline stages if they don't exist
+        $stages = [
+            ['name' => 'Nouveau', 'position' => 1],
+            ['name' => 'Contacté', 'position' => 2],
+            ['name' => 'Négociation', 'position' => 3],
+            ['name' => 'Converti', 'position' => 4],
+            ['name' => 'Perdu', 'position' => 5],
+        ];
+
+        foreach ($stages as $stage) {
+            PipelineStage::firstOrCreate(
+                [
+                    'pipeline_id' => $pipeline->id,
+                    'name' => $stage['name'],
+                ],
+                [
+                    'position' => $stage['position'],
+                ]
+            );
+        }
     }
 }

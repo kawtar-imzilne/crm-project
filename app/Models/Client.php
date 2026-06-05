@@ -21,6 +21,26 @@ class Client extends Model
         'notes',
     ];
 
+    public function getEmailAttribute()
+    {
+        return $this->contact_email;
+    }
+
+    public function setEmailAttribute($value)
+    {
+        $this->attributes['contact_email'] = $value;
+    }
+
+    public function getPhoneAttribute()
+    {
+        return $this->contact_phone;
+    }
+
+    public function setPhoneAttribute($value)
+    {
+        $this->attributes['contact_phone'] = $value;
+    }
+
     // Relationships
     public function category()
     {
