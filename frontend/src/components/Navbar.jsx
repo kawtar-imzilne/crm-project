@@ -31,6 +31,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import ProfileDrawer from "./ProfileDrawer";
+import NotificationBell from "./NotificationBell";
 import MessageBell from "./MessageBell";
 
 const titleMap = {
@@ -112,6 +113,7 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
           </div>
 
           <MessageBell />
+          <NotificationBell />
 
           {/* Theme toggle avec icone et couleur bleu clair */}
           <button
@@ -138,7 +140,7 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
                     <UserCircle className="h-5 w-5" strokeWidth={1.5} />
                   )}
                 </div>
-                <div className="absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+                <div className="absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900 z-50" />
               </div>
 
               <div className="hidden lg:block text-left">
@@ -153,7 +155,7 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
                 </p>
               </div>
 
-              <ChevronDown className={`h-3 w-3 text-gray-400 dark:text-slate-500 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`h-5 w-5 text-gray-400 dark:text-slate-500 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isProfileOpen && (

@@ -264,7 +264,7 @@ export default function Leads() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div className="group">
                 <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 via-slate-700 to-slate-600 bg-clip-text text-transparent group-hover:bg-gradient-to-l transition-all duration-500">
-                  Dashboard des leads
+                   liste des leads
                 </h1>
                 <p className="text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-2">
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>

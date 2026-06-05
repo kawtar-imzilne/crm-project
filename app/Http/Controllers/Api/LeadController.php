@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Lead;
 use App\Mail\LeadAssignedMail;
 use App\Services\ObjectiveService;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
@@ -16,6 +17,13 @@ use App\Imports\LeadsImport;
 
 class LeadController extends Controller
 {
+    protected NotificationService $notifications;
+
+    public function __construct(NotificationService $notifications)
+    {
+        $this->notifications = $notifications;
+    }
+
     public function index(Request $request)
     {
         $query = Lead::with([
@@ -73,7 +81,25 @@ class LeadController extends Controller
         // ⭐ ENVOYER EMAIL À L'ASSIGNÉ
         if ($lead->assignedTo) {
             Mail::to($lead->assignedTo->email)->send(new LeadAssignedMail($lead));
+            $this->notifications->send(
+                $lead->assignedTo->id,
+                'Nouveau lead assigné',
+                "Le lead {$lead->name} vous a été assigné.",
+                'lead_assigned',
+                'lead',
+                $lead->id
+            );
         }
+
+        $creatorName = auth()->user() ? trim(auth()->user()->prenom . ' ' . auth()->user()->nom) : 'Quelqu\'un';
+        $this->notifications->send(
+            auth()->id(),
+            'Lead créé',
+            "Vous avez créé le lead {$lead->name}.",
+            'lead_created',
+            'lead',
+            $lead->id
+        );
 
         return response()->json([
             'success' => true,
@@ -124,6 +150,8 @@ class LeadController extends Controller
         
         // ⭐ AJOUTER LE MODIFICATEUR
         $validated['updated_by_id'] = Auth::id();
+
+        $originalStatus = $lead->status;
         
         $lead->update($validated);
 
@@ -131,6 +159,20 @@ class LeadController extends Controller
             app(ObjectiveService::class)->refreshObjectivesForLead($lead);
         }
         
+        // ⭐ NOTIFICATION CHANGEMENT STATUT
+        if (isset($validated['status']) && $validated['status'] !== $originalStatus) {
+            $statusLabels = ['new' => 'Nouveau', 'contacted' => 'Contacté', 'negotiation' => 'Négociation', 'converted' => 'Converti', 'lost' => 'Perdu'];
+            $newLabel = $statusLabels[$validated['status']] ?? $validated['status'];
+            $this->notifications->send(
+                auth()->id(),
+                'Statut lead mis à jour',
+                "Le lead {$lead->name} est maintenant: {$newLabel}.",
+                'lead_status_updated',
+                'lead',
+                $lead->id
+            );
+        }
+
         // ⭐ RECHARGER AVEC LES RELATIONS
         $lead->load(['createdBy', 'updatedBy', 'assignedTo', 'category', 'source']);
 

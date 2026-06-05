@@ -106,6 +106,8 @@ const KanbanBoard = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [urgentActivities, setUrgentActivities] = useState([]);
     const [loadingActivities, setLoadingActivities] = useState(false);
+    const [lostModal, setLostModal] = useState({ show: false, lead: null, sourceStage: null, targetStage: null });
+    const [lostReason, setLostReason] = useState('');
 
     const statsData = stats ?? {
         total: 0,
@@ -392,11 +394,35 @@ const KanbanBoard = () => {
 
         setStages(updatedStages);
 
+        if (sourceStage.name === 'Converti' && targetStage.name === 'Perdu') {
+            setLostModal({ show: true, lead: movedLead, sourceStage, targetStage });
+            setLostReason('');
+            return;
+        }
+
         try {
             await api.put(`/pipeline/leads/${activeId}/move`, {
                 stage_id: targetStage.id,
                 description: 'Déplacé automatiquement via Kanban'
             });
+            fetchStats();
+            fetchPipeline();
+        } catch (error) {
+            console.error('Erreur déplacement:', error);
+            fetchPipeline();
+        }
+    };
+
+    const confirmLostMove = async () => {
+        if (!lostModal.lead || !lostModal.targetStage) return;
+        const reason = lostReason.trim() || 'Aucune raison fournie';
+        try {
+            await api.put(`/pipeline/leads/${lostModal.lead.id}/move`, {
+                stage_id: lostModal.targetStage.id,
+                description: `Lead perdu - Raison: ${reason}`
+            });
+            setLostModal({ show: false, lead: null, sourceStage: null, targetStage: null });
+            setLostReason('');
             fetchStats();
             fetchPipeline();
         } catch (error) {
@@ -927,6 +953,60 @@ const KanbanBoard = () => {
                             </DragOverlay>
                         </DndContext>
                     </div>
+
+                    {/* Lost Reason Modal */}
+                    {lostModal.show && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50">
+                            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+                                <div className="bg-gradient-to-r from-rose-500 to-red-600 px-6 py-5">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                                            <XCircle className="w-5 h-5 text-white" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-lg font-bold text-white">Lead perdu</h3>
+                                            <p className="text-sm text-rose-100 mt-0.5">
+                                                {lostModal.lead?.name}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="p-6 space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                                            Quelle est la cause de la perte ?
+                                        </label>
+                                        <textarea
+                                            value={lostReason}
+                                            onChange={(e) => setLostReason(e.target.value)}
+                                            placeholder="Ex: Budget insuffisant, délais trop courts, concurrent moins cher..."
+                                            rows={4}
+                                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-400 focus:border-transparent resize-none text-sm"
+                                            autoFocus
+                                        />
+                                    </div>
+                                    <div className="flex items-center gap-3 pt-2">
+                                        <button
+                                            onClick={() => {
+                                                setLostModal({ show: false, lead: null, sourceStage: null, targetStage: null });
+                                                setLostReason('');
+                                                fetchPipeline();
+                                            }}
+                                            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all"
+                                        >
+                                            Annuler
+                                        </button>
+                                        <button
+                                            onClick={confirmLostMove}
+                                            className="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-sm font-semibold text-white shadow-lg shadow-rose-500/25 hover:from-rose-600 hover:to-red-700 transition-all"
+                                        >
+                                            Confirmer la perte
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

@@ -23,6 +23,7 @@ import {
   CreditCard,
   Settings,
   Target,
+  UserCheck,
   MessageSquare,
   Moon,
   Sun
@@ -34,18 +35,19 @@ const navItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, badge: null, color: "indigo" },
   { label: "Leads", path: "/leads", icon: Users, badge: null, color: "blue" },
   { label: "Objectifs", path: "/objectives", icon: Target, badge: null, color: "fuchsia" },
+  { label: "Équipe", path: "/team", icon: UserCheck, badge: null, color: "teal" },
   { label: "Clients", path: "/clients", icon: Briefcase, badge: null, color: "emerald" },
   { label: "Pipeline", path: "/kanban", icon: Layers, badge: null, color: "purple" },
   { label: "Paiements", path: "/payments", icon: CreditCard, badge: null, color: "green" },
   { label: "Abonnements", path: "/subscriptions", icon: Calendar, badge: null, color: "orange" },
   { label: "Messagerie", path: "/messaging", icon: MessageSquare, badge: null, color: "blue" },
   { label: "Tickets", path: "/tickets", icon: MessageCircle, badge: "", color: "red" },
-  { label: "Taxes", path: "/taxes", icon: Percent, badge: null, color: "teal" },
   { label: "Rapports", path: "/reports", icon: BarChart3, badge: null, color: "cyan" },
   { label: "Paramètres", path: "/settings", icon: Settings, badge: null, color: "gray" },
 ];
 
-export default function Sidebar({ onLogout, userName, userRole }) {
+export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
+  const avatarUrl = userAvatar ? `http://localhost:8000/storage/${userAvatar}` : null;
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -88,6 +90,7 @@ export default function Sidebar({ onLogout, userName, userRole }) {
       fuchsia: { active: "from-fuchsia-600 to-fuchsia-700", hover: "hover:bg-fuchsia-500/10" },
       teal: { active: "from-teal-600 to-teal-700", hover: "hover:bg-teal-500/10" },
       cyan: { active: "from-cyan-600 to-cyan-700", hover: "hover:bg-cyan-500/10" },
+      teal: { active: "from-teal-600 to-teal-700", hover: "hover:bg-teal-500/10" },
       gray: { active: "from-gray-600 to-gray-700", hover: "hover:bg-gray-500/10" },
     };
     return colors[color] || colors.indigo;
@@ -154,8 +157,12 @@ export default function Sidebar({ onLogout, userName, userRole }) {
           {!isCollapsed && (
             <div className="mx-4 mt-4 p-3 rounded-xl bg-gradient-to-r from-gray-100 to-gray-50 border border-gray-200 dark:from-slate-800/50 dark:to-slate-800/30 dark:border-slate-700/50">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold shadow-lg">
-                  {userName?.charAt(0)?.toUpperCase() || "U"}
+                <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                  ) : (
+                    userName?.charAt(0)?.toUpperCase() || "U"
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-900 truncate dark:text-white">{userName || "Utilisateur"}</p>
@@ -167,8 +174,12 @@ export default function Sidebar({ onLogout, userName, userRole }) {
 
           {isCollapsed && (
             <div className="flex justify-center mt-4">
-              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold shadow-lg">
-                {userName?.charAt(0)?.toUpperCase() || "U"}
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold shadow-lg overflow-hidden">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={userName} className="h-full w-full object-cover" />
+                ) : (
+                  userName?.charAt(0)?.toUpperCase() || "U"
+                )}
               </div>
             </div>
           )}

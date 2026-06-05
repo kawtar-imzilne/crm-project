@@ -13,6 +13,10 @@ export default {
     });
   },
 
+  updatePassword({ current_password, password, password_confirmation }) {
+    return api.patch('/me/update', { current_password, password, password_confirmation });
+  },
+
   deleteAvatar() {
     return api.delete('/me/avatar');
   },

@@ -131,6 +131,8 @@ class PipelineController extends Controller
             $stats = [];
             $totalLeads = 0;
             $potentialValue = 0;
+            $wonValue = 0;
+            $lostValue = 0;
 
             foreach ($pipeline->stages as $stage) {
                 $status = $statusMapping[$stage->name] ?? null;
@@ -152,6 +154,13 @@ class PipelineController extends Controller
                 $stats[$stage->name] = $count;
                 $totalLeads += $count;
                 $potentialValue += $sumValue;
+
+                if ($stage->name === 'Converti') {
+                    $wonValue = $sumValue;
+                }
+                if ($stage->name === 'Perdu') {
+                    $lostValue = $sumValue;
+                }
             }
 
             $converted = $stats['Converti'] ?? 0;
@@ -166,9 +175,10 @@ class PipelineController extends Controller
                     'lost' => $stats['Perdu'] ?? 0,
                     'negotiating' => $stats['Négociation'] ?? 0,
                     'potential_value' => $potentialValue,
-                ]
+                    'won_value' => $wonValue ?? 0,
+                    'lost_value' => $lostValue ?? 0,
+                ],
             ]);
-            
         } catch (\Exception $e) {
             Log::error('getStats error: ' . $e->getMessage());
             

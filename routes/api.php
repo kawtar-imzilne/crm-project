@@ -19,6 +19,8 @@ use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\CallController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\Route;
     use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -37,6 +39,9 @@ Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
 // Email verification (public)
 Route::post('/auth/verify-email', [App\Http\Controllers\Auth\EmailVerificationController::class, 'verify']);
 Route::post('/auth/resend-verification', [App\Http\Controllers\Auth\EmailVerificationController::class, 'resend']);
+
+// Public system info (used by frontend dashboard)
+Route::get('/system-info', [App\Http\Controllers\Api\SystemInfoController::class, 'index']);
 
 // Routes protégées par token JWT
 Route::middleware('auth:api')->group(function () {
@@ -98,7 +103,10 @@ Route::middleware('auth:api')->group(function () {
     // Lead specific activities
     Route::get('/leads/{lead}/activities', [ActivityController::class, 'leadActivities']);
 
-
+    // Dashboard aggregator
+    Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
+    Route::get('/dashboard/team', [DashboardController::class, 'team']);
+    Route::get('/dashboard/team/{id}', [DashboardController::class, 'teamMember']);
 
     // ========== ABONNEMENTS & FACTURES & PAIEMENTS ==========
     // Abonnements (avec items)
@@ -128,6 +136,10 @@ Route::middleware('auth:api')->group(function () {
     Route::put('/notifications/read-all', [App\Http\Controllers\Api\NotificationController::class, 'markAllAsRead']);
     Route::post('/notifications/read-all', [App\Http\Controllers\Api\NotificationController::class, 'markAllAsRead']);
     Route::delete('/notifications/{id}', [App\Http\Controllers\Api\NotificationController::class, 'destroy']);
+    Route::post('/test-notification', function (NotificationService $ns) {
+        $ns->send(auth()->id(), '🔔 Notification test', 'Ceci est une notification de test générée manuellement.', 'test', null, null);
+        return response()->json(['message' => 'Notification créée']);
+    });
      // ========== TICKETS ==========
     Route::get('/tickets/stats', [TicketController::class, 'stats']);
     Route::get('/tickets/recent', [TicketController::class, 'recent']);

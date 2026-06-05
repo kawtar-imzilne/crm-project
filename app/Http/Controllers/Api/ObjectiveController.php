@@ -23,7 +23,7 @@ class ObjectiveController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = Objective::with(['creator'])->orderByDesc('created_at');
+            $query = Objective::with(['creator', 'users'])->orderByDesc('created_at');
 
             if ($request->has('type')) {
                 $query->where('type', $request->type);
@@ -57,7 +57,7 @@ class ObjectiveController extends Controller
     public function show($id)
     {
         try {
-            $objective = Objective::with(['creator', 'leads'])->findOrFail($id);
+            $objective = Objective::with(['creator', 'leads', 'users'])->findOrFail($id);
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
@@ -85,6 +85,8 @@ class ObjectiveController extends Controller
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date|after_or_equal:start_date',
+                'assigned_users' => 'nullable|array',
+                'assigned_users.*' => 'integer|exists:users,id',
             ]);
 
             $userId = Auth::id();
@@ -100,6 +102,10 @@ class ObjectiveController extends Controller
             $validated['current_amount'] = 0;
 
             $objective = Objective::create($validated);
+
+            if ($request->has('assigned_users')) {
+                $objective->users()->sync($request->assigned_users);
+            }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
@@ -137,9 +143,15 @@ class ObjectiveController extends Controller
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'sometimes|date',
                 'end_date' => 'sometimes|date|after_or_equal:start_date',
+                'assigned_users' => 'nullable|array',
+                'assigned_users.*' => 'integer|exists:users,id',
             ]);
 
             $objective->update($validated);
+
+            if ($request->has('assigned_users')) {
+                $objective->users()->sync($request->assigned_users);
+            }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([

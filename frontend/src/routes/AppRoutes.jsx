@@ -11,6 +11,8 @@ import Leads from "../pages/Leads";
 import LeadDetailPage from "../pages/LeadDetailPage";
 import DashboardLayout from "../pages/dashboard/DashboardLayout";
 import Dashboard from "../pages/dashboard/Dashboard";
+import Team from "../pages/Team/Team";
+import TeamMemberReport from "../pages/TeamMemberReport";
 import Objectives from "../pages/Objectives";
 import ObjectiveDetailPage from "../pages/ObjectiveDetailPage";
 import Kanban from "../pages/kanban";
@@ -69,6 +71,8 @@ export default function AppRoutes() {
           }
         >
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="team" element={<Team />} />
+          <Route path="team-member/:id" element={<TeamMemberReport />} />
           <Route path="objectives" element={<Objectives />} />
           <Route path="objectives/:id" element={<ObjectiveDetailPage />} />
           <Route path="calendar" element={<CalendarPage />} />

@@ -65,6 +65,7 @@ export default function DashboardLayout() {
         onLogout={handleLogout}
         userName={user?.nom || user?.name || "Utilisateur"}
         userRole={user?.role || "Administrateur"}
+        userAvatar={user?.avatar_path || null}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">

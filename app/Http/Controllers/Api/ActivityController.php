@@ -6,12 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Mail\LeadActivityNotificationMail;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 
 class ActivityController extends Controller
 {
+    protected NotificationService $notifications;
+
+    public function __construct(NotificationService $notifications)
+    {
+        $this->notifications = $notifications;
+    }
+
     /**
      * GET /api/activities - R�cup�rer toutes les activit�s
      */
@@ -84,7 +92,23 @@ class ActivityController extends Controller
             }
             if ($activity->assignedTo) {
                 Mail::to($activity->assignedTo->email)->queue(new LeadActivityNotificationMail($activity));
+                $this->notifications->send(
+                    $activity->assignedTo->id,
+                    'Nouvelle activité assignée',
+                    "Vous avez une nouvelle activité: {$activity->subject}",
+                    'activity_assigned',
+                    'activity',
+                    $activity->id
+                );
             }
+            $this->notifications->send(
+                auth()->id(),
+                'Activité créée',
+                "Vous avez créé l'activité: {$activity->subject}",
+                'activity_created',
+                'activity',
+                $activity->id
+            );
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Activity mail failed: ' . $e->getMessage());
         }

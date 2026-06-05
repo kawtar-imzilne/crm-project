@@ -14,23 +14,34 @@ class ProfileController extends Controller
     {
         $user = auth()->user();
 
-        $validator = Validator::make($request->all(), [
-            'nom' => 'required|string|max:255',
-            'prenom' => 'required|string|max:255',
-            'password' => 'nullable|string|min:8|confirmed',
-        ]);
+        $rules = [
+            'nom' => 'nullable|string|max:255',
+            'prenom' => 'nullable|string|max:255',
+        ];
+
+        if ($request->filled('password')) {
+            $rules['current_password'] = 'required|string';
+            $rules['password'] = 'required|string|min:8|confirmed';
+        }
+
+        $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
         }
 
-        $user->nom = $request->input('nom');
-        $user->prenom = $request->input('prenom');
-
         if ($request->filled('password')) {
+            if (!Hash::check($request->input('current_password'), $user->password)) {
+                return response()->json([
+                    'message' => 'Validation error',
+                    'errors' => ['current_password' => ['Le mot de passe actuel est incorrect']]
+                ], 422);
+            }
             $user->password = Hash::make($request->input('password'));
         }
 
+        $user->nom = $request->input('nom', $user->nom);
+        $user->prenom = $request->input('prenom', $user->prenom);
         $user->save();
 
         return response()->json(['message' => 'Profil mis à jour', 'user' => $user], 200);

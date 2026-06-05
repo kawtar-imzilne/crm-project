@@ -50,6 +50,12 @@ class Objective extends Model
         return $this->belongsToMany(Lead::class, 'objective_lead')->withTimestamps();
     }
 
+    // Many-to-many relation to assign users to this objective
+    public function users()
+    {
+        return $this->belongsToMany(User::class, 'objective_user')->withTimestamps();
+    }
+
     // Attach a lead to this objective (id or Lead instance)
     public function attachLead($lead)
     {
