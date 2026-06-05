@@ -307,7 +307,7 @@ export default function ObjectiveDetailPage() {
               <ObjectiveStatusBadge status={status} />
             </div>
 
-            <div className="mt-6 flex gap-6">
+            <div className="mt-6 flex flex-wrap gap-6 items-start">
               <div>
                 <p className="text-sm text-gray-500 mb-1">Période</p>
                 <p className="text-sm font-semibold text-gray-900">
@@ -330,6 +330,24 @@ export default function ObjectiveDetailPage() {
                 <div>
                   <p className="text-sm text-gray-500 mb-1">Bonus</p>
                   <p className="text-sm font-semibold text-orange-600">{objective.bonus_percent}%</p>
+                </div>
+              )}
+              {objective.users?.length > 0 && (
+                <div>
+                  <p className="text-sm text-gray-500 mb-1">Membres assignés</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {objective.users.map((u) => (
+                      <div
+                        key={u.id}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium"
+                      >
+                        <div className="w-5 h-5 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[9px] font-bold">
+                          {(u.name || u.email || "U").charAt(0).toUpperCase()}
+                        </div>
+                        {u.name || u.email}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

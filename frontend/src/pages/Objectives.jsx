@@ -17,6 +17,7 @@ import {
   X,
   Check,
   Activity,
+  Phone,
   CircleDollarSign,
   Gauge,
   Zap,
@@ -68,7 +69,7 @@ import {
   Legend,
 } from 'recharts';
 
-const typeConfig = {
+const typeConfigFallback = {
   revenue: {
     title: "Chiffre d'affaires",
     color: "#10B981",
@@ -110,16 +111,34 @@ const typeConfig = {
   }
 };
 
-const formatValue = (type, value) => {
+const ICON_MAP = {
+  CircleDollarSign, Users, CalendarDays, TrendingUp, UserPlus, Phone, Target, Activity
+};
+
+const buildTypeFromApi = (apiType) => {
+  const color = apiType.color || '#3B82F6';
+  return {
+    title: apiType.name,
+    color,
+    bgColor: `${color}1F`,
+    textColor: color,
+    icon: ICON_MAP[apiType.icon] || Target,
+    unit: apiType.unit || '',
+    targetColor: '#F59E0B',
+    realizedColor: color,
+    gradientFrom: color,
+    gradientTo: `${color}88`,
+    glowColor: `${color}40`,
+  };
+};
+
+let typeConfig = { ...typeConfigFallback };
+
+const formatValue = (type, value, types) => {
   const parsed = Number(value) || 0;
-  if (type === "revenue") {
-    return new Intl.NumberFormat("fr-FR").format(parsed) + " MAD";
-  }
-  if (type === "leads") {
-    return `${parsed} Leads`;
-  }
-  if (type === "meetings") {
-    return `${parsed} Rendez-vous`;
+  const cfg = (types || typeConfig)[type];
+  if (cfg) {
+    return `${parsed.toLocaleString('fr-FR')} ${cfg.unit}`;
   }
   return `${parsed}`;
 };
@@ -148,11 +167,13 @@ const CustomTooltip = ({ active, payload, label, unit }) => {
 };
 
 // ==================== MODAL DE CRÉATION/MODIFICATION ====================
-const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) => {
+const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, typeConfig: propTypes }) => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [users, setUsers] = useState([]);
   const isEditMode = !!objectiveToEdit;
+  const activeTypes = propTypes || typeConfig;
   
   const [formData, setFormData] = useState({
     title: '',
@@ -161,21 +182,26 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
     end_date: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
     description: '',
     target_amount: '',
-    bonus_percent: ''
+    bonus_percent: '',
+    assigned_users: []
   });
 
   useEffect(() => {
-    if (objectiveToEdit && isOpen) {
-      setFormData({
-        title: objectiveToEdit.title || '',
-        type: objectiveToEdit.type || 'revenue',
-        start_date: objectiveToEdit.start_date?.split('T')[0] || new Date().toISOString().split('T')[0],
-        end_date: objectiveToEdit.end_date?.split('T')[0] || new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
-        description: objectiveToEdit.description || '',
-        target_amount: objectiveToEdit.target_amount?.toString() || '',
-        bonus_percent: objectiveToEdit.bonus_percent?.toString() || ''
-      });
-      setStep(1);
+    if (isOpen) {
+      import('../services/userService').then(m => m.getUsers().then(res => setUsers(res.data || [])).catch(() => {}));
+      if (objectiveToEdit) {
+        setFormData({
+          title: objectiveToEdit.title || '',
+          type: objectiveToEdit.type || 'revenue',
+          start_date: objectiveToEdit.start_date?.split('T')[0] || new Date().toISOString().split('T')[0],
+          end_date: objectiveToEdit.end_date?.split('T')[0] || new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+          description: objectiveToEdit.description || '',
+          target_amount: objectiveToEdit.target_amount?.toString() || '',
+          bonus_percent: objectiveToEdit.bonus_percent?.toString() || '',
+          assigned_users: objectiveToEdit.users?.map(u => u.id) || []
+        });
+        setStep(1);
+      }
     }
   }, [objectiveToEdit, isOpen]);
 
@@ -212,7 +238,8 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
         target_amount: parseFloat(formData.target_amount),
         start_date: formData.start_date,
         end_date: formData.end_date,
-        ...(formData.bonus_percent && { bonus_percent: parseInt(formData.bonus_percent) })
+        ...(formData.bonus_percent && { bonus_percent: parseInt(formData.bonus_percent) }),
+        assigned_users: formData.assigned_users
       };
 
       if (isEditMode && objectiveToEdit?.id) {
@@ -231,7 +258,8 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
         end_date: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
         description: '',
         target_amount: '',
-        bonus_percent: ''
+        bonus_percent: '',
+        assigned_users: []
       });
     } catch (err) {
       setError(err.response?.data?.message || "Erreur lors de l'enregistrement");
@@ -242,7 +270,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
 
   if (!isOpen) return null;
 
-  const currentConfig = typeConfig[formData.type];
+  const currentConfig = activeTypes[formData.type];
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-xl flex items-center justify-center z-50 p-4 transition-all duration-300">
@@ -294,7 +322,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
               <div>
                 <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Type</label>
                 <div className="grid grid-cols-3 gap-3">
-                  {Object.entries(typeConfig).map(([type, config]) => {
+                  {Object.entries(activeTypes).map(([type, config]) => {
                     const Icon = config.icon;
                     return (
                       <button
@@ -326,7 +354,26 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Description</label>
-                <textarea rows="3" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl resize-none text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="Description..." />
+                <textarea rows="2" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl resize-none text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="Description..." />
+              </div>
+              {/* Assignation d'un membre - select */}
+              <div className="pt-4 border-t border-gray-200 dark:border-slate-700/50">
+                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">
+                  <UserPlus className="w-4 h-4 inline mr-1.5" />
+                  Assigner à un membre
+                </label>
+                <select
+                  value={formData.assigned_users[0] || ''}
+                  onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
+                  className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
+                >
+                  <option value="">Sélectionner un membre...</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name || u.email}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
@@ -351,6 +398,12 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null }) 
               <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
               <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-slate-700/50"><span className="text-gray-500 dark:text-slate-400">Cible</span><span className="font-bold text-emerald-400 text-lg">{parseFloat(formData.target_amount || 0).toLocaleString('fr-FR')} {currentConfig.unit}</span></div>
               {formData.bonus_percent && <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
+              {formData.assigned_users.length > 0 && (
+                <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-slate-700/50">
+                  <span className="text-gray-500 dark:text-slate-400">Membres</span>
+                  <span className="font-semibold text-gray-800 dark:text-slate-200">{formData.assigned_users.length} assigné{formData.assigned_users.length > 1 ? 's' : ''}</span>
+                </div>
+              )}
             </div>
           )}
 
@@ -1349,6 +1402,7 @@ export default function Objectives() {
   const [selectedObjective, setSelectedObjective] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [currentDateRange, setCurrentDateRange] = useState({ start_date: '', end_date: '', label: '' });
+  const [dynamicTypes, setDynamicTypes] = useState(null);
 
   const getDateRange = useCallback(() => {
     const now = new Date();
@@ -1486,6 +1540,17 @@ export default function Objectives() {
 
   useEffect(() => {
     loadObjectivesList();
+    import('../services/objectiveTypeService').then(m =>
+      m.getObjectiveTypes().then(res => {
+        const list = res.data?.data || [];
+        if (list.length > 0) {
+          const mapped = {};
+          list.forEach(t => { mapped[t.key] = buildTypeFromApi(t); });
+          typeConfig = { ...typeConfigFallback, ...mapped };
+          setDynamicTypes(mapped);
+        }
+      }).catch(() => {})
+    );
   }, [loadObjectivesList]);
 
   useEffect(() => {
@@ -1648,6 +1713,7 @@ export default function Objectives() {
         onClose={() => setShowCreateModal(false)}
         onSuccess={handleObjectiveSuccess}
         objectiveToEdit={null}
+        typeConfig={dynamicTypes}
       />
 
       <ObjectiveModal 
@@ -1658,6 +1724,7 @@ export default function Objectives() {
         }}
         onSuccess={handleObjectiveSuccess}
         objectiveToEdit={selectedObjective}
+        typeConfig={dynamicTypes}
       />
 
       <DeleteConfirmModal 

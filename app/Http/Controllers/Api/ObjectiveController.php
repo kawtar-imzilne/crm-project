@@ -79,7 +79,7 @@ class ObjectiveController extends Controller
             $validated = $request->validate([
                 'title' => 'required|string|max:255',
                 'description' => 'nullable|string',
-                'type' => 'required|in:revenue,leads,conversion,meetings,new_clients,calls',
+                'type' => 'required|exists:objective_types,key',
                 'target_amount' => 'required|numeric|min:0',
                 'minimum_expected_percent' => 'nullable|integer|min:0|max:100',
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
@@ -137,7 +137,7 @@ class ObjectiveController extends Controller
             $validated = $request->validate([
                 'title' => 'sometimes|string|max:255',
                 'description' => 'nullable|string',
-                'type' => 'sometimes|in:revenue,leads,conversion,meetings,new_clients,calls',
+                'type' => 'sometimes|exists:objective_types,key',
                 'target_amount' => 'sometimes|numeric|min:0',
                 'minimum_expected_percent' => 'nullable|integer|min:0|max:100',
                 'bonus_percent' => 'nullable|integer|min:0|max:100',

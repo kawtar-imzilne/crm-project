@@ -13,43 +13,50 @@ import {
   Target,
   Users,
   CircleDollarSign,
-  Calendar,
-  Award,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  MoreHorizontal,
-  Edit2,
-  Trash2,
-  ArrowUpRight,
-  Sparkles,
   ChevronDown,
-  BarChart3,
-  PiggyBank,
-  Rocket,
-  Gem,
+  Clock,
+  AlerTriangle,
+  RefreshCw,
+  Sparkles,
   Activity,
-  Gauge,
-  Zap,
-  Shield,
-  Trophy,
-  LineChart,
-  PieChart,
-  FolderKanban
+  Settings2
 } from 'lucide-react';
 import {
   getObjectives,
+  getObjectiveStats,
+  getObjectiveEvolution,
   createObjective,
   updateObjective,
   deleteObjective,
+  refreshSingleObjective,
+  getObjectiveDetails,
 } from '../services/objectiveService';
-import { OBJECTIVE_TYPES } from '../constants/objectiveConfig';
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart as RePieChart,
+  Pie,
+  Cell,
+  Area,
+  AreaChart
+} from 'recharts';
+import useObjectiveTypes from '../hooks/useObjectiveTypes';
 import ObjectivesTable from '../components/Objectives/ObjectivesTable';
 import ObjectiveModal from '../components/Objectives/ObjectiveModal';
 import DeleteConfirmModal from '../components/Objectives/DeleteConfirmModal';
+import ObjectiveTypeManager from '../components/Objectives/ObjectiveTypeManager';
 
 export default function ObjectivesList() {
   const navigate = useNavigate();
+  const { types: OBJECTIVE_TYPES } = useObjectiveTypes();
   const [objectives, setObjectives] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('table');
@@ -60,6 +67,7 @@ export default function ObjectivesList() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedObjective, setSelectedObjective] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [showTypeManager, setShowTypeManager] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const dropdownRef = useRef(null);
 
@@ -177,13 +185,22 @@ export default function ObjectivesList() {
               </div>
               <p className="text-sm text-slate-500 ml-12">Gérez et suivez vos objectifs commerciaux en temps réel</p>
             </div>
-            <button 
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold hover:shadow-lg hover:shadow-blue-200/50 transition-all duration-300 hover:scale-105 group"
-            >
-              <PlusCircle className="h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
-              Nouvel objectif
-            </button>
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={() => setShowTypeManager(true)}
+                className="flex items-center gap-2 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50 transition-all duration-200 text-sm"
+              >
+                <Settings2 className="h-4 w-4" />
+                Types
+              </button>
+              <button 
+                onClick={() => setShowCreateModal(true)}
+                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold hover:shadow-lg hover:shadow-blue-200/50 transition-all duration-300 hover:scale-105 group"
+              >
+                <PlusCircle className="h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
+                Nouvel objectif
+              </button>
+            </div>
           </div>
 
           {/* Stats Cards - Style professionnel */}
@@ -540,6 +557,11 @@ export default function ObjectivesList() {
         onConfirm={confirmDelete}
         objectiveTitle={selectedObjective?.title}
         loading={deleting}
+      />
+
+      <ObjectiveTypeManager
+        isOpen={showTypeManager}
+        onClose={() => setShowTypeManager(false)}
       />
 
       <style jsx>{`

@@ -15,32 +15,41 @@ use App\Models\PipelineStage;
 use App\Models\PipelineLead;
 use App\Models\PipelineHistory;
 use App\Models\LeadSource;
+use App\Models\Objective;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function team()
+    public function team(Request $request)
     {
+        $period = $request->query('period', 'year');
+        $dateFrom = match ($period) {
+            'week' => now()->subWeek(),
+            'month' => now()->subMonth(),
+            default => now()->subYear(),
+        };
+
         $users = User::select('id', 'nom', 'prenom', 'email', 'avatar_path')
             ->get()
-            ->map(function ($user) {
-                $leadsQuery = Lead::where('assigned_to', $user->id);
+            ->map(function ($user) use ($dateFrom) {
+                $leadsQuery = Lead::where('assigned_to', $user->id)->where('created_at', '>=', $dateFrom);
                 $totalLeads = (clone $leadsQuery)->count();
                 $converted = (clone $leadsQuery)->where('status', 'converted')->count();
                 $lost = (clone $leadsQuery)->where('status', 'lost')->count();
                 $revenue = (clone $leadsQuery)->where('status', 'converted')->sum('potential_value');
 
-                $activitiesCompleted = LeadActivity::where(function ($q) use ($user) {
+                $activitiesCompleted = LeadActivity::where(function ($q) use ($user, $dateFrom) {
                     $q->where('user_id', $user->id)->orWhere('assigned_to', $user->id);
-                })->where('status', 'completed')->count();
+                })->where('created_at', '>=', $dateFrom)->where('status', 'completed')->count();
 
                 $objectivesCount = DB::table('objective_user')->where('user_id', $user->id)->count();
 
                 $activitiesByType = LeadActivity::selectRaw("type, COUNT(*) as count")
-                    ->where(function ($q) use ($user) {
+                    ->where(function ($q) use ($user, $dateFrom) {
                         $q->where('user_id', $user->id)->orWhere('assigned_to', $user->id);
                     })
+                    ->where('created_at', '>=', $dateFrom)
                     ->where('status', 'completed')
                     ->groupBy('type')
                     ->pluck('count', 'type');
@@ -189,26 +198,35 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function stats()
+    public function stats(Request $request)
     {
         $userId = auth()->id();
+        $period = $request->query('period', 'year');
+        $type = $request->query('type', 'all');
+
+        $dateFrom = match ($period) {
+            'week' => now()->subWeek(),
+            'month' => now()->subMonth(),
+            default => now()->subYear(),
+        };
 
         // ==================== KPI CARD 1: Leads ====================
-        $totalLeads = Lead::count();
-        $convertedLeads = Lead::where('status', 'converted')->count();
-        $lostLeads = Lead::where('status', 'lost')->count();
+        $totalLeads = Lead::where('created_at', '>=', $dateFrom)->count();
+        $convertedLeads = Lead::where('status', 'converted')->where('updated_at', '>=', $dateFrom)->count();
+        $lostLeads = Lead::where('status', 'lost')->where('updated_at', '>=', $dateFrom)->count();
         $conversionRate = $totalLeads > 0 ? round(($convertedLeads / $totalLeads) * 100) : 0;
 
         // ==================== KPI CARD 2: Revenue ====================
-        $totalRevenue = Invoice::where('status', 'paid')->sum('total_amount');
-        $paidRevenue = Invoice::where('status', 'paid')->sum('total_amount');
-        $potentialRevenue = Lead::where('status', 'converted')->sum('potential_value');
+        $paidRevenue = Invoice::where('status', 'paid')->where('created_at', '>=', $dateFrom)->sum('total_amount');
+        $convertedLeadRevenue = Lead::where('status', 'converted')->where('updated_at', '>=', $dateFrom)->sum('potential_value');
+        $totalRevenue = $paidRevenue + $convertedLeadRevenue;
+        $potentialRevenue = Lead::where('status', 'converted')->where('updated_at', '>=', $dateFrom)->sum('potential_value');
 
         // ==================== GENERAL STATS ====================
-        $totalClients = Client::count();
-        $activeSubscriptions = Subscription::where('status', 'active')->count();
-        $totalActivities = LeadActivity::count();
-        $pendingActivities = LeadActivity::where('status', 'pending')->count();
+        $totalClients = Client::where('created_at', '>=', $dateFrom)->count();
+        $activeSubscriptions = Subscription::where('status', 'active')->where('created_at', '>=', $dateFrom)->count();
+        $totalActivities = LeadActivity::where('created_at', '>=', $dateFrom)->count();
+        $pendingActivities = LeadActivity::where('status', 'pending')->where('created_at', '>=', $dateFrom)->count();
         $upcomingActivities = LeadActivity::where('status', 'pending')
             ->where('due_date', '>=', now())
             ->where('due_date', '<=', now()->addDays(7))
@@ -216,35 +234,36 @@ class DashboardController extends Controller
 
         // ==================== CHARTS ====================
         $leadsEvolution = Lead::selectRaw("DATE(created_at) as date, COUNT(*) as count")
-            ->where('created_at', '>=', now()->subDays(30))
+            ->where('created_at', '>=', $dateFrom)
             ->groupBy('date')
             ->orderBy('date')
             ->get();
 
-        // ==================== REVENUE EVOLUTION (last 6 months) ====================
+        // ==================== REVENUE EVOLUTION ====================
+        $monthsToShow = $period === 'week' ? 1 : ($period === 'month' ? 3 : 6);
         $invoiceRevenue = Invoice::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total_amount) as total")
             ->where('status', 'paid')
-            ->where('created_at', '>=', now()->subMonths(6))
+            ->where('created_at', '>=', now()->subMonths($monthsToShow))
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $convertedRevenue = Lead::where('status', 'converted')
-            ->where('updated_at', '>=', now()->subMonths(6))
+            ->where('updated_at', '>=', now()->subMonths($monthsToShow))
             ->selectRaw("DATE_FORMAT(updated_at, '%Y-%m') as month, SUM(potential_value) as total")
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $lostRevenue = Lead::where('status', 'lost')
-            ->where('updated_at', '>=', now()->subMonths(6))
+            ->where('updated_at', '>=', now()->subMonths($monthsToShow))
             ->selectRaw("DATE_FORMAT(updated_at, '%Y-%m') as month, SUM(potential_value) as total")
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $months = collect();
-        for ($i = 5; $i >= 0; $i--) {
+        for ($i = $monthsToShow - 1; $i >= 0; $i--) {
             $month = now()->subMonths($i)->format('Y-m');
             $revenue = (float) ($invoiceRevenue[$month] ?? 0) + (float) ($convertedRevenue[$month] ?? 0);
             $lost = (float) ($lostRevenue[$month] ?? 0);
@@ -252,8 +271,57 @@ class DashboardController extends Controller
         }
         $revenueEvolution = $months;
 
+        // ==================== OBJECTIVES EVOLUTION ====================
+        $objectivesEvolution = collect();
+        for ($i = $monthsToShow - 1; $i >= 0; $i--) {
+            $month = now()->subMonths($i)->format('Y-m');
+            $monthStart = now()->subMonths($i)->startOfMonth();
+            $monthEnd = now()->subMonths($i)->endOfMonth();
+            $activeObjectivesQuery = Objective::where('start_date', '<=', $monthEnd)
+                ->where('end_date', '>=', $monthStart);
+            if ($type !== 'all') {
+                $activeObjectivesQuery->where('type', $type);
+            }
+            $activeObjectives = $activeObjectivesQuery->get();
+            $target = $activeObjectives->sum('target_amount');
+            $current = $activeObjectives->sum('current_amount');
+            $objectivesEvolution->push([
+                'month' => $month,
+                'target' => round((float) $target, 2),
+                'current' => round((float) $current, 2),
+            ]);
+        }
+
+        // ==================== OBJECTIVES LIST ====================
+        $dashboardObjectives = Objective::with('users')
+            ->where(function ($q) use ($dateFrom) {
+                $q->where('start_date', '>=', $dateFrom)
+                  ->orWhere('end_date', '>=', $dateFrom);
+            })
+            ->when($type !== 'all', function ($q) use ($type) {
+                $q->where('type', $type);
+            })
+            ->orderBy('start_date')
+            ->get()
+            ->map(function ($obj) {
+                return [
+                    'id' => $obj->id,
+                    'title' => $obj->title,
+                    'type' => $obj->type,
+                    'target_amount' => (float) $obj->target_amount,
+                    'current_amount' => (float) $obj->current_amount,
+                    'remaining' => max((float) $obj->target_amount - (float) $obj->current_amount, 0),
+                    'progress' => $obj->target_amount > 0 ? round(($obj->current_amount / $obj->target_amount) * 100) : 0,
+                    'start_date' => $obj->start_date?->format('Y-m-d'),
+                    'end_date' => $obj->end_date?->format('Y-m-d'),
+                    'assigned_to' => $obj->users->map(fn($u) => $u->name)->implode(', '),
+                ];
+            });
+
         // ==================== TOP SOURCES ====================
-        $topSources = LeadSource::withCount('leads')
+        $topSources = LeadSource::withCount(['leads' => function ($q) use ($dateFrom) {
+            $q->where('created_at', '>=', $dateFrom);
+        }])
             ->having('leads_count', '>', 0)
             ->orderBy('leads_count', 'desc')
             ->get()
@@ -266,6 +334,7 @@ class DashboardController extends Controller
 
         $statusToStage = ['new' => 'Nouveau', 'contacted' => 'Contacté', 'negotiation' => 'Négociation', 'converted' => 'Converti', 'lost' => 'Perdu'];
         $leadStatusCounts = Lead::selectRaw('status, COUNT(*) as count')
+            ->where('created_at', '>=', $dateFrom)
             ->groupBy('status')
             ->pluck('count', 'status');
 
@@ -306,6 +375,7 @@ class DashboardController extends Controller
 
         // ==================== LEADS BY STATUS (for pie chart) ====================
         $leadsByStatusCounts = Lead::selectRaw("status, COUNT(*) as count")
+            ->where('created_at', '>=', $dateFrom)
             ->groupBy('status')
             ->pluck('count', 'status');
 
@@ -321,7 +391,10 @@ class DashboardController extends Controller
         $topPerformers = User::select('users.id', 'users.nom', 'users.prenom', 'users.avatar_path')
             ->selectRaw('COUNT(leads.id) as leads_count')
             ->selectRaw('COALESCE(SUM(CASE WHEN leads.status = "converted" THEN leads.potential_value ELSE 0 END), 0) as revenue')
-            ->leftJoin('leads', 'users.id', '=', 'leads.assigned_to')
+            ->leftJoin('leads', function ($join) use ($dateFrom) {
+                $join->on('users.id', '=', 'leads.assigned_to')
+                    ->where('leads.created_at', '>=', $dateFrom);
+            })
             ->groupBy('users.id', 'users.nom', 'users.prenom', 'users.avatar_path')
             ->orderByDesc('revenue')
             ->limit(5)
@@ -338,6 +411,7 @@ class DashboardController extends Controller
 
         // ==================== RECENT ACTIVITIES ====================
         $recentActivities = LeadActivity::with(['user', 'lead:id,name'])
+            ->where('created_at', '>=', $dateFrom)
             ->latest()
             ->take(10)
             ->get()
@@ -371,12 +445,25 @@ class DashboardController extends Controller
 
         // ==================== TICKETS STATS ====================
         $ticketsByStatus = Ticket::selectRaw("status, COUNT(*) as count")
+            ->where('created_at', '>=', $dateFrom)
             ->groupBy('status')
             ->pluck('count', 'status');
         $openTickets = ($ticketsByStatus['open'] ?? 0) + ($ticketsByStatus['in_progress'] ?? 0);
 
+        // ==================== OBJECTIVE STATS ====================
+        $revenueObjectives = Objective::where('type', 'revenue')
+            ->where(function ($q) use ($dateFrom) {
+                $q->where('start_date', '>=', $dateFrom)
+                  ->orWhere('end_date', '>=', $dateFrom);
+            })
+            ->get();
+        $revenueObjectivesCount = $revenueObjectives->count();
+        $revenueObjectivesTarget = $revenueObjectives->sum('target_amount');
+        $revenueObjectivesCurrent = $revenueObjectives->sum('current_amount');
+
         // ==================== RECENT LEADS ====================
         $recentLeads = Lead::with('assignedTo:id,nom,prenom')
+            ->where('created_at', '>=', $dateFrom)
             ->latest()
             ->take(5)
             ->get()
@@ -414,6 +501,8 @@ class DashboardController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
+                'period' => $period,
+
                 // KPI cards
                 'total_leads' => $totalLeads,
                 'converted_leads' => $convertedLeads,
@@ -429,15 +518,22 @@ class DashboardController extends Controller
                 'upcoming_activities_count' => $upcomingActivities,
                 'open_tickets' => $openTickets,
 
+                // Objectives
+                'revenue_objectives_count' => $revenueObjectivesCount,
+                'revenue_objectives_target' => round($revenueObjectivesTarget, 2),
+                'revenue_objectives_current' => round($revenueObjectivesCurrent, 2),
+
                 // Charts
                 'leads_evolution' => $leadsEvolution,
                 'revenue_evolution' => $revenueEvolution,
+                'objectives_evolution' => $objectivesEvolution,
                 'pipeline_stats' => $pipelineStats,
                 'pipeline_transitions' => $pipelineTransitions,
                 'leads_by_status' => $leadsByStatusData,
                 'top_sources' => $topSources,
 
                 // Lists
+                'objectives_list' => $dashboardObjectives,
                 'top_performers' => $topPerformers,
                 'recent_activities' => $recentActivities,
                 'recent_notifications' => $recentNotifications,

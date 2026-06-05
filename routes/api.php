@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\CallController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ObjectiveTypeController;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Route;
     use Illuminate\Support\Facades\Mail;
@@ -88,6 +89,13 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/objectives/evolution', [ObjectiveController::class, 'evolution']);
     Route::get('/objectives/stats', [ObjectiveController::class, 'stats']);
     Route::apiResource('/objectives', ObjectiveController::class);
+
+    // Types d'objectifs (admin)
+    Route::get('/objective-types', [ObjectiveTypeController::class, 'index']);
+    Route::get('/objective-types/all', [ObjectiveTypeController::class, 'all']);
+    Route::post('/objective-types', [ObjectiveTypeController::class, 'store']);
+    Route::put('/objective-types/{objectiveType}', [ObjectiveTypeController::class, 'update']);
+    Route::delete('/objective-types/{objectiveType}', [ObjectiveTypeController::class, 'destroy']);
 
 // Activities routes
 

@@ -237,11 +237,16 @@ export default function Dashboard() {
   const [searchMember, setSearchMember] = useState("");
   const [teamViewMode, setTeamViewMode] = useState("grid");
   const [teamSortBy, setTeamSortBy] = useState("name");
+  const [period, setPeriod] = useState("year");
+  const [objTypeFilter, setObjTypeFilter] = useState("all");
+  const [objTypes, setObjTypes] = useState([]);
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = useCallback(async (p, t) => {
+    const activePeriod = p || period;
+    const activeType = t ?? objTypeFilter;
     setLoading(true);
     try {
-      const res = await getDashboardStats();
+      const res = await getDashboardStats(activePeriod, activeType);
       const apiData = res.data.data;
       if (apiData.revenue_evolution && apiData.revenue_evolution.length > 0 && 'total' in apiData.revenue_evolution[0]) {
         apiData.revenue_evolution = apiData.revenue_evolution.map(m => ({
@@ -251,6 +256,7 @@ export default function Dashboard() {
         }));
       }
       setData(apiData);
+      setObjTypes([...new Set((apiData.objectives_list || []).map(o => o.type))]);
     } catch {
       console.error("Failed to load dashboard stats");
       setData({
@@ -316,16 +322,19 @@ export default function Dashboard() {
           { status: "new", count: 5 }, { status: "contacted", count: 3 },
           { status: "negotiation", count: 2 }, { status: "converted", count: 14 }, { status: "lost", count: 3 },
         ],
+        objectives_list: [],
       });
+      setObjTypes([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [period, objTypeFilter]);
 
-  const fetchTeam = useCallback(async () => {
+  const fetchTeam = useCallback(async (p) => {
+    const activePeriod = p || period;
     setTeamLoading(true);
     try {
-      const res = await getTeamMembers();
+      const res = await getTeamMembers(activePeriod);
       setTeam(res.data.data || []);
     } catch {
       console.error("Failed to load team data");
@@ -333,9 +342,9 @@ export default function Dashboard() {
     } finally {
       setTeamLoading(false);
     }
-  }, []);
+  }, [period]);
 
-  useEffect(() => { fetchStats(); if (view === "team") fetchTeam(); }, [fetchStats, view, fetchTeam]);
+  useEffect(() => { fetchStats(); if (view === "team") fetchTeam(); }, [fetchStats, view, fetchTeam, period]);
 
   const handleViewAllActivities = () => {
     console.log("Voir toutes les activités");
@@ -356,7 +365,7 @@ export default function Dashboard() {
     {
       title: "Revenu Total", value: formatCurrency(data.total_revenue),
       icon: DollarSign, color: { bg: "bg-purple-50", text: "text-purple-600" },
-      subtitle: `${formatCurrency(data.potential_revenue)} potentiel`,
+      subtitle: `${formatCurrency(data.paid_revenue)} facturé · ${formatCurrency(data.potential_revenue)} potentiel`,
     },
     {
       title: "Clients", value: data.total_clients,
@@ -372,6 +381,11 @@ export default function Dashboard() {
       title: "Tickets Ouverts", value: data.open_tickets,
       icon: Ticket, color: { bg: "bg-rose-50", text: "text-rose-600" },
       subtitle: `${data.upcoming_activities_count} échéances cette semaine`,
+    },
+    {
+      title: "Objectifs Revenu", value: `${data.revenue_objectives_count || 0}`,
+      icon: Target, color: { bg: "bg-orange-50", text: "text-orange-600" },
+      subtitle: `${formatCurrency(data.revenue_objectives_current || 0)} / ${formatCurrency(data.revenue_objectives_target || 0)}`,
     },
   ] : [];
 
@@ -436,13 +450,29 @@ export default function Dashboard() {
             Tableau de Bord
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            {view === "revenue" ? "Vue d'ensemble de votre activité CRM" : "Performance et suivi de votre équipe"}
+            {view === "revenue"
+              ? `Vue d'ensemble · ${period === "week" ? "cette semaine" : period === "month" ? "ce mois" : "cette année"}`
+              : `Performance équipe · ${period === "week" ? "cette semaine" : period === "month" ? "ce mois" : "cette année"}`}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+            <button onClick={() => { setPeriod("week"); fetchStats("week"); if (view === "team") fetchTeam("week"); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                period === "week" ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md" : "text-slate-500 hover:text-slate-700"
+              }`}>Semaine</button>
+            <button onClick={() => { setPeriod("month"); fetchStats("month"); if (view === "team") fetchTeam("month"); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                period === "month" ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md" : "text-slate-500 hover:text-slate-700"
+              }`}>Mois</button>
+            <button onClick={() => { setPeriod("year"); fetchStats("year"); if (view === "team") fetchTeam("year"); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                period === "year" ? "bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md" : "text-slate-500 hover:text-slate-700"
+              }`}>Année</button>
+          </div>
+          <div className="flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
             <button
-              onClick={() => { setView("revenue"); setSearchParams({}); fetchStats(); }}
+              onClick={() => { setView("revenue"); setSearchParams({}); fetchStats(period); }}
               className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                 view === "revenue" ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md" : "text-slate-500 hover:text-slate-700"
               }`}
@@ -461,7 +491,7 @@ export default function Dashboard() {
             </button>
           </div>
           <button
-            onClick={view === "revenue" ? fetchStats : fetchTeam}
+            onClick={view === "revenue" ? () => fetchStats(period) : fetchTeam}
             className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-all duration-200 shadow-sm"
           >
             <RefreshCw className="w-4 h-4" />
@@ -586,6 +616,93 @@ export default function Dashboard() {
             </ChartCard>
 
             <PipelineCommercial transitions={data.pipeline_transitions} />
+          </div>
+
+          {/* Objectifs - Évolution + Donut */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Line chart - 3 cols */}
+            <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-semibold text-slate-800">Évolution des Objectifs</h3>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={objTypeFilter}
+                    onChange={(e) => setObjTypeFilter(e.target.value)}
+                    className="px-2.5 py-1 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 bg-white focus:outline-none focus:border-blue-400"
+                  >
+                    <option value="all">Tous les types</option>
+                    {objTypes.map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-purple-500 inline-block" /> Cible</span>
+                    <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-emerald-500 inline-block" /> Réalisé</span>
+                  </div>
+                </div>
+              </div>
+              <ResponsiveContainer width="100%" height={150}>
+                <AreaChart data={data.objectives_evolution?.length ? data.objectives_evolution : []} margin={{ top: 0, right: 0, bottom: 0, left: -15 }}>
+                  <defs>
+                    <linearGradient id="objTargetGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="objCurrentGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                  <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11, padding: "6px 10px" }} formatter={(v) => formatCurrency(v)} />
+                  <Area type="monotone" dataKey="target" name="Cible" stroke="#8B5CF6" strokeWidth={1.5} fill="url(#objTargetGrad)" strokeDasharray="4 3" dot={false} />
+                  <Area type="monotone" dataKey="current" name="Réalisé" stroke="#10B981" strokeWidth={1.5} fill="url(#objCurrentGrad)" dot={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+              {/* Liste des objectifs affichés */}
+              {(data.objectives_list || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-slate-100">
+                  {(data.objectives_list || []).map(obj => (
+                    <span key={obj.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-50 text-xs text-slate-500 border border-slate-100">
+                      <span className={`w-1.5 h-1.5 rounded-full ${obj.progress >= 100 ? 'bg-emerald-500' : obj.progress >= 50 ? 'bg-blue-500' : 'bg-rose-500'}`} />
+                      {obj.title}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Donut - 2 cols */}
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+              <h3 className="text-sm font-semibold text-slate-800 mb-2">Statut des Objectifs</h3>
+              <ResponsiveContainer width="100%" height={170}>
+                <PieChart>
+                  {(() => {
+                    const list = data.objectives_list || [];
+                    const achieved = list.filter(o => o.progress >= 100).length;
+                    const atRisk = list.filter(o => o.progress < 50).length;
+                    const inProgress = list.length - achieved - atRisk;
+                    const pieData = list.length === 0
+                      ? [{ name: "Aucun objectif", value: 1, color: "#e2e8f0" }]
+                      : [
+                          ...(achieved > 0 ? [{ name: "Atteints", value: achieved, color: "#10B981" }] : []),
+                          ...(inProgress > 0 ? [{ name: "En cours", value: inProgress, color: "#3B82F6" }] : []),
+                          ...(atRisk > 0 ? [{ name: "À risque", value: atRisk, color: "#F43F5E" }] : []),
+                        ];
+                    return (
+                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} paddingAngle={3} dataKey="value">
+                        {pieData.map((entry, idx) => (
+                          <Cell key={idx} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    );
+                  })()}
+                  <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           {/* Bottom Sections: Recent Leads + Activities with SCROLL */}

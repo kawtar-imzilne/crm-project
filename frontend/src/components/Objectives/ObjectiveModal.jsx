@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { X, Check, AlertTriangle, UserPlus, Users } from 'lucide-react';
-import { OBJECTIVE_TYPES } from '../../constants/objectiveConfig';
+import useObjectiveTypes from '../../hooks/useObjectiveTypes';
 import { getUsers } from '../../services/userService';
 
 export default function ObjectiveModal({ isOpen, onClose, onSuccess, objectiveToEdit = null }) {
+  const { types: OBJECTIVE_TYPES } = useObjectiveTypes();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -189,7 +190,26 @@ export default function ObjectiveModal({ isOpen, onClose, onSuccess, objectiveTo
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
-                <textarea rows="3" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2.5 bg-white/50 border border-gray-200 rounded-xl resize-none" placeholder="Description..." />
+                <textarea rows="2" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2.5 bg-white/50 border border-gray-200 rounded-xl resize-none" placeholder="Description..." />
+              </div>
+              {/* Assignation d'un membre - select */}
+              <div className="pt-4 border-t border-gray-200">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  <UserPlus className="w-4 h-4 inline mr-1.5" />
+                  Assigner à un membre
+                </label>
+                <select
+                  value={formData.assigned_users[0] || ''}
+                  onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
+                  className="w-full px-4 py-2.5 bg-white/50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 text-sm text-gray-700 appearance-none cursor-pointer"
+                >
+                  <option value="">Sélectionner un membre...</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name || u.email}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
@@ -203,42 +223,6 @@ export default function ObjectiveModal({ isOpen, onClose, onSuccess, objectiveTo
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Bonus (%)</label>
                 <input type="number" value={formData.bonus_percent} onChange={(e) => setFormData({ ...formData, bonus_percent: e.target.value })} className="w-full px-4 py-2.5 bg-white/50 border border-gray-200 rounded-xl" placeholder="10" />
-              </div>
-              <div className="pt-4 border-t border-gray-100">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">
-                  <UserPlus className="w-4 h-4 inline mr-1.5" />
-                  Assigner à des membres
-                </label>
-                {users.length === 0 ? (
-                  <p className="text-xs text-gray-400">Aucun utilisateur disponible</p>
-                ) : (
-                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                    {users.map((u) => {
-                      const selected = formData.assigned_users.includes(u.id);
-                      return (
-                        <label
-                          key={u.id}
-                          className={`flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                            selected ? 'border-blue-400 bg-blue-50/80' : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
-                            selected ? 'bg-blue-600 border-blue-600' : 'border-gray-300'
-                          }`}>
-                            {selected && <Check className="w-3 h-3 text-white" />}
-                          </div>
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold">
-                            {(u.name || u.email || "U").charAt(0).toUpperCase()}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-800 truncate">{u.name || u.email}</p>
-                            <p className="text-xs text-gray-400 truncate">{u.email}</p>
-                          </div>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             </div>
           )}
