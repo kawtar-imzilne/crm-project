@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import {
   UserPlus,
   Building2,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 
 export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: externalLoading }) {
+  const { t } = useSettings();
   const [form, setForm] = useState({
     name: "",
     city: "",
@@ -100,14 +102,14 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
 
   const validate = () => {
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = "Nom de l'entreprise est obligatoire";
+    if (!form.name.trim()) newErrors.name = t('lead_form.name_required');
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) {
-      newErrors.contact_email = "Email invalide";
+      newErrors.contact_email = t('lead_form.invalid_email');
     }
     if (form.contact_phone) {
       const cleanPhone = form.contact_phone.replace(/\s+/g, "");
       if (!/^(?:\+212|0)([5-7]\d{8})$/.test(cleanPhone)) {
-        newErrors.contact_phone = "Numéro invalide (ex: +212612345678)";
+        newErrors.contact_phone = t('lead_form.invalid_phone');
       }
     }
     return newErrors;
@@ -155,7 +157,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
         });
         setErrors(apiErrors);
       } else {
-        setErrors({ submit: isEditing ? "Erreur lors de la modification du lead" : "Erreur lors de l'ajout du lead" });
+        setErrors({ submit: isEditing ? t('lead_form.edit_error') : t('lead_form.create_error') });
       }
     } finally {
       setLoading(false);
@@ -163,27 +165,27 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
   };
 
   const sections = [
-    { id: "general", label: "Informations générales", icon: Building2 },
-    { id: "contact", label: "Contact", icon: Users },
-    { id: "details", label: "Détails & assignation", icon: Layers }
+    { id: "general", label: t('lead_form.general_section'), icon: Building2 },
+    { id: "contact", label: t('lead_form.contact_section'), icon: Users },
+    { id: "details", label: t('lead_form.details_section'), icon: Layers }
   ];
 
   const getStatusBadge = (status) => {
     const badges = {
-      new: { label: "Nouveau", color: "bg-slate-100 text-slate-700 border-slate-200" },
-      contacted: { label: "Contacté", color: "bg-blue-100 text-blue-700 border-blue-200" },
-      negotiation: { label: "Négociation", color: "bg-amber-100 text-amber-700 border-amber-200" },
-      converted: { label: "Converti", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-      lost: { label: "Perdu", color: "bg-rose-100 text-rose-700 border-rose-200" }
+      new: { label: t('status.new'), color: "bg-slate-100 text-slate-700 border-slate-200" },
+      contacted: { label: t('status.contacted'), color: "bg-blue-100 text-blue-700 border-blue-200" },
+      negotiation: { label: t('status.negotiation'), color: "bg-amber-100 text-amber-700 border-amber-200" },
+      converted: { label: t('status.converted'), color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
+      lost: { label: t('status.lost'), color: "bg-rose-100 text-rose-700 border-rose-200" }
     };
     return badges[status] || badges.new;
   };
 
   const getPriorityBadge = (priority) => {
     const badges = {
-      low: { label: "Basse", color: "bg-slate-100 text-slate-600 border-slate-200" },
-      medium: { label: "Moyenne", color: "bg-amber-100 text-amber-700 border-amber-200" },
-      high: { label: "Haute", color: "bg-rose-100 text-rose-700 border-rose-200" }
+      low: { label: t('priority.low'), color: "bg-slate-100 text-slate-600 border-slate-200" },
+      medium: { label: t('priority.medium'), color: "bg-amber-100 text-amber-700 border-amber-200" },
+      high: { label: t('priority.high'), color: "bg-rose-100 text-rose-700 border-rose-200" }
     };
     return badges[priority] || badges.medium;
   };
@@ -207,10 +209,10 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
               </div>
               <div>
                 <h2 className="text-xl font-semibold text-white">
-                  {isEditing ? "Modifier le lead" : "Nouveau lead"}
+                  {isEditing ? t('lead_form.edit_title') : t('lead_form.new_title')}
                 </h2>
                 <p className="text-slate-300 text-sm mt-0.5">
-                  {isEditing ? "Mettre à jour les informations du prospect" : "Ajouter un nouveau prospect au pipeline"}
+                  {isEditing ? t('lead_form.edit_subtitle') : t('lead_form.new_subtitle')}
                 </p>
               </div>
             </div>
@@ -254,9 +256,9 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
               </div>
               <div>
                 <p className="text-emerald-800 font-medium">
-                  {isEditing ? "Lead modifié avec succès" : "Lead ajouté avec succès"}
+                  {isEditing ? t('lead_form.edit_success') : t('lead_form.create_success')}
                 </p>
-                <p className="text-emerald-600 text-sm">Redirection en cours...</p>
+                <p className="text-emerald-600 text-sm">{t('lead_form.redirecting')}</p>
               </div>
             </div>
           </div>
@@ -282,13 +284,13 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                 <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
                   <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
                     <Building2 size={18} className="text-slate-600" />
-                    Informations générales
+                    {t('lead_form.general_section')}
                   </h3>
 
                   <div className="grid md:grid-cols-2 gap-5">
                     <div>
                       <label className="text-sm font-medium text-slate-700 mb-2 block">
-                        Nom de l'entreprise <span className="text-rose-500">*</span>
+                        {t('lead_form.company_name')} <span className="text-rose-500">*</span>
                       </label>
                       <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.name ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
                         }`}>
@@ -297,7 +299,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           name="name"
                           value={form.name}
                           onChange={handleChange}
-                          placeholder="Ex: Entreprise LUXPUR"
+                          placeholder={t('lead_form.company_placeholder')}
                           className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
                         />
                       </div>
@@ -305,14 +307,14 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Ville</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.city_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <MapPin className="text-slate-400 flex-shrink-0" size={18} />
                         <input
                           name="city"
                           value={form.city}
                           onChange={handleChange}
-                          placeholder="Ex: Casablanca"
+                          placeholder={t('lead_form.city_placeholder')}
                           className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
                         />
                       </div>
@@ -328,26 +330,26 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                 <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
                   <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
                     <Users size={18} className="text-slate-600" />
-                    Informations de contact
+                    {t('lead_form.contact_section')}
                   </h3>
 
                   <div className="grid md:grid-cols-2 gap-5">
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Nom du contact</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.contact_name')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <User className="text-slate-400 flex-shrink-0" size={18} />
                         <input
                           name="contact_name"
                           value={form.contact_name}
                           onChange={handleChange}
-                          placeholder="Ex: Jean Dupont"
+                          placeholder={t('lead_form.contact_placeholder')}
                           className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Email</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.email_label')}</label>
                       <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.contact_email ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
                         }`}>
                         <Mail className="text-slate-400 flex-shrink-0" size={18} />
@@ -356,7 +358,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           type="email"
                           value={form.contact_email}
                           onChange={handleChange}
-                          placeholder="contact@entreprise.com"
+                          placeholder={t('lead_form.email_placeholder')}
                           className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
                         />
                       </div>
@@ -364,7 +366,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Téléphone</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.phone_label')}</label>
                       <div className={`flex items-center gap-3 px-4 py-2.5 rounded-lg border transition-all duration-200 focus-within:ring-2 focus-within:ring-slate-200 ${errors.contact_phone ? "border-rose-400 bg-rose-50" : "border-slate-200 bg-white focus-within:border-slate-300"
                         }`}>
                         <Phone className="text-slate-400 flex-shrink-0" size={18} />
@@ -372,7 +374,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           name="contact_phone"
                           value={form.contact_phone}
                           onChange={handlePhoneChange}
-                          placeholder="+212 6 12 34 56 78"
+                          placeholder={t('lead_form.phone_placeholder')}
                           className="w-full bg-transparent outline-none text-slate-700 placeholder:text-slate-400 text-sm"
                         />
                       </div>
@@ -389,12 +391,12 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                 <div className="bg-slate-50/50 p-6 rounded-xl border border-slate-200">
                   <h3 className="flex items-center gap-2 text-slate-800 font-semibold mb-5 text-base">
                     <Layers size={18} className="text-slate-600" />
-                    Détails et assignation
+                    {t('lead_form.details_section')}
                   </h3>
 
                   <div className="grid md:grid-cols-2 gap-5">
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Priorité</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.priority_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <Flag className="text-slate-400 flex-shrink-0" size={18} />
                         <select
@@ -403,15 +405,15 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           onChange={handleChange}
                           className="w-full bg-transparent outline-none text-slate-700 text-sm"
                         >
-                          <option value="low">Basse</option>
-                          <option value="medium">Moyenne</option>
-                          <option value="high">Haute</option>
+                          <option value="low">{t('priority.low')}</option>
+                          <option value="medium">{t('priority.medium')}</option>
+                          <option value="high">{t('priority.high')}</option>
                         </select>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Statut</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.status_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <Tag className="text-slate-400 flex-shrink-0" size={18} />
                         <select
@@ -420,17 +422,17 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           onChange={handleChange}
                           className="w-full bg-transparent outline-none text-slate-700 text-sm"
                         >
-                          <option value="new">Nouveau</option>
-                          <option value="contacted">Contacté</option>
-                          <option value="negotiation">Négociation</option>
-                          <option value="converted">Converti</option>
-                          <option value="lost">Perdu</option>
+                          <option value="new">{t('lead_form.status_new')}</option>
+                          <option value="contacted">{t('lead_form.status_contacted')}</option>
+                          <option value="negotiation">{t('lead_form.status_negotiation')}</option>
+                          <option value="converted">{t('lead_form.status_converted')}</option>
+                          <option value="lost">{t('lead_form.status_lost')}</option>
                         </select>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Catégorie</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.category_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <Briefcase className="text-slate-400 flex-shrink-0" size={18} />
                         <select
@@ -439,7 +441,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           onChange={handleChange}
                           className="w-full bg-transparent outline-none text-slate-700 text-sm"
                         >
-                          <option value="">Sélectionner une catégorie</option>
+                          <option value="">{t('lead_form.select_category')}</option>
                           {categories.map(cat => (
                             <option key={cat.id} value={cat.id}>{cat.name}</option>
                           ))}
@@ -448,7 +450,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Source</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.source_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <Star className="text-slate-400 flex-shrink-0" size={18} />
                         <select
@@ -457,7 +459,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           onChange={handleChange}
                           className="w-full bg-transparent outline-none text-slate-700 text-sm"
                         >
-                          <option value="">Sélectionner une source</option>
+                          <option value="">{t('lead_form.select_source')}</option>
                           {sources.map(src => (
                             <option key={src.id} value={src.id}>{src.name}</option>
                           ))}
@@ -466,7 +468,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Assigné à</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.assigned_to_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
                         <User className="text-slate-400 flex-shrink-0" size={18} />
                         <select
@@ -475,11 +477,11 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                           onChange={handleChange}
                           className="w-full bg-transparent outline-none text-slate-700 text-sm"
                         >
-                          <option value="">Sélectionner un utilisateur</option>
+                          <option value="">{t('lead_form.select_user')}</option>
                           {loadingUsers ? (
-                            <option disabled>Chargement...</option>
+                            <option disabled>{t('lead_form.loading_users')}</option>
                           ) : users.length === 0 ? (
-                            <option disabled>Aucun utilisateur</option>
+                            <option disabled>{t('lead_form.no_users')}</option>
                           ) : (
                             users.map(user => (
                               <option key={user.id} value={user.id}>{user.name}</option>
@@ -490,9 +492,9 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-slate-700 mb-2 block">Valeur potentielle</label>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">{t('lead_form.potential_value_label')}</label>
                       <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-slate-200 transition-all duration-200">
-                        <span className="text-slate-500 font-medium text-sm">MAD</span>
+                        <span className="text-slate-500 font-medium text-sm">{t('common.mad')}</span>
                         <input
                           name="potential_value"
                           type="number"

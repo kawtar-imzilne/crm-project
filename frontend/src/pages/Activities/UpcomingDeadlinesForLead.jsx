@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { Clock, Calendar, AlertTriangle, CheckCircle } from 'lucide-react';
 
 const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) => {
+  const { t, formatTime } = useSettings();
   const [todayActivities, setTodayActivities] = useState([]);
   const [weekActivities, setWeekActivities] = useState([]);
 
@@ -64,21 +66,15 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
 
   const getTypeLabel = (type) => {
     const labels = {
-      call: 'Appel',
-      email: 'Email',
-      meeting: 'Réunion',
-      task: 'Tâche',
-      note: 'Note',
-      reunion: 'Réunion',
-      appel: 'Appel'
+      call: t('activities.call'),
+      email: t('activities.email'),
+      meeting: t('activities.meeting'),
+      task: t('activities.task'),
+      note: t('activities.note'),
+      reunion: t('activities.meeting'),
+      appel: t('activities.call')
     };
     return labels[type] || type;
-  };
-
-  const formatTime = (dateStr) => {
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
-    return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   };
 
   if (todayActivities.length === 0 && weekActivities.length === 0) {
@@ -92,7 +88,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-orange-600" />
             <h3 className="text-md font-bold text-gray-900">
-              ⏰ Prochaines échéances – À ne pas manquer
+              ⏰ {t('activities.upcoming_deadlines')}
             </h3>
           </div>
           <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-medium">
@@ -100,7 +96,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
           </span>
         </div>
         <p className="text-xs text-gray-500 mt-1 ml-7">
-          Activités à réaliser absolument
+          {t('activities.must_do')}
         </p>
       </div>
       
@@ -110,7 +106,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
             <div className="flex items-center gap-2 mb-2 pb-1 border-b border-red-100">
               <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
               <h4 className="text-xs font-bold text-red-600 uppercase tracking-wide">
-                🔴 Aujourd'hui
+                🔴 {t('activities.today')}
               </h4>
             </div>
             <div className="space-y-2">
@@ -127,7 +123,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
                         <span className="text-sm font-semibold text-gray-900">
                           {getTypeLabel(activity.type)}
                         </span>
-                        <span className="text-xs bg-red-200 text-red-700 px-1.5 py-0.5 rounded">Urgent</span>
+                        <span className="text-xs bg-red-200 text-red-700 px-1.5 py-0.5 rounded">{t('priority.urgent')}</span>
                       </div>
                       {activity.description && (
                         <p className="text-xs text-gray-700 mt-1">{activity.description}</p>
@@ -150,7 +146,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
             <div className="flex items-center gap-2 mb-2 pb-1 border-b border-orange-100">
               <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
               <h4 className="text-xs font-bold text-orange-600 uppercase tracking-wide">
-                🟠 Cette semaine
+                🟠 {t('activities.this_week')}
               </h4>
             </div>
             <div className="space-y-2">

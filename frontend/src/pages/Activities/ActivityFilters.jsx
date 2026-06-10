@@ -1,16 +1,18 @@
 import React from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { ListBulletIcon, PhoneIcon, EnvelopeIcon, UserGroupIcon, ClipboardDocumentListIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 
-const filters = [
-  { id: 'all', label: 'Toutes', icon: ListBulletIcon, color: 'gray' },
-  { id: 'call', label: 'Appels', icon: PhoneIcon, color: 'blue' },
-  { id: 'email', label: 'Emails', icon: EnvelopeIcon, color: 'cyan' },
-  { id: 'meeting', label: 'Réunions', icon: UserGroupIcon, color: 'yellow' },
-  { id: 'task', label: 'Tâches', icon: ClipboardDocumentListIcon, color: 'red' },
-  { id: 'note', label: 'Notes', icon: DocumentTextIcon, color: 'gray' },
-];
-
 const ActivityFilters = ({ currentFilter, onFilterChange }) => {
+  const { t } = useSettings();
+
+  const filters = [
+    { id: 'all', label: t('activities.filter_all'), icon: ListBulletIcon, color: 'gray' },
+    { id: 'call', label: t('activities.filter_calls'), icon: PhoneIcon, color: 'blue' },
+    { id: 'email', label: t('activities.filter_emails'), icon: EnvelopeIcon, color: 'cyan' },
+    { id: 'meeting', label: t('activities.filter_meetings'), icon: UserGroupIcon, color: 'yellow' },
+    { id: 'task', label: t('activities.filter_tasks'), icon: ClipboardDocumentListIcon, color: 'red' },
+    { id: 'note', label: t('activities.filter_notes'), icon: DocumentTextIcon, color: 'gray' },
+  ];
   const colorClasses = {
     gray: { active: 'bg-gray-600 text-white', inactive: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
     blue: { active: 'bg-blue-600 text-white', inactive: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },

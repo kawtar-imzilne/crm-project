@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useSettings } from '../../context/SettingsContext';
+import PermissionGuard from '../../components/PermissionGuard';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import ActivityStats from './ActivityStats';
 import ActivityFilters from './ActivityFilters';
@@ -8,6 +10,7 @@ import UpcomingActivities from './UpcomingActivities';
 import { getActivities, getActivityStats } from '../../services/activityService';
 
 const ActivitiesPage = () => {
+  const { t } = useSettings();
   const [activities, setActivities] = useState([]);
   const [stats, setStats] = useState({
     total: 0,
@@ -70,24 +73,26 @@ const ActivitiesPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 transition-colors">
       <div className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="flex justify-between items-center mb-8">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Activités</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Gérez toutes vos activités commerciales
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('activities.title')}</h1>
+              <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
+                {t('activities.description')}
               </p>
             </div>
-            <button
-              onClick={() => setShowForm(true)}
-              className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
-            >
-              <PlusIcon className="h-5 w-5 mr-2" />
-              Nouvelle activité
-            </button>
+            <PermissionGuard action="create">
+              <button
+                onClick={() => setShowForm(true)}
+                className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+              >
+                <PlusIcon className="h-5 w-5 mr-2" />
+                {t('activities.new')}
+              </button>
+            </PermissionGuard>
           </div>
 
           {/* Stats Cards */}
@@ -97,7 +102,7 @@ const ActivitiesPage = () => {
             {/* Main Content - Timeline */}
             <div className="lg:col-span-2">
               <ActivityFilters currentFilter={filter} onFilterChange={setFilter} />
-              <div className="bg-white rounded-xl shadow-sm p-6">
+              <div className="bg-white rounded-xl shadow-sm p-6 dark:bg-slate-800/40">
                 <Timeline 
                   activities={activities} 
                   loading={loading}

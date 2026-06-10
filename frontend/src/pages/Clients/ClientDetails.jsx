@@ -6,19 +6,16 @@ import {
 import { useState } from "react";
 import api from "../../services/api";
 import ClientForm from "./ClientForm";
+import { useSettings } from "../../context/SettingsContext";
 
 export default function ClientDetail({ client, onClose, onRefresh }) {
+  const { t, formatDate } = useSettings();
   const [showEditForm, setShowEditForm] = useState(false);
 
   if (!client) return null;
 
-  const formatDate = (date) => {
-    if (!date) return "Non renseigné";
-    return new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-  };
-
   const handleDelete = async () => {
-    if (!window.confirm("Voulez-vous vraiment supprimer ce client ?")) return;
+    if (!window.confirm(t('clients.delete_confirm_client'))) return;
     try {
       await api.delete(`/clients/${client.id}`);
       onRefresh?.();
@@ -30,45 +27,45 @@ export default function ClientDetail({ client, onClose, onRefresh }) {
 
   const getStatusLabel = (status) => {
     if (!status) return null;
-    return status === "converted" ? "Converti" : status === "in_progress" ? "En progression" : status;
+    return status === "converted" ? t('clients.converted_status') : status === "in_progress" ? t('clients.in_progress_status') : status;
   };
 
   const getPriorityLabel = (priority) => {
     if (!priority) return null;
-    return priority === "high" ? "Haute" : priority === "medium" ? "Moyenne" : priority === "low" ? "Basse" : priority;
+    return priority === "high" ? t('priority.high') : priority === "medium" ? t('priority.medium') : priority === "low" ? t('priority.low') : priority;
   };
 
   const infoSections = [
     {
-      title: "Informations générales",
+      title: t('lead_form.general_section'),
       icon: Building2,
       color: "text-blue-500",
       bgColor: "bg-blue-50",
       fields: [
-        { label: "Nom", value: client.name, icon: Building2, color: "text-blue-600" },
-        { label: "Ville", value: client.city, icon: MapPin, color: "text-green-600" },
+        { label: t('common.name'), value: client.name, icon: Building2, color: "text-blue-600" },
+        { label: t('common.city'), value: client.city, icon: MapPin, color: "text-green-600" },
       ]
     },
     {
-      title: "Coordonnées",
+      title: t('lead_form.contact_section'),
       icon: Mail,
       color: "text-indigo-500",
       bgColor: "bg-indigo-50",
       fields: [
-        { label: "Nom du contact", value: client.contact_name, icon: User, color: "text-purple-600" },
-        { label: "Email", value: client.contact_email, icon: Mail, color: "text-indigo-600" },
-        { label: "Téléphone", value: client.contact_phone, icon: Phone, color: "text-green-600" },
+        { label: t('lead_form.contact_name'), value: client.contact_name, icon: User, color: "text-purple-600" },
+        { label: t('common.email'), value: client.contact_email, icon: Mail, color: "text-indigo-600" },
+        { label: t('common.phone'), value: client.contact_phone, icon: Phone, color: "text-green-600" },
       ]
     },
     {
-      title: "Classification",
+      title: t('clients.classification'),
       icon: Tag,
       color: "text-orange-500",
       bgColor: "bg-orange-50",
       fields: [
-        { label: "Catégorie", value: client.category?.name, icon: FolderOpen, color: "text-orange-600", badge: true },
-        { label: "Statut", value: getStatusLabel(client.status), icon: Tag, color: "text-blue-600", badge: true },
-        { label: "Priorité", value: getPriorityLabel(client.priority), icon: Flag, color: "text-red-600", badge: true },
+        { label: t('common.category'), value: client.category?.name, icon: FolderOpen, color: "text-orange-600", badge: true },
+        { label: t('common.status'), value: getStatusLabel(client.status), icon: Tag, color: "text-blue-600", badge: true },
+        { label: t('common.priority'), value: getPriorityLabel(client.priority), icon: Flag, color: "text-red-600", badge: true },
       ]
     }
   ];

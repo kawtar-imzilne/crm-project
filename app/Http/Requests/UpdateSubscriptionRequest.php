@@ -16,12 +16,12 @@ class UpdateSubscriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'client_id'   => ['required', 'exists:clients,id'],
-            'product_id'  => ['required', 'exists:products,id'],
-            'type'        => ['required', Rule::in(['monthly', 'yearly'])],
-            'start_date'  => ['required', 'date'],
-            'end_date'    => ['required', 'date', 'after_or_equal:start_date'],
-            'status'      => ['required', Rule::in(SubscriptionStatus::values())],
+            'client_id'     => ['sometimes', 'exists:clients,id'],
+            'product_id'    => ['sometimes', 'exists:products,id'],
+            'type'          => ['sometimes', Rule::in(['monthly', 'yearly'])],
+            'billing_cycle' => ['sometimes', Rule::in(['monthly', 'yearly'])],
+            'start_date'    => ['sometimes', 'date'],
+            'status'        => ['sometimes', Rule::in(SubscriptionStatus::values())],
         ];
     }
 }

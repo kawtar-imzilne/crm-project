@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { ChartBarIcon, CheckCircleIcon, CalendarIcon, PhoneIcon } from '@heroicons/react/24/outline';
 
 const StatCard = ({ title, value, icon: Icon, color }) => (
@@ -16,11 +17,12 @@ const StatCard = ({ title, value, icon: Icon, color }) => (
 );
 
 const ActivityStats = ({ stats }) => {
+  const { t } = useSettings();
   const cards = [
-    { title: 'Total Activités', value: stats.total || 0, icon: ChartBarIcon, color: 'bg-indigo-500' },
-    { title: 'Tâches complétées', value: stats.completed_tasks || 0, icon: CheckCircleIcon, color: 'bg-green-500' },
-    { title: 'Réunions planifiées', value: stats.planned_meetings || 0, icon: CalendarIcon, color: 'bg-yellow-500' },
-    { title: 'Appels', value: stats.calls || 0, icon: PhoneIcon, color: 'bg-blue-500' },
+    { title: t('activities.stats_total'), value: stats.total || 0, icon: ChartBarIcon, color: 'bg-indigo-500' },
+    { title: t('activities.stats_completed'), value: stats.completed_tasks || 0, icon: CheckCircleIcon, color: 'bg-green-500' },
+    { title: t('activities.stats_meetings'), value: stats.planned_meetings || 0, icon: CalendarIcon, color: 'bg-yellow-500' },
+    { title: t('activities.stats_calls'), value: stats.calls || 0, icon: PhoneIcon, color: 'bg-blue-500' },
   ];
 
   return (

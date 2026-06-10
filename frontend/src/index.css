@@ -2,6 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    --bg-page: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-surface: #f8fafc;
+    --bg-hover: #f1f5f9;
+    --bg-input: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --text-on-accent: #ffffff;
+    --border-default: #e2e8f0;
+    --border-light: #f1f5f9;
+    --ring: #e2e8f0;
+    --header-bg: #ffffff;
+    --header-border: #e5e7eb;
+    --sidebar-bg: #ffffff;
+    --sidebar-border: #e5e7eb;
+    --nav-text: #4b5563;
+    --nav-hover: #f3f4f6;
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    --card-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
+  }
+
+  .dark {
+    --bg-page: #0f172a;
+    --bg-card: #1e293b;
+    --bg-surface: #1e293b;
+    --bg-hover: #334155;
+    --bg-input: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --text-on-accent: #ffffff;
+    --border-default: #334155;
+    --border-light: #1e293b;
+    --ring: #475569;
+    --header-bg: #0f172a;
+    --header-border: #1e293b;
+    --sidebar-bg: #0f172a;
+    --sidebar-border: #1e293b;
+    --nav-text: #94a3b8;
+    --nav-hover: #1e293b;
+    --modal-overlay: rgba(0, 0, 0, 0.7);
+    --card-shadow: 0 4px 6px rgba(0,0,0,0.3);
+  }
+}
+
 .inputTailwind {
   @apply w-full px-4 py-2.5 border border-gray-300 rounded-md bg-white text-sm 
   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
@@ -106,6 +154,11 @@
     font-weight: 600 !important;
 }
 
+/* Theme transition */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
 /* Animations personnalisées */
 @keyframes fadeIn {
     from {
@@ -121,45 +174,6 @@
 .animate-in {
     animation: fadeIn 0.2s ease-out;
 }
-
-
-/* Supprimer les marges par défaut */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-/* Ajuster le layout principal */
-body {
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
-}
-
-/* Supprimer l'espacement par défaut des conteneurs */
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Animation fadeInUp sans marge */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fadeInUp {
-  animation: fadeInUp 0.3s ease-out;
-}
-
 
 
 /* Reset CSS - Supprime tous les espaces par défaut */
@@ -198,329 +212,6 @@ body {
   animation: fadeInUp 0.2s ease-out;
 }
 
-html {
-  color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
-}
-
-body {
-  @apply bg-slate-50 text-slate-900 transition-colors duration-300;
-}
-
-html.dark body {
-  @apply bg-slate-950 text-slate-100;
-}
-
-#root {
-  min-height: 100vh;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-html.dark body {
-  background-color: #020617;
-  color: #f8fafc;
-}
-
-html.dark #root {
-  background-color: #020617;
-}
-
-html.dark [class*="bg-white"] {
-  background-color: #0f172a !important;
-}
-
-html.dark [class*="bg-gray-50"] {
-  background-color: #0b1220 !important;
-}
-
-html.dark [class*="bg-slate-50"] {
-  background-color: #0b1220 !important;
-}
-
-html.dark [class*="bg-slate-100"] {
-  background-color: #0f172a !important;
-}
-
-html.dark [class*="bg-gray-100"] {
-  background-color: #0f172a !important;
-}
-
-html.dark [class*="bg-blue-50"] {
-  background-color: #0b1220 !important;
-}
-
-html.dark [class*="bg-white/5"] {
-  background-color: rgba(255,255,255,0.05) !important;
-}
-
-html.dark [class*="bg-white/10"] {
-  background-color: rgba(255,255,255,0.1) !important;
-}
-
-html.dark [class*="bg-white/20"] {
-  background-color: rgba(255,255,255,0.15) !important;
-}
-
-html.dark [class*="bg-slate-50/"] {
-  background-color: rgba(15,23,42,0.45) !important;
-}
-
-html.dark [class*="bg-gray-50/"] {
-  background-color: rgba(15,23,42,0.45) !important;
-}
-
-html.dark [class*="bg-slate-100/"] {
-  background-color: rgba(15,23,42,0.4) !important;
-}
-
-html.dark [class*="border-gray-100"] {
-  border-color: #334155 !important;
-}
-
-html.dark [class*="border-gray-200"] {
-  border-color: #334155 !important;
-}
-
-html.dark [class*="border-slate-100"] {
-  border-color: #334155 !important;
-}
-
-html.dark [class*="border-slate-200"] {
-  border-color: #334155 !important;
-}
-
-html.dark [class*="text-gray-900"] {
-  color: #f8fafc !important;
-}
-
-html.dark [class*="text-slate-900"] {
-  color: #f8fafc !important;
-}
-
-html.dark [class*="text-gray-700"] {
-  color: #cbd5e1 !important;
-}
-
-html.dark [class*="text-slate-700"] {
-  color: #cbd5e1 !important;
-}
-
-html.dark [class*="text-gray-600"] {
-  color: #cbd5e1 !important;
-}
-
-html.dark [class*="text-slate-600"] {
-  color: #cbd5e1 !important;
-}
-
-html.dark [class*="text-gray-500"] {
-  color: #94a3b8 !important;
-}
-
-html.dark [class*="text-slate-500"] {
-  color: #94a3b8 !important;
-}
-
-html.dark [class*="text-gray-400"] {
-  color: #94a3b8 !important;
-}
-
-html.dark [class*="text-slate-400"] {
-  color: #94a3b8 !important;
-}
-
-/* Ensure titles and numbers stay visible in dark mode (white/light) */
-html.dark h1,
-html.dark h2,
-html.dark h3,
-html.dark h4,
-html.dark h5,
-html.dark h6 {
-  color: #f8fafc !important;
-}
-
-html.dark .font-bold,
-html.dark .font-semibold,
-html.dark .font-medium {
-  color: #f8fafc !important;
-}
-
-/* Ensure numbers and values are visible */
-html.dark [class*="text-2xl"],
-html.dark [class*="text-3xl"],
-html.dark [class*="text-lg"] {
-  color: #f8fafc !important;
-}
-
-/* KPI values and stats */
-html.dark [class*="font-bold"][class*="text-"] {
-  color: #f8fafc !important;
-}
-
-/* Specific fixes for common title classes */
-html.dark .text-gray-900,
-html.dark .text-slate-900 {
-  color: #f8fafc !important;
-}
-
-html.dark .dark\:text-slate-900 {
-  color: #f8fafc !important;
-}
-
-/* Ensure all text values and numbers in cards/components stay light */
-html.dark p,
-html.dark span,
-html.dark div {
-  /* Don't override text color globally - let specific classes handle it */
-}
-
-html.dark [class*="font-bold"] p,
-html.dark [class*="font-bold"] span {
-  color: #f8fafc !important;
-}
-
-/* Dashboard KPI cards */
-html.dark [class*="rounded-2xl"] h3,
-html.dark [class*="rounded-2xl"] p,
-html.dark [class*="shadow-sm"] h3 {
-  color: #f8fafc !important;
-}
-
-/* Ensure badge values are visible */
-html.dark [class*="badge"],
-html.dark [class*="tag"] {
-  color: #f8fafc !important;
-}
-
-/* Table header and cells */
-html.dark thead {
-  background-color: rgba(15, 23, 42, 0.9) !important;
-}
-
-html.dark thead th {
-  color: #f8fafc !important;
-  background-color: rgba(15, 23, 42, 0.9) !important;
-}
-
-html.dark tbody td {
-  color: #cbd5e1 !important;
-}
-
-html.dark tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-html.dark [class*="hover:bg-gray-50"]:hover,
-html.dark [class*="hover:bg-slate-50"]:hover,
-html.dark [class*="hover:bg-white"]:hover,
-html.dark [class*="hover:bg-gray-100"]:hover {
-  background-color: rgba(255,255,255,0.08) !important;
-}
-
-html.dark .inputTailwind {
-  @apply border-slate-700 bg-slate-900 text-slate-100 focus:border-blue-400 focus:ring-blue-500/20;
-}
-
-html.dark .label {
-  @apply text-slate-300;
-}
-
-html.dark .inputGroup {
-  @apply border-slate-700 bg-slate-900;
-}
-
-html.dark .inputPro {
-  @apply text-slate-100;
-}
-
-html.dark .icon {
-  @apply text-slate-400;
-}
-
-html.dark .btnPrimary {
-  @apply bg-indigo-600 text-white;
-}
-
-/* Page containers with light backgrounds */
-html.dark [class*="from-blue-50"] {
-  background-image: linear-gradient(to bottom right, #0b1220, #0f172a, #0b1220) !important;
-}
-
-html.dark [class*="from-slate-50"] {
-  background-image: linear-gradient(to bottom right, #0b1220, #0f172a, #0b1220) !important;
-}
-
-html.dark [class*="from-gray-50"] {
-  background-image: linear-gradient(to bottom right, #0b1220, #0f172a, #0b1220) !important;
-}
-
-html.dark [class*="via-indigo-50"] {
-  --gradient-via-color: transparent !important;
-}
-
-html.dark [class*="to-blue-100"] {
-  --gradient-to-color: transparent !important;
-}
-
-/* Ensure all elements in dark mode are visible */
-html.dark body {
-  background-color: #020617;
-  color: #f8fafc;
-}
-
-html.dark [class*="shadow-sm"] {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
-}
-
-html.dark [class*="shadow-md"] {
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5) !important;
-}
-
-html.dark [class*="shadow-lg"] {
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5) !important;
-}
-
-html.dark [class*="shadow-xl"] {
-  box-shadow: 0 20px 25px rgba(0, 0, 0, 0.5) !important;
-}
-
-html.dark [class*="shadow-2xl"] {
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5) !important;
-}
-
-/* Cards and containers */
-html.dark [class*="rounded-2xl"][class*="shadow-sm"],
-html.dark [class*="rounded-2xl"][class*="shadow-md"],
-html.dark [class*="rounded-2xl"][class*="shadow-lg"] {
-  background-color: #0f172a !important;
-  border-color: #334155 !important;
-}
-
-/* Ensure inputs are dark */
-html.dark input,
-html.dark textarea,
-html.dark select {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
-}
-
-html.dark input:focus,
-html.dark textarea:focus,
-html.dark select:focus {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #3b82f6 !important;
-}
-
-/* Modals and overlays */
-html.dark [class*="bg-black/"] {
-  background-color: rgba(0, 0, 0, 0.8) !important;
-}
-
 /* Scrollbar personnalisée (optionnel) */
 ::-webkit-scrollbar {
   width: 8px;
@@ -539,4 +230,128 @@ html.dark [class*="bg-black/"] {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #555;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* Animations personnalisées */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-up {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.animate-scale-up {
+  animation: scale-up 0.2s ease-out;
+}
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Action buttons */
+.action-btn {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+}
+
+.action-btn:active {
+  transform: translateY(0);
+}
+
+/* Pagination buttons */
+.pagination-btn {
+  transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pagination-btn:active:not(:disabled) {
+  transform: translateY(0);
 }

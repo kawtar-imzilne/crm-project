@@ -25,9 +25,12 @@ class ProductController extends Controller
     {
         $data = $request->validate([
             'name'        => 'required|string|max:255',
+            'type'        => 'sometimes|in:product,service',
+            'billing_type'=> 'sometimes|in:monthly,annual,one_time',
             'price'       => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'status'      => 'sometimes|in:active,inactive',
         ]);
 
         if ($request->hasFile('image')) {
@@ -60,10 +63,13 @@ class ProductController extends Controller
 
         $data = $request->validate([
             'name'         => 'sometimes|required|string|max:255',
+            'type'         => 'sometimes|in:product,service',
+            'billing_type' => 'sometimes|in:monthly,annual,one_time',
             'price'        => 'sometimes|required|numeric|min:0',
             'description'  => 'nullable|string',
             'image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_image' => 'sometimes|boolean',
+            'status'       => 'sometimes|in:active,inactive',
         ]);
 
         if ($request->hasFile('image')) {

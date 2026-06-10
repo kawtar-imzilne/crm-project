@@ -14,9 +14,12 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount'         => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', 'string', 'max:50'],
-            'payment_date'   => ['required', 'date'],
+            'payment_date' => ['required', 'date'],
+            'status' => ['sometimes', 'string', 'in:pending,paid,failed,refunded'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'transaction_id' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

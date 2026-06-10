@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import { useSettings } from "../../context/SettingsContext";
 
 export default function ClientFilters({ filters, onChange }) {
+  const { t } = useSettings();
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
@@ -17,7 +19,7 @@ export default function ClientFilters({ filters, onChange }) {
         onChange={(e) => onChange({ ...filters, city: e.target.value })}
         className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
       >
-        <option value="">Toutes les villes</option>
+        <option value="">{t('clients.all_cities')}</option>
         <option value="Casablanca">Casablanca</option>
         <option value="Rabat">Rabat</option>
         <option value="Marrakech">Marrakech</option>
@@ -31,7 +33,7 @@ export default function ClientFilters({ filters, onChange }) {
         onChange={(e) => onChange({ ...filters, category_id: e.target.value })}
         className="pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer bg-white appearance-none"
       >
-        <option value="">Toutes catégories</option>
+        <option value="">{t('clients.all_categories')}</option>
         {categories.map(cat => (
           <option key={cat.id} value={cat.id}>{cat.name}</option>
         ))}

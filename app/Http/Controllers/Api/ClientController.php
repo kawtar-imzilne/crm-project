@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\ClientsExport;
+use App\Exports\ClientTemplateExport;
+use App\Imports\ClientsImport;
 
 class ClientController extends Controller
 {
@@ -96,5 +100,54 @@ class ClientController extends Controller
         $client->delete();
 
         return response()->json(null, 204);
+    }
+
+    public function export(Request $request)
+    {
+        try {
+            $filters = $request->only(['status', 'city', 'priority', 'category_id', 'search']);
+            $export = new ClientsExport($filters);
+            return Excel::download($export, 'clients_' . date('Y-m-d_His') . '.xlsx');
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de l\'export: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function downloadTemplate()
+    {
+        return Excel::download(new ClientTemplateExport(), 'client_template.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,csv,xls|max:10240',
+        ]);
+
+        try {
+            $import = new ClientsImport();
+            Excel::import($import, $request->file('file'));
+
+            $message = "{$import->importedCount} client(s) importé(s) avec succès.";
+
+            if (count($import->errors) > 0) {
+                return response()->json([
+                    'message'        => $message . ' Mais ' . count($import->errors) . ' erreur(s) rencontrée(s).',
+                    'imported_count' => $import->importedCount,
+                    'errors'         => $import->errors,
+                ], 207);
+            }
+
+            return response()->json([
+                'message'        => $message,
+                'imported_count' => $import->importedCount,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de l\'import: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

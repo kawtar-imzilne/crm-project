@@ -1,612 +1,377 @@
-import { useEffect, useState } from 'react';
-import ProductSearch from '../../components/ProductSearch';
-import { useForm, Controller, useFieldArray } from 'react-hook-form';
+import { useEffect, useState, useMemo } from 'react';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { X, CreditCard, AlertCircle, CheckCircle2, Loader2, Plus, Building2, Calendar, Tag, Clock, UserPlus, Package } from 'lucide-react';
-import { SubscriptionFormSchema } from './schemas/subscriptionValidation';
+import { z } from 'zod';
+import { X, CreditCard, User, Building2, Mail, Phone, Package, Calendar, Tag, Clock, DollarSign, Percent, Calculator, CreditCard as CreditCardIcon, FileText, Loader2, CheckCircle2, AlertCircle, Save } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';
 import { createSubscription, updateSubscription } from '../../services/subscriptionService';
 import { getClients } from '../../services/clientService';
 import { getProducts } from '../../services/productService';
-import SubscriptionItemsTable from './components/SubscriptionItemsTable';
+import { useSettings } from "../../context/SettingsContext";
+import PLANS from '../../constants/plans';
 
-/**
- * Formulaire moderne pour créer/modifier un abonnement
- * Avec gestion dynamique des items (produits)
- */
+const SubscriptionFormSchema = z.object({
+  client_id: z.string().min(1, 'Client is required'),
+  product_id: z.string().min(1, 'Product/Service is required'),
+  plan_name: z.string().min(1, 'Plan is required'),
+  type: z.enum(['monthly', 'yearly']),
+  billing_cycle: z.string().optional(),
+  start_date: z.string().min(1, 'Start date is required'),
+  discount: z.number().min(0).optional().default(0),
+  tax: z.number().min(0).optional().default(0),
+  total_amount: z.number().min(0).optional().default(0),
+  payment_method: z.string().optional(),
+  notes: z.string().optional(),
+});
+
 export default function SubscriptionForm({ subscription, onClose, onSaved }) {
+  const { t, formatCurrency } = useSettings();
   const toast = useToast();
   const isEditing = !!subscription;
 
   const [clients, setClients] = useState([]);
   const [products, setProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [templates, setTemplates] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('subscription_templates') || '[]');
-    } catch { return []; }
-  });
-  const [templateName, setTemplateName] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState('');
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-    watch,
-    setValue,
-  } = useForm({
+  const today = new Date().toISOString().split('T')[0];
+  const defaultEnd = (() => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.toISOString().split('T')[0]; })();
+
+  const { control, handleSubmit, formState: { errors }, watch, setValue, reset } = useForm({
     resolver: zodResolver(SubscriptionFormSchema),
     defaultValues: {
-      client_id: subscription?.client_id || subscription?.client?.id || '',
-      items: subscription?.items || subscription?.subscription_items || [],
+      client_id: subscription?.client_id?.toString() || subscription?.client?.id?.toString() || '',
+      product_id: subscription?.product_id?.toString() || '',
+      plan_name: subscription?.plan_name || '',
       type: subscription?.type || 'monthly',
-      status: subscription?.status || 'active',
-      start_date: subscription?.start_date?.split('T')[0] || new Date().toISOString().split('T')[0],
-      end_date: subscription?.end_date?.split('T')[0] || getDefaultEndDate(),
-      auto_renew: subscription?.auto_renew !== false,
+      billing_cycle: subscription?.billing_cycle || 'monthly',
+      start_date: subscription?.start_date?.split('T')[0] || today,
+      discount: parseFloat(subscription?.discount) || 0,
+      tax: parseFloat(subscription?.tax) || 0,
+      total_amount: parseFloat(subscription?.total_amount) || 0,
+      payment_method: subscription?.payment_method || '',
       notes: subscription?.notes || '',
     },
   });
 
-  const {
-    fields: items,
-    append,
-    remove,
-    update,
-  } = useFieldArray({
-    control,
-    name: 'items',
-  });
-
   const clientId = watch('client_id');
-  const startDate = watch('start_date');
+  const productId = watch('product_id');
   const subType = watch('type');
+  const discount = watch('discount');
+  const tax = watch('tax');
+  const startDate = watch('start_date');
 
-  // Ensure items have a rowKey for selection/pagination tracking
-  useEffect(() => {
-    if (!items || items.length === 0) return;
-    const need = items.some(it => !it.rowKey);
-    if (need) {
-      setValue('items', items.map(it => ({ ...it, rowKey: it.rowKey || `r_init_${Date.now()}_${Math.random().toString(36).slice(2,6)}` })), { shouldDirty: true });
+  const selectedClient = useMemo(() => clients.find((c) => c.id === parseInt(clientId)), [clients, clientId]);
+  const selectedProduct = useMemo(() => products.find((p) => p.id === parseInt(productId)), [products, productId]);
+
+  const basePrice = useMemo(() => {
+    const price = selectedProduct?.price || 0;
+    if (subType === 'yearly') {
+      return selectedProduct?.billing_type === 'monthly' ? price * 12 : price;
     }
-  }, [items, setValue]);
+    return price;
+  }, [selectedProduct, subType]);
+
+  const calculatedTotal = useMemo(() => {
+    return Math.max(0, basePrice - (parseFloat(discount) || 0) + (parseFloat(tax) || 0));
+  }, [basePrice, discount, tax]);
+
+  const autoEndDate = useMemo(() => {
+    if (!startDate) return defaultEnd;
+    const end = new Date(startDate);
+    if (subType === 'yearly') {
+      end.setFullYear(end.getFullYear() + 1);
+    } else {
+      end.setMonth(end.getMonth() + 1);
+    }
+    return end.toISOString().split('T')[0];
+  }, [startDate, subType]);
+
+  const updateClientFields = (client) => {
+    if (client) setValue('client_id', client.id.toString());
+  };
+
+  const updateProductFields = (product) => {
+    if (product) {
+      setValue('product_id', product.id.toString());
+      setValue('type', product.billing_type === 'annual' ? 'yearly' : 'monthly');
+    }
+  };
 
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true);
       try {
         const [clientsRes, productsRes] = await Promise.all([
-          getClients(),
-          getProducts(),
+          getClients(), getProducts(),
         ]);
         setClients(clientsRes.data?.data || clientsRes.data || []);
         setProducts(productsRes.data?.data || productsRes.data || []);
       } catch (err) {
-        console.error('Erreur chargement données:', err);
-        toast.error('Erreur lors du chargement des données');
+        console.error('Failed to load form data', err);
+        toast.error('Failed to load form data');
       } finally {
         setIsLoading(false);
       }
     };
     loadData();
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
-    const endDate = new Date(startDate);
-    if (subType === 'monthly') {
-      endDate.setMonth(endDate.getMonth() + 1);
-    } else {
-      endDate.setFullYear(endDate.getFullYear() + 1);
-    }
-    setValue('end_date', endDate.toISOString().split('T')[0]);
-  }, [startDate, subType, setValue]);
-
-  const addItem = () => {
-    append({
-      product_id: products[0]?.id || '',
-      quantity: 1,
-      unit_price: products[0]?.price || 0,
-      discount: 0,
-      tax_rate: products[0]?.tax_rate || products[0]?.tax || 0,
-      category: products[0]?.category || 'Général',
-      rowKey: `r_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
-      metadata: {},
-    });
-  };
-
-  const addProductItem = (product) => {
-    append({
-      rowKey: `r_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
-      product_id: product.id,
-      quantity: 1,
-      unit_price: product.price || 0,
-      discount: 0,
-      tax_rate: product.tax_rate || product.tax || 0,
-      category: product.category || 'Général',
-      product_snapshot: { id: product.id, name: product.name, sku: product.sku, price_at_subscription: product.price },
-    });
-  };
-
-  const removeItem = (index) => remove(index);
-  const duplicateItem = (index) => {
-    const item = items[index];
-    if (!item) return;
-    append({ ...item, id: undefined });
-  };
-  const updateItem = (index, updates) => {
-    const currentItem = items[index] || {};
-    update(index, { ...currentItem, ...updates });
-  };
-
-  // Templates
-  const saveTemplate = () => {
-    if (!templateName) return toast.error('Donnez un nom au modèle');
-    const snapshot = items.map((it) => ({
-      product_id: it.product_id,
-      quantity: it.quantity,
-      unit_price: it.unit_price,
-      discount: it.discount || 0,
-      tax_rate: it.tax_rate || 0,
-      category: it.category || 'Général',
-      product_snapshot: it.product_snapshot || {},
-    }));
-    const next = [...templates.filter(t => t.name !== templateName), { name: templateName, items: snapshot }];
-    setTemplates(next);
-    localStorage.setItem('subscription_templates', JSON.stringify(next));
-    toast.success('Modèle enregistré');
-  };
-
-  const loadTemplate = (name) => {
-    setSelectedTemplate(name);
-    const t = templates.find((x) => x.name === name);
-    if (!t) return;
-    setValue('items', t.items.map(it => ({ ...it, rowKey: `r_tpl_${Date.now()}_${Math.random().toString(36).slice(2,6)}` })), { shouldDirty: true });
-    toast.success(`Modèle ${name} chargé`);
-  };
-
-  const deleteSelectedTemplate = () => {
-    if (!selectedTemplate) return toast.error('Sélectionnez un modèle à supprimer');
-    const next = templates.filter(t => t.name !== selectedTemplate);
-    setTemplates(next);
-    localStorage.setItem('subscription_templates', JSON.stringify(next));
-    setSelectedTemplate('');
-    toast.success('Modèle supprimé');
-  };
-
-  // CSV import/export
-  const handleImportCSV = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = ev.target.result;
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const rows = lines.map(line => line.split(','));
-      // Assume header present
-      const header = rows[0].map(h => h.trim().toLowerCase());
-      const data = rows.slice(1).map(cols => {
-        const row = {};
-        header.forEach((h, i) => row[h] = (cols[i] || '').trim());
-        return row;
-      });
-      data.forEach(row => {
-        // try find product
-        const found = products.find(p => p.name === row.nom_produit || p.sku === row.nom_produit || p.sku === (row.sku || ''));
-        append({
-          rowKey: `r_csv_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
-          product_id: found?.id || '',
-          quantity: parseFloat(row.quantite || row.quantity || 1) || 1,
-          unit_price: parseFloat(row.prix_unitaire || row.unit_price || row.price) || (found?.price || 0),
-          discount: 0,
-          tax_rate: parseFloat(row.tva || row.tax_rate) || (found?.tax_rate || found?.tax || 0),
-          category: found?.category || row.categorie || 'Général',
-          product_snapshot: found ? { id: found.id, name: found.name, sku: found.sku } : { name: row.nom_produit },
-        });
-      });
-      toast.success('CSV importé');
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
-  const handleExportCSV = (itemsToExport) => {
-    const header = ['nom_produit','sku','quantite','prix_unitaire','tva_percent','montant_tva','total_ligne'];
-    const lines = [header.join(',')];
-    itemsToExport.forEach(it => {
-      const name = it.product_snapshot?.name || it.product_name || '';
-      const sku = it.product_snapshot?.sku || '';
-      const q = it.quantity || 0;
-      const p = it.unit_price || 0;
-      const tr = it.tax_rate || 0;
-      const lineTotal = (parseFloat(q) * parseFloat(p)) || 0;
-      const taxAmount = lineTotal * (parseFloat(tr)/100);
-      lines.push([`"${name.replace(/"/g,'""') }"`, sku, q, p, tr, taxAmount.toFixed(2), (lineTotal+taxAmount).toFixed(2)].join(','));
-    });
-    const csv = lines.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `subscription_items_${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+    setValue('total_amount', calculatedTotal);
+  }, [calculatedTotal, setValue]);
 
   const onSubmit = async (formData) => {
     setIsSaving(true);
     try {
       const payload = {
-        ...formData,
-        items: formData.items.map((item) => ({
-          product_id: item.product_id,
-          quantity: parseFloat(item.quantity),
-          unit_price: parseFloat(item.unit_price),
-          discount: parseFloat(item.discount) || 0,
-          tax_rate: parseFloat(item.tax_rate) || 0,
-          metadata: item.metadata || {},
-        })),
+        client_id: parseInt(formData.client_id),
+        product_id: parseInt(formData.product_id),
+        plan_name: formData.plan_name,
+        type: formData.type,
+        billing_cycle: formData.type,
+        start_date: formData.start_date,
+        status: 'pending',
+        payment_status: 'pending',
+        items: [{
+          product_id: parseInt(formData.product_id),
+          quantity: 1,
+          unit_price: basePrice,
+          discount: parseFloat(formData.discount) || 0,
+          tax_rate: 0,
+        }],
+        discount: parseFloat(formData.discount) || 0,
+        tax: parseFloat(formData.tax) || 0,
+        total_amount: calculatedTotal,
+        payment_method: formData.payment_method,
+        notes: formData.notes,
       };
+
       if (isEditing) {
         await updateSubscription(subscription.id, payload);
       } else {
         await createSubscription(payload);
       }
       setSuccess(true);
+      toast.success(isEditing ? t('subscriptions.updated_success') : t('subscriptions.created_success'));
       setTimeout(() => {
         if (onSaved) onSaved();
         onClose();
-      }, 1500);
+      }, 1200);
     } catch (err) {
-      console.error('Erreur submission:', err);
-      const message = err.response?.data?.message || 'Erreur lors de l\'enregistrement';
-      toast.error(message);
+      console.error('Save error', err);
+      toast.error(err.response?.data?.message || 'Error saving subscription');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const selectedClient = clients.find((c) => c.id === parseInt(clientId));
+  const InputWrapper = ({ children, label, required, error, icon: Icon }) => (
+    <div>
+      <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5 block">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+      <div className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 transition-all ${
+        error ? 'border-red-400 bg-red-50 dark:bg-red-900/20' : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-500'
+      }`}>
+        {Icon && <Icon className="text-indigo-500 flex-shrink-0" size={18} />}
+        {children}
+      </div>
+      {error && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-5xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-        {/* HEADER */}
-        <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-slate-800 dark:to-slate-900 border-b border-gray-200 dark:border-slate-700">
+    <div className="fixed inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="w-full max-w-4xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-600 to-blue-600 border-b border-gray-200 dark:border-slate-700 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-600 dark:bg-indigo-500 rounded-lg flex items-center justify-center">
-              <CreditCard className="text-white" size={20} />
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+              <CreditCard className="text-white" size={22} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                {isEditing ? "Modifier l'abonnement" : "Nouvel abonnement"}
+              <h2 className="text-lg font-bold text-white">
+                {isEditing ? t('subscriptions.edit_title') : 'New Subscription'}
               </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {isEditing ? "Mettre à jour les informations de l'abonnement" : "Créer un nouvel abonnement pour un client"}
+              <p className="text-xs text-white/70">
+                {isEditing ? t('subscriptions.edit_subtitle') : 'Create a new subscription for a customer'}
               </p>
             </div>
           </div>
-          <button 
-            onClick={onClose} 
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition text-gray-600 dark:text-gray-400"
-          >
-            ✕
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 transition text-white/80 hover:text-white">
+            <X size={20} />
           </button>
         </div>
 
-        {/* SUCCESS MESSAGE */}
         {success && (
-          <div className="bg-green-50 dark:bg-green-900/30 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
-            <CheckCircle2 className="text-green-500" size={20} />
-            <span className="text-green-700 dark:text-green-300 font-medium">
-              Abonnement {isEditing ? 'modifié' : 'créé'} avec succès ✓
+          <div className="bg-emerald-50 dark:bg-emerald-900/30 border-b border-emerald-200 dark:border-emerald-800 px-6 py-3 flex items-center gap-3">
+            <CheckCircle2 className="text-emerald-600" size={20} />
+            <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+              {isEditing ? 'Subscription updated successfully' : 'Subscription created successfully'}
             </span>
           </div>
         )}
 
-        {/* FORM */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto p-6 space-y-5">
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 text-indigo-600 dark:text-indigo-400 animate-spin" />
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
             </div>
           ) : (
             <>
-              {/* SECTION 1 - INFOS GÉNÉRALES */}
-              <div className="p-4 rounded-lg border border-gray-200 dark:border-slate-700">
-                <h3 className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-bold mb-4">
-                  <Building2 size={20} />
-                  Informations générales
+              <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-gray-200 dark:border-slate-700 p-5">
+                <h3 className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold mb-4 text-sm uppercase tracking-wide">
+                  <User size={16} /> Customer Information
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4">
-                  {/* Client */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Client <span className="text-red-500">*</span>
-                    </label>
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                      errors.client_id ? "border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-900/20" : "border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-500"
-                    }`}>
-                      <UserPlus className="text-indigo-500 flex-shrink-0" size={18} />
-                      <Controller
-                        name="client_id"
-                        control={control}
-                        render={({ field }) => (
-                          <select
-                            {...field}
-                            className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200"
-                          >
-                            <option value="">Sélectionner un client</option>
-                            {clients.map((client) => (
-                              <option key={client.id} value={client.id}>
-                                {client.name}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      />
-                    </div>
-                    {errors.client_id && (
-                      <p className="text-red-500 dark:text-red-400 text-xs mt-1 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" />
-                        {errors.client_id.message}
-                      </p>
-                    )}
-                    {selectedClient && (
-                      <div className="mt-2 p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800">
-                        <p className="text-xs text-blue-900 dark:text-blue-300 font-medium">{selectedClient.name}</p>
-                        <p className="text-xs text-blue-700 dark:text-blue-400">{selectedClient.contact_email}</p>
-                      </div>
-                    )}
-                  </div>
+                  <InputWrapper label="Customer" required error={errors.client_id?.message} icon={User}>
+                    <Controller name="client_id" control={control} render={({ field }) => (
+                      <select {...field} onChange={(e) => { field.onChange(e); updateClientFields(clients.find(c => c.id === parseInt(e.target.value))); }} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200">
+                        <option value="">Select a customer</option>
+                        {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    )} />
+                  </InputWrapper>
 
-                  {/* Type d'abonnement */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Type d'abonnement <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 transition bg-white dark:bg-slate-900">
-                      <Calendar className="text-green-500 flex-shrink-0" size={18} />
-                      <Controller
-                        name="type"
-                        control={control}
-                        render={({ field }) => (
-                          <select
-                            {...field}
-                            className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200"
-                          >
-                            <option value="monthly">📅 Mensuel</option>
-                            <option value="yearly">📆 Annuel</option>
-                          </select>
-                        )}
-                      />
-                    </div>
-                  </div>
+                  <InputWrapper label="Company" icon={Building2}>
+                    <input type="text" value={selectedClient?.company || selectedClient?.name || ''} readOnly className="w-full bg-transparent outline-none text-gray-500 dark:text-gray-400 text-sm" placeholder="Auto-filled" />
+                  </InputWrapper>
+
+                  <InputWrapper label="Email" icon={Mail}>
+                    <input type="text" value={selectedClient?.contact_email || selectedClient?.email || ''} readOnly className="w-full bg-transparent outline-none text-gray-500 dark:text-gray-400 text-sm" placeholder="Auto-filled" />
+                  </InputWrapper>
+
+                  <InputWrapper label="Phone" icon={Phone}>
+                    <input type="text" value={selectedClient?.phone || selectedClient?.contact_phone || ''} readOnly className="w-full bg-transparent outline-none text-gray-500 dark:text-gray-400 text-sm" placeholder="Auto-filled" />
+                  </InputWrapper>
                 </div>
               </div>
 
-              {/* SECTION 2 - PÉRIODE ET STATUT */}
-              <div className="p-4 rounded-lg border border-green-100 dark:border-green-900/30">
-                <h3 className="flex items-center gap-2 text-green-700 dark:text-green-400 font-bold mb-4">
-                  <Calendar size={20} />
-                  Période et statut
+              <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-gray-200 dark:border-slate-700 p-5">
+                <h3 className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold mb-4 text-sm uppercase tracking-wide">
+                  <Package size={16} /> Subscription Information
                 </h3>
                 <div className="grid md:grid-cols-2 gap-4">
-                  {/* Date début */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Date de début <span className="text-red-500">*</span>
-                    </label>
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                      errors.start_date ? "border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-900/20" : "border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-500"
-                    }`}>
-                      <Clock className="text-blue-500 flex-shrink-0" size={18} />
-                      <Controller
-                        name="start_date"
-                        control={control}
-                        render={({ field }) => (
-                          <input
-                            {...field}
-                            type="date"
-                            className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200"
-                          />
-                        )}
-                      />
-                    </div>
-                    {errors.start_date && <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.start_date.message}</p>}
-                  </div>
+                  <InputWrapper label="Product / Service" required error={errors.product_id?.message} icon={Package}>
+                    <Controller name="product_id" control={control} render={({ field }) => (
+                      <select {...field} onChange={(e) => { field.onChange(e); updateProductFields(products.find(p => p.id === parseInt(e.target.value))); }} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200">
+                        <option value="">Select a product</option>
+                        {products.filter(p => p.status !== 'inactive').map((p) => <option key={p.id} value={p.id}>{p.name} - {formatCurrency(p.price)}</option>)}
+                      </select>
+                    )} />
+                  </InputWrapper>
 
-                  {/* Date fin */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Date de fin <span className="text-red-500">*</span>
-                    </label>
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-                      errors.end_date ? "border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-900/20" : "border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-500"
-                    }`}>
-                      <Clock className="text-red-500 flex-shrink-0" size={18} />
-                      <Controller
-                        name="end_date"
-                        control={control}
-                        render={({ field }) => (
-                          <input
-                            {...field}
-                            type="date"
-                            className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200"
-                          />
-                        )}
-                      />
-                    </div>
-                    {errors.end_date && <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.end_date.message}</p>}
-                  </div>
-
-                  {/* Statut */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Statut <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 transition bg-white dark:bg-slate-900">
-                      <Tag className="text-purple-500 flex-shrink-0" size={18} />
-                      <Controller
-                        name="status"
-                        control={control}
-                        render={({ field }) => (
-                          <select
-                            {...field}
-                            className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200"
-                          >
-                            <option value="active">🟢 Actif</option>
-                            <option value="pending">🟡 En attente</option>
-                            <option value="expired">🔴 Expiré</option>
-                            <option value="cancelled">⚫ Annulé</option>
-                          </select>
-                        )}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Auto-renew */}
-                  <div>
-                    <label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2 block">
-                      Renouvellement automatique
-                    </label>
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                      <input
-                        type="checkbox"
-                        id="auto_renew"
-                        {...control.register('auto_renew')}
-                        className="w-4 h-4 text-indigo-600 rounded cursor-pointer"
-                      />
-                      <label htmlFor="auto_renew" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                        Activer le renouvellement automatique
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg p-3">
-                  <p className="text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
-                    <span className="font-bold">ℹ️</span>
-                    La date de fin est automatiquement calculée selon le type (Mensuel: +1 mois, Annuel: +1 an)
-                  </p>
-                </div>
-              </div>
-
-              {/* SECTION 3 - PRODUITS */}
-              <div className="p-4 rounded-lg border border-purple-100 dark:border-purple-900/30">
-                <h3 className="flex items-center gap-2 text-purple-700 dark:text-purple-400 font-bold mb-4">
-                  <Package size={20} />
-                  Produits
-                </h3>
-                <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex-1">
-                    <ProductSearch products={products} onSelect={addProductItem} />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => document.getElementById('import-csv')?.click()} className="px-3 py-2 bg-white border rounded-lg">Importer CSV</button>
-                    <input id="import-csv" type="file" accept="text/csv" onChange={(e) => handleImportCSV(e)} className="hidden" />
-                    <button type="button" onClick={() => handleExportCSV(items)} className="px-3 py-2 bg-white border rounded-lg">Exporter CSV</button>
-                    <div className="flex items-center gap-2">
-                      <input type="text" value={templateName} onChange={(e) => setTemplateName(e.target.value)} placeholder="Nom modèle" className="px-3 py-2 border rounded-lg" />
-                      <button type="button" onClick={saveTemplate} className="px-3 py-2 bg-indigo-600 text-white rounded-lg">Enregistrer modèle</button>
-                      <select value={selectedTemplate} onChange={(e) => loadTemplate(e.target.value)} className="px-2 py-2 border rounded-lg">
-                        <option value="">Charger modèle</option>
-                        {templates.map((t, idx) => (
-                          <option key={idx} value={t.name}>{t.name}</option>
+                  <InputWrapper label="Plan Name" icon={Tag}>
+                    <Controller name="plan_name" control={control} render={({ field }) => (
+                      <select {...field} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200">
+                        <option value="">{t('common.select')}</option>
+                        {PLANS.map(p => (
+                          <option key={p} value={p}>{t('plans.' + p)}</option>
                         ))}
                       </select>
-                      <button type="button" onClick={deleteSelectedTemplate} className="px-2 py-2 border rounded-lg">Supprimer modèle</button>
-                    </div>
+                    )} />
+                  </InputWrapper>
+
+                  <InputWrapper label="Billing Cycle" icon={Calendar}>
+                    <Controller name="type" control={control} render={({ field }) => (
+                      <select {...field} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200">
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Annual</option>
+                      </select>
+                    )} />
+                  </InputWrapper>
+
+                  <InputWrapper label="Start Date" required error={errors.start_date?.message} icon={Clock}>
+                    <Controller name="start_date" control={control} render={({ field }) => (
+                      <input {...field} type="date" className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200" />
+                    )} />
+                  </InputWrapper>
+
+                  <div className="md:col-span-2 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-3">
+                    <p className="text-xs text-indigo-700 dark:text-indigo-300">
+                      <strong>Auto-calculated dates:</strong> End Date = {autoEndDate} | Renewal Date = {autoEndDate}
+                    </p>
+                    <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1">
+                      Status and Payment Status are automatically managed based on payment and dates.
+                    </p>
                   </div>
                 </div>
-
-                <SubscriptionItemsTable
-                  items={items}
-                  products={products}
-                  loading={isLoading}
-                  errors={errors.items}
-                  onAddItem={addItem}
-                  onRemoveItem={removeItem}
-                  onDuplicateItem={duplicateItem}
-                  onItemChange={updateItem}
-                  disabled={isSaving}
-                />
-                {errors.items && (
-                  <p className="text-red-500 dark:text-red-400 text-xs mt-2 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {Array.isArray(errors.items) ? 'Veuillez vérifier les produits sélectionnés' : errors.items.message}
-                  </p>
-                )}
               </div>
 
-              {/* SECTION 4 - NOTES */}
-              <div className="p-4 rounded-lg border border-gray-200 dark:border-slate-700">
-                <h3 className="flex items-center gap-2 text-gray-700 dark:text-gray-300 font-bold mb-4">
-                  <Tag size={20} />
-                  Notes internes
+              <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-gray-200 dark:border-slate-700 p-5">
+                <h3 className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold mb-4 text-sm uppercase tracking-wide">
+                  <DollarSign size={16} /> Pricing
                 </h3>
-                <Controller
-                  name="notes"
-                  control={control}
-                  render={({ field }) => (
-                    <textarea
-                      {...field}
-                      rows="3"
-                      placeholder="Notes, conditions spéciales, etc."
-                      className="w-full px-4 py-3 border-2 border-gray-200 dark:border-slate-700 rounded-lg text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-300 dark:focus:border-indigo-500 focus:outline-none transition resize-none bg-white dark:bg-slate-900"
-                    />
-                  )}
-                />
+                <div className="grid md:grid-cols-4 gap-4">
+                  <InputWrapper label="Price" icon={DollarSign}>
+                    <input type="text" value={formatCurrency(basePrice)} readOnly className="w-full bg-transparent outline-none font-semibold text-gray-800 dark:text-gray-200 text-sm" />
+                  </InputWrapper>
+
+                  <InputWrapper label="Discount" icon={Percent}>
+                    <Controller name="discount" control={control} render={({ field }) => (
+                      <input {...field} type="number" min="0" step="0.01" onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200" />
+                    )} />
+                  </InputWrapper>
+
+                  <InputWrapper label="Tax (TVA)" icon={Calculator}>
+                    <Controller name="tax" control={control} render={({ field }) => (
+                      <input {...field} type="number" min="0" step="0.01" onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200" />
+                    )} />
+                  </InputWrapper>
+
+                  <InputWrapper label="Total Amount" icon={CreditCardIcon}>
+                    <input type="text" value={formatCurrency(calculatedTotal)} readOnly className="w-full bg-transparent outline-none font-bold text-indigo-700 dark:text-indigo-400" />
+                  </InputWrapper>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-gray-200 dark:border-slate-700 p-5">
+                <h3 className="flex items-center gap-2 text-purple-700 dark:text-purple-400 font-bold mb-4 text-sm uppercase tracking-wide">
+                  <CreditCardIcon size={16} /> Payment Information
+                </h3>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <InputWrapper label="Payment Method" icon={CreditCardIcon}>
+                    <Controller name="payment_method" control={control} render={({ field }) => (
+                      <select {...field} className="w-full bg-transparent outline-none text-gray-700 dark:text-gray-200">
+                        <option value="">Select method</option>
+                        <option value="cash">Cash</option>
+                        <option value="bank_transfer">Bank Transfer</option>
+                        <option value="card">Card</option>
+                        <option value="stripe">Stripe</option>
+                        <option value="paypal">PayPal</option>
+                        <option value="check">Check</option>
+                      </select>
+                    )} />
+                  </InputWrapper>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-800/60 rounded-xl border border-gray-200 dark:border-slate-700 p-5">
+                <h3 className="flex items-center gap-2 text-gray-700 dark:text-gray-300 font-bold mb-4 text-sm uppercase tracking-wide">
+                  <FileText size={16} /> Internal Notes
+                </h3>
+                <Controller name="notes" control={control} render={({ field }) => (
+                  <textarea {...field} rows="3" placeholder="Add internal notes..." className="w-full px-4 py-3 border-2 border-gray-200 dark:border-slate-700 rounded-xl text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-300 dark:focus:border-indigo-500 focus:outline-none transition resize-none bg-white dark:bg-slate-900" />
+                )} />
               </div>
             </>
           )}
-
-          {/* BUTTONS */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSaving}
-              className="px-5 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition disabled:opacity-50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving || isLoading}
-              className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg font-semibold hover:shadow-lg transition disabled:opacity-50 flex items-center gap-2"
-            >
-              {isSaving ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {isEditing ? "Modification..." : "Enregistrement..."}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={18} />
-                  {isEditing ? "Modifier" : "Enregistrer"}
-                </>
-              )}
-            </button>
-          </div>
         </form>
+
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/80 flex-shrink-0">
+          <button type="button" onClick={onClose} disabled={isSaving} className="px-5 py-2.5 border-2 border-gray-300 dark:border-slate-600 rounded-xl font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition disabled:opacity-50">
+            Cancel
+          </button>
+          <button type="submit" disabled={isSaving || isLoading} onClick={handleSubmit(onSubmit)} className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-semibold hover:shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50 flex items-center gap-2">
+            {isSaving ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+            ) : (
+              <><Save size={18} /> {isEditing ? 'Update' : 'Create'} Subscription</>
+            )}
+          </button>
+        </div>
       </div>
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(-10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-out;
-        }
-      `}</style>
     </div>
   );
-}
-
-function getDefaultEndDate() {
-  const date = new Date();
-  date.setMonth(date.getMonth() + 1);
-  return date.toISOString().split('T')[0];
 }

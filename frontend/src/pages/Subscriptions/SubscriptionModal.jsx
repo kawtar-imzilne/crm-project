@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { createSubscription, updateSubscription } from '../../services/subscriptionService';
 import { UserPlus, Package, Calendar, Tag, CheckCircle, AlertCircle, Clock, Building2, CreditCard } from 'lucide-react';
+import { useSettings } from "../../context/SettingsContext";
 
 const STATUS_OPTIONS = [
-  { value: 'active', label: 'Actif', color: 'green', icon: '🟢' },
-  { value: 'expired', label: 'Expiré', color: 'red', icon: '🔴' },
-  { value: 'cancelled', label: 'Annulé', color: 'gray', icon: '⚫' },
-  { value: 'pending', label: 'En attente', color: 'yellow', icon: '🟡' },
+  { value: 'active', labelKey: 'subscriptions.active', color: 'green', icon: '🟢' },
+  { value: 'expired', labelKey: 'subscriptions.expired', color: 'red', icon: '🔴' },
+  { value: 'cancelled', labelKey: 'subscriptions.cancelled', color: 'gray', icon: '⚫' },
+  { value: 'pending', labelKey: 'subscriptions.pending_status', color: 'yellow', icon: '🟡' },
 ];
 
 const formatDateForInput = (value) => {
@@ -25,6 +26,7 @@ const getDefaultEndDate = () => {
 };
 
 export default function SubscriptionModal({ subscription, clients, products, onClose, onSaved }) {
+  const { t, formatDate, formatCurrency, formatDateTime, formatNumber } = useSettings();
   const isEditing = Boolean(subscription);
   const [form, setForm] = useState({
     client_id: '',
@@ -69,12 +71,12 @@ export default function SubscriptionModal({ subscription, clients, products, onC
 
   const validate = () => {
     const newErrors = {};
-    if (!form.client_id) newErrors.client_id = 'Le client est requis';
-    if (!form.product_id) newErrors.product_id = 'Le produit est requis';
-    if (!form.start_date) newErrors.start_date = 'La date de début est requise';
-    if (!form.end_date) newErrors.end_date = 'La date de fin est requise';
+    if (!form.client_id) newErrors.client_id = t('subscriptions.client_required');
+    if (!form.product_id) newErrors.product_id = t('subscriptions.product_required');
+    if (!form.start_date) newErrors.start_date = t('subscriptions.start_date_required');
+    if (!form.end_date) newErrors.end_date = t('subscriptions.end_date_required');
     if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) {
-      newErrors.end_date = 'La date de fin doit être postérieure à la date de début';
+      newErrors.end_date = t('subscriptions.end_date_after_start');
     }
     return newErrors;
   };
@@ -105,7 +107,7 @@ export default function SubscriptionModal({ subscription, clients, products, onC
         onClose();
       }, 1500);
     } catch (error) {
-      setErrors({ submit: error.response?.data?.message || 'Impossible de sauvegarder l\'abonnement.' });
+      setErrors({ submit: error.response?.data?.message || t('subscriptions.save_error') });
     } finally {
       setLoading(false);
     }
@@ -115,7 +117,6 @@ export default function SubscriptionModal({ subscription, clients, products, onC
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden">
 
-        {/* HEADER - Style identique à AddLead */}
         <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-gray-200">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
@@ -123,10 +124,10 @@ export default function SubscriptionModal({ subscription, clients, products, onC
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">
-                {isEditing ? "Modifier l'abonnement" : "Nouvel abonnement"}
+                {isEditing ? t('subscriptions.edit_title') : t('subscriptions.new_title')}
               </h2>
               <p className="text-xs text-gray-500">
-                {isEditing ? "Mettre à jour les informations de l'abonnement" : "Créer un nouvel abonnement pour un client"}
+                {isEditing ? t('subscriptions.edit_subtitle') : t('subscriptions.new_subtitle')}
               </p>
             </div>
           </div>
@@ -139,17 +140,15 @@ export default function SubscriptionModal({ subscription, clients, products, onC
           </button>
         </div>
 
-        {/* SUCCESS MESSAGE */}
         {success && (
           <div className="bg-green-50 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
             <CheckCircle className="text-green-500" size={20} />
             <span className="text-green-700 font-medium">
-              Abonnement {isEditing ? 'modifié' : 'créé'} avec succès ✓
+              {isEditing ? t('subscriptions.updated_success') : t('subscriptions.created_success')} ✓
             </span>
           </div>
         )}
 
-        {/* ERROR MESSAGE */}
         {errors.submit && (
           <div className="bg-red-50 border-l-4 border-red-500 p-4 flex items-center gap-3">
             <AlertCircle className="text-red-500" size={20} />
@@ -157,21 +156,18 @@ export default function SubscriptionModal({ subscription, clients, products, onC
           </div>
         )}
 
-        {/* FORM */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
 
-          {/* SECTION 1 - INFORMATIONS GÉNÉRALES */}
           <div className="p-4 rounded-lg border border-gray-200">
             <h3 className="flex items-center gap-2 text-blue-700 font-bold mb-4">
               <Building2 size={20} />
-              Informations générales
+              {t('subscriptions.general_info')}
             </h3>
 
             <div className="grid md:grid-cols-2 gap-4">
-              {/* Client */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Client <span className="text-red-500">*</span>
+                  {t('common.client')} <span className="text-red-500">*</span>
                 </label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.client_id ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
@@ -182,7 +178,7 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                     onChange={(e) => handleChange('client_id', e.target.value)}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="">Sélectionner un client</option>
+                    <option value="">{t('subscriptions.select_client')}</option>
                     {clients.map((client) => (
                       <option key={client.id} value={client.id}>{client.name}</option>
                     ))}
@@ -191,10 +187,9 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                 {errors.client_id && <p className="text-red-500 text-xs mt-1">{errors.client_id}</p>}
               </div>
 
-              {/* Produit */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Produit <span className="text-red-500">*</span>
+                  {t('common.product')} <span className="text-red-500">*</span>
                 </label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.product_id ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
@@ -205,10 +200,10 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                     onChange={(e) => handleChange('product_id', e.target.value)}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="">Sélectionner un produit</option>
+                    <option value="">{t('subscriptions.select_product')}</option>
                     {products.map((product) => (
                       <option key={product.id} value={product.id}>
-                        {product.name} — {Number(product.price || 0).toLocaleString('fr-FR')} DH
+                        {product.name} — {formatCurrency(product.price)}
                       </option>
                     ))}
                   </select>
@@ -218,18 +213,16 @@ export default function SubscriptionModal({ subscription, clients, products, onC
             </div>
           </div>
 
-          {/* SECTION 2 - PÉRIODE ET STATUT */}
           <div className="p-4 rounded-lg border border-green-100">
             <h3 className="flex items-center gap-2 text-green-700 font-bold mb-4">
               <Calendar size={20} />
-              Période et statut
+              {t('subscriptions.period_and_status')}
             </h3>
 
             <div className="grid md:grid-cols-2 gap-4">
-              {/* Type d'abonnement */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Type d'abonnement <span className="text-red-500">*</span>
+                  {t('subscriptions.type_label')} <span className="text-red-500">*</span>
                 </label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <Calendar className="text-green-500 flex-shrink-0" size={18} />
@@ -238,16 +231,15 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                     onChange={(e) => handleTypeChange(e.target.value)}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="monthly">📅 Mensuel</option>
-                    <option value="yearly">📆 Annuel</option>
+                    <option value="monthly">📅 {t('subscriptions.monthly')}</option>
+                    <option value="yearly">📆 {t('subscriptions.yearly')}</option>
                   </select>
                 </div>
               </div>
 
-              {/* Statut */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Statut <span className="text-red-500">*</span>
+                  {t('common.status')} <span className="text-red-500">*</span>
                 </label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <Tag className="text-purple-500 flex-shrink-0" size={18} />
@@ -258,7 +250,7 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                   >
                     {STATUS_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.icon} {option.label}
+                        {option.icon} {t(option.labelKey)}
                       </option>
                     ))}
                   </select>
@@ -267,18 +259,16 @@ export default function SubscriptionModal({ subscription, clients, products, onC
             </div>
           </div>
 
-          {/* SECTION 3 - DATES */}
           <div className="p-4 rounded-lg border border-purple-100">
             <h3 className="flex items-center gap-2 text-purple-700 font-bold mb-4">
               <Clock size={20} />
-              Période d'abonnement
+              {t('subscriptions.period_label')}
             </h3>
 
             <div className="grid md:grid-cols-2 gap-4">
-              {/* Date de début */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Date de début <span className="text-red-500">*</span>
+                  {t('subscriptions.start_date')} <span className="text-red-500">*</span>
                 </label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.start_date ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
@@ -294,10 +284,9 @@ export default function SubscriptionModal({ subscription, clients, products, onC
                 {errors.start_date && <p className="text-red-500 text-xs mt-1">{errors.start_date}</p>}
               </div>
 
-              {/* Date de fin */}
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Date de fin <span className="text-red-500">*</span>
+                  {t('subscriptions.end_date')} <span className="text-red-500">*</span>
                 </label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.end_date ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
@@ -314,16 +303,14 @@ export default function SubscriptionModal({ subscription, clients, products, onC
               </div>
             </div>
 
-            {/* Info supplémentaire */}
             <div className="mt-4 bg-indigo-50 rounded-lg p-3">
               <p className="text-xs text-indigo-700 flex items-center gap-2">
                 <span className="font-bold">ℹ️</span>
-                La date de fin est automatiquement calculée selon le type (Mensuel: +1 mois, Annuel: +1 an)
+                {t('subscriptions.end_date_info')}
               </p>
             </div>
           </div>
 
-          {/* BUTTONS */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
             <button
               type="button"
@@ -331,7 +318,7 @@ export default function SubscriptionModal({ subscription, clients, products, onC
               disabled={loading}
               className="px-5 py-2 border-2 border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
             >
-              Annuler
+              {t('common.cancel')}
             </button>
 
             <button
@@ -342,12 +329,12 @@ export default function SubscriptionModal({ subscription, clients, products, onC
               {loading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {isEditing ? "Modification..." : "Enregistrement..."}
+                  {isEditing ? t('common.saving') + '...' : t('common.saving') + '...'}
                 </>
               ) : (
                 <>
                   <CheckCircle size={18} />
-                  {isEditing ? "Modifier" : "Enregistrer"}
+                  {isEditing ? t('common.edit') : t('common.create')}
                 </>
               )}
             </button>

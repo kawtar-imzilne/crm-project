@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+﻿import { useEffect, useState, useCallback } from "react";
 import { Bell, Check, Trash2, AlertTriangle, Calendar, DollarSign } from "lucide-react";
+import { useSettings } from "../../context/SettingsContext";
 import {
   getNotifications,
   markAsRead,
@@ -22,6 +23,7 @@ const iconForType = (type) => {
 };
 
 export default function Notifications() {
+  const { t, formatDateTime } = useSettings();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -33,11 +35,11 @@ export default function Notifications() {
       setError(null);
     } catch (err) {
       console.error(err);
-      setError("Impossible de charger les notifications.");
+      setError(t('notifications.load_error'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchNotifications();
@@ -64,26 +66,26 @@ export default function Notifications() {
     <div className="p-6 space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
-          <p className="text-sm text-gray-500">Consultez les alertes liées aux factures, aux paiements et aux abonnements.</p>
+          <h1 className="text-3xl font-bold text-gray-900">{t('notifications.title')}</h1>
+          <p className="text-sm text-gray-500">{t('notifications.description')}</p>
         </div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
           <button
             onClick={handleMarkAllAsRead}
             className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
-            Marquer tout lu
+            {t('notifications.mark_all_read')}
           </button>
-          <span className="text-sm text-gray-500">{unreadCount} notification(s) non lue(s)</span>
+          <span className="text-sm text-gray-500">{unreadCount} {t('notifications.unread')}</span>
         </div>
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-gray-500">Chargement...</div>
+        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-gray-500">{t('common.loading')}</div>
       ) : error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-700">{error}</div>
       ) : notifications.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-gray-500">Aucune notification trouvée.</div>
+        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-gray-500">{t('notifications.no_notifications')}</div>
       ) : (
         <div className="space-y-3">
           {notifications.map((notif) => (
@@ -101,7 +103,7 @@ export default function Notifications() {
                       <p className="font-semibold text-sm text-gray-900">{notif.title}</p>
                       <p className="text-xs text-gray-500 mt-1">{notif.message}</p>
                     </div>
-                    <p className="text-xs text-gray-400">{new Date(notif.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-gray-400">{formatDateTime(notif.created_at)}</p>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {!notif.read_at && (
@@ -109,14 +111,14 @@ export default function Notifications() {
                         onClick={() => handleMarkAsRead(notif.id)}
                         className="rounded-md bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700"
                       >
-                        Marquer lu
+                        {t('notifications.mark_read')}
                       </button>
                     )}
                     <button
                       onClick={() => handleDelete(notif.id)}
                       className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
                     >
-                      Supprimer
+                      {t('common.delete')}
                     </button>
                   </div>
                 </div>

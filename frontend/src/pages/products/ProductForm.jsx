@@ -1,13 +1,18 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { createProduct, updateProduct } from '../../services/productService';
 import { Package, CheckCircle, AlertCircle, X, Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 export default function ProductForm({ product, onClose, onRefresh }) {
+  const { t } = useSettings();
   const [form, setForm] = useState({
     name: product?.name || '',
+    type: product?.type || 'product',
+    billing_type: product?.billing_type || 'one_time',
     price: product?.price || '',
     description: product?.description || '',
-    image: null  // Pour le fichier image
+    status: product?.status || 'active',
+    image: null
   });
   const [imagePreview, setImagePreview] = useState(product?.image_url || '');
   const [removeImageFlag, setRemoveImageFlag] = useState(false);
@@ -17,24 +22,25 @@ export default function ProductForm({ product, onClose, onRefresh }) {
   const isEditing = !!product;
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: '' });
+    const { name, value, type } = e.target;
+    const val = type === 'number' ? (value === '' ? '' : parseFloat(value)) : value;
+    setForm({ ...form, [name]: val });
+    if (errors[name]) setErrors({ ...errors, [name]: '' });
   };
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validation du type et taille
       const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
-      const maxSize = 2 * 1024 * 1024; // 2MB
+      const maxSize = 2 * 1024 * 1024;
       
       if (!allowedTypes.includes(file.type)) {
-        setErrors({ ...errors, image: 'Format non supporté (JPEG, PNG, WEBP uniquement)' });
+        setErrors({ ...errors, image: t('products.image_format_error') });
         return;
       }
       
       if (file.size > maxSize) {
-        setErrors({ ...errors, image: 'Image trop volumineuse (max 2MB)' });
+        setErrors({ ...errors, image: t('products.image_size_error') });
         return;
       }
       
@@ -55,8 +61,8 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
   const validate = () => {
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = 'Nom du produit requis';
-    if (!form.price || form.price <= 0) newErrors.price = 'Prix valide requis';
+    if (!form.name.trim()) newErrors.name = t('products.name_required');
+    if (!form.price || form.price <= 0) newErrors.price = t('products.price_required');
     return newErrors;
   };
 
@@ -70,11 +76,13 @@ export default function ProductForm({ product, onClose, onRefresh }) {
     
     setLoading(true);
     try {
-      // Créer FormData pour l'upload d'image
       const formData = new FormData();
       formData.append('name', form.name);
+      formData.append('type', form.type);
+      formData.append('billing_type', form.billing_type);
       formData.append('price', form.price);
       formData.append('description', form.description || '');
+      formData.append('status', form.status);
       
       if (form.image) {
         formData.append('image', form.image);
@@ -95,7 +103,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
         onClose();
       }, 1500);
     } catch (err) {
-      setErrors({ submit: err.response?.data?.message || 'Erreur lors de l\'enregistrement' });
+      setErrors({ submit: err.response?.data?.message || t('products.save_error') });
     } finally {
       setLoading(false);
     }
@@ -112,10 +120,10 @@ export default function ProductForm({ product, onClose, onRefresh }) {
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">
-                {isEditing ? 'Modifier le produit' : 'Nouveau produit'}
+                {isEditing ? t('products.edit_title') : t('products.new_title')}
               </h2>
               <p className="text-xs text-gray-500">
-                {isEditing ? 'Mettre à jour les informations' : 'Ajouter un produit ou forfait'}
+                {isEditing ? t('products.edit_subtitle') : t('products.new_subtitle')}
               </p>
             </div>
           </div>
@@ -129,7 +137,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
           <div className="bg-green-50 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
             <CheckCircle className="text-green-500" size={20} />
             <span className="text-green-700 font-medium">
-              Produit {isEditing ? 'modifié' : 'créé'} avec succès ✓
+              {isEditing ? t('products.edit_success') : t('products.create_success')}
             </span>
           </div>
         )}
@@ -148,7 +156,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
           {/* Upload d'image */}
           <div>
             <label className="text-sm font-semibold text-gray-700 mb-2 block">
-              Image du produit
+              {t('products.product_image')}
             </label>
             
             {!imagePreview ? (
@@ -162,15 +170,15 @@ export default function ProductForm({ product, onClose, onRefresh }) {
                 />
                 <label htmlFor="image-upload" className="cursor-pointer block">
                   <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-gray-700">Cliquez pour uploader</p>
-                  <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP (max 2MB)</p>
+                  <p className="text-sm font-medium text-gray-700">{t('products.click_upload')}</p>
+                  <p className="text-xs text-gray-400 mt-1">{t('products.upload_hint')}</p>
                 </label>
               </div>
             ) : (
               <div className="relative group">
                 <img 
                   src={imagePreview} 
-                  alt="Aperçu" 
+                  alt={t('products.preview')}
                   className="w-full h-48 object-cover rounded-xl border border-gray-200"
                 />
                 <div className="absolute inset-0 bg-black/50 rounded-xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
@@ -200,7 +208,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
           {/* Nom du produit */}
           <div>
             <label className="text-sm font-semibold text-gray-700 mb-2 block">
-              Nom du produit <span className="text-red-500">*</span>
+              {t('products.name')} <span className="text-red-500">*</span>
             </label>
             <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
               errors.name ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white hover:border-indigo-300'
@@ -211,7 +219,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
                 type="text"
                 value={form.name}
                 onChange={handleChange}
-                placeholder="Ex: Forfait Mensuel Pro"
+                placeholder={t('products.name_placeholder')}
                 className="w-full bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
               />
             </div>
@@ -221,7 +229,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
           {/* Prix */}
           <div>
             <label className="text-sm font-semibold text-gray-700 mb-2 block">
-              Prix (MAD) <span className="text-red-500">*</span>
+              {t('products.price_label')} <span className="text-red-500">*</span>
             </label>
             <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
               errors.price ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white hover:border-indigo-300'
@@ -241,15 +249,70 @@ export default function ProductForm({ product, onClose, onRefresh }) {
             {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
           </div>
 
+          {/* Type */}
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+              {t('products.type')}
+            </label>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+              <select
+                name="type"
+                value={form.type}
+                onChange={handleChange}
+                className="w-full bg-transparent outline-none text-gray-700"
+              >
+                <option value="product">{t('products.type_product')}</option>
+                <option value="service">{t('products.type_service')}</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Billing Type */}
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+              {t('products.billing_type')}
+            </label>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+              <select
+                name="billing_type"
+                value={form.billing_type}
+                onChange={handleChange}
+                className="w-full bg-transparent outline-none text-gray-700"
+              >
+                <option value="one_time">{t('products.billing_one_time')}</option>
+                <option value="monthly">{t('products.billing_monthly')}</option>
+                <option value="annual">{t('products.billing_annual')}</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+              {t('products.status')}
+            </label>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+              <select
+                name="status"
+                value={form.status}
+                onChange={handleChange}
+                className="w-full bg-transparent outline-none text-gray-700"
+              >
+                <option value="active">{t('products.status_active')}</option>
+                <option value="inactive">{t('products.status_inactive')}</option>
+              </select>
+            </div>
+          </div>
+
           {/* Description */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">Description (optionnel)</label>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('products.description_optional')}</label>
             <textarea
               name="description"
               rows="4"
               value={form.description}
               onChange={handleChange}
-              placeholder="Décrivez le produit ou le forfait..."
+              placeholder={t('products.description_placeholder')}
               className="w-full px-3 py-2 rounded-lg border-2 border-gray-200 focus:border-indigo-400 outline-none transition resize-none"
             />
           </div>
@@ -262,7 +325,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
               disabled={loading}
               className="px-5 py-2 border-2 border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
             >
-              Annuler
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -272,12 +335,12 @@ export default function ProductForm({ product, onClose, onRefresh }) {
               {loading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Enregistrement...
+                  {t('common.saving')}
                 </>
               ) : (
                 <>
                   <CheckCircle size={18} />
-                  {isEditing ? 'Modifier' : 'Enregistrer'}
+                  {isEditing ? t('common.edit') : t('common.save')}
                 </>
               )}
             </button>

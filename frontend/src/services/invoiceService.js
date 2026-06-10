@@ -30,3 +30,13 @@ export const deleteInvoice = (id) => api.delete(`/invoices/${id}`);
  * Enregistre un paiement pour une facture donnée
  */
 export const addPayment = (invoiceId, data) => api.post(`/invoices/${invoiceId}/payments`, data);
+
+/**
+ * Télécharger le PDF d'une facture
+ */
+export const downloadInvoicePdf = (id) => api.get(`/invoices/${id}/pdf`, { responseType: 'blob' });
+
+/**
+ * Envoyer une facture par email
+ */
+export const sendInvoiceByEmail = (id, emailData) => api.post(`/invoices/${id}/send-email`, emailData);

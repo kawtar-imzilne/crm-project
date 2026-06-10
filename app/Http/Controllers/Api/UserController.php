@@ -3,57 +3,184 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        $users = User::select('id', 'nom', 'prenom', 'email', 'name')->get()->map(function ($user) {
-            return [
-                'id' => $user->id,
-                'name' => trim(($user->prenom ?? '') . ' ' . ($user->nom ?? '')) ?: $user->name ?: $user->email,
-                'nom' => $user->nom,
-                'prenom' => $user->prenom,
-                'email' => $user->email,
-            ];
-        });
+        $users = User::select('id', 'nom', 'prenom', 'email', 'name', 'role', 'avatar_path', 'created_at')
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => trim(($user->prenom ?? '') . ' ' . ($user->nom ?? '')) ?: $user->name ?: $user->email,
+                    'nom' => $user->nom,
+                    'prenom' => $user->prenom,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'avatar_path' => $user->avatar_path,
+                    'created_at' => $user->created_at?->format('Y-m-d H:i:s'),
+                ];
+            });
 
-        return response()->json($users);
+        return response()->json(['success' => true, 'data' => $users]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'nom' => 'nullable|string|max:255',
+            'prenom' => 'nullable|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => ['required', Rule::in(['admin', 'sales', 'support', 'viewer'])],
+        ]);
+
+        $user = User::create([
+            'nom' => $validated['nom'] ?? null,
+            'prenom' => $validated['prenom'] ?? null,
+            'name' => trim(($validated['prenom'] ?? '') . ' ' . ($validated['nom'] ?? '')),
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Utilisateur créé avec succès',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+        ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
-        //
+        $user = User::findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $user->id,
+                'nom' => $user->nom,
+                'prenom' => $user->prenom,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'avatar_path' => $user->avatar_path,
+                'created_at' => $user->created_at?->format('Y-m-d H:i:s'),
+            ],
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
-        //
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'nom' => 'nullable|string|max:255',
+            'prenom' => 'nullable|string|max:255',
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => 'nullable|string|min:6',
+            'role' => ['required', Rule::in(['admin', 'sales', 'support', 'viewer'])],
+        ]);
+
+        $updateData = [
+            'nom' => $validated['nom'] ?? $user->nom,
+            'prenom' => $validated['prenom'] ?? $user->prenom,
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+        ];
+
+        $updateData['name'] = trim(($updateData['prenom'] ?? '') . ' ' . ($updateData['nom'] ?? ''));
+
+        if (!empty($validated['password'])) {
+            $updateData['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($updateData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Utilisateur mis à jour avec succès',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+        ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
-        //
+        $user = User::findOrFail($id);
+
+        if ($user->id === auth()->id()) {
+            return response()->json(['message' => 'Vous ne pouvez pas supprimer votre propre compte'], 403);
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Utilisateur supprimé avec succès',
+        ]);
+    }
+
+    public function updateRole(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'role' => ['required', Rule::in(['admin', 'sales', 'support', 'viewer'])],
+        ]);
+
+        $user = User::findOrFail($id);
+        $user->update(['role' => $validated['role']]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rôle mis à jour avec succès',
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'role' => $user->role,
+            ],
+        ]);
+    }
+
+    public function roles()
+    {
+        $roles = Role::select('id', 'name', 'label', 'description')->get();
+
+        return response()->json(['success' => true, 'data' => $roles]);
+    }
+
+    public function rolePermissions(string $roleName)
+    {
+        $role = Role::where('name', $roleName)->firstOrFail();
+        $permissions = $role->permissions()->select('name', 'module', 'action', 'label')->get()->groupBy('module');
+
+        return response()->json(['success' => true, 'data' => $permissions]);
+    }
+
+    public function allPermissions()
+    {
+        $permissions = Permission::select('id', 'name', 'module', 'action', 'label')
+            ->orderBy('module')
+            ->orderBy('action')
+            ->get()
+            ->groupBy('module');
+
+        return response()->json(['success' => true, 'data' => $permissions]);
     }
 }

@@ -1,9 +1,11 @@
 // components/Pipeline/KanbanColumn.jsx
 import { useDroppable } from '@dnd-kit/core';
 import KanbanCard from './KanbanCard';
+import { useSettings } from '../../context/SettingsContext';
 import { PlusIcon } from '@heroicons/react/24/outline'; // Optionnel: icône plus élégante
 
 const KanbanColumn = ({ id, title, leads, onLeadUpdate, onAddLead }) => {
+  const { t } = useSettings();
     const { setNodeRef, isOver } = useDroppable({ id: id.toString() });
 
     const leadCount = leads.length;
@@ -67,10 +69,10 @@ const KanbanColumn = ({ id, title, leads, onLeadUpdate, onAddLead }) => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                         </svg>
                         <p className="mt-2 text-xs font-medium text-gray-400">
-                            Aucun lead
+                            {t('kanban.no_lead')}
                         </p>
                         <p className="text-[11px] text-gray-300">
-                            Glissez-déposez ou ajoutez-en un
+                            {t('kanban.drag_hint')}
                         </p>
                     </div>
                 )}
@@ -91,7 +93,7 @@ const KanbanColumn = ({ id, title, leads, onLeadUpdate, onAddLead }) => {
                     "
                 >
                     <PlusIcon className="h-4 w-4 transition-transform group-hover/btn:rotate-90 duration-200" />
-                    <span>Ajouter un lead</span>
+                    <span>{t('kanban.add_card')}</span>
                 </button>
             </div>
         </div>

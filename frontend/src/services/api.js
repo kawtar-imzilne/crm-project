@@ -1,7 +1,11 @@
 import axios from "axios";
 
+const baseUrl = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api`
+  : "/api";
+
 const api = axios.create({
-  baseURL: "http://localhost:8000/api",
+  baseURL: baseUrl,
   headers: {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -27,7 +31,6 @@ api.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
-
 // Handle responses and errors
 api.interceptors.response.use(
   (response) => response,
@@ -42,5 +45,3 @@ api.interceptors.response.use(
 );
 
 export default api;
-
-

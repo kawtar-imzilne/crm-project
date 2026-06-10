@@ -5,12 +5,27 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Lead;
-use App\Models\PipelineStage;
+use App\Mail\LeadAssignedMail;
 use App\Models\PipelineLead;
+use App\Models\PipelineStage;
+use App\Services\NotificationService;
+use App\Services\ObjectiveService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\LeadsExport;
+use App\Exports\LeadTemplateExport;
+use App\Imports\LeadsImport;
 
 class LeadController extends Controller
 {
+    protected NotificationService $notifications;
+
+    public function __construct(NotificationService $notifications)
+    {
+        $this->notifications = $notifications;
+    }
+
     public function index(Request $request)
     {
         $query = Lead::with([
@@ -86,6 +101,29 @@ class LeadController extends Controller
         // ⭐ RECHARGER AVEC LES RELATIONS
         $lead->load(['createdBy', 'assignedTo', 'category', 'source']);
 
+        // ⭐ ENVOYER EMAIL À L'ASSIGNÉ
+        if ($lead->assignedTo) {
+            Mail::to($lead->assignedTo->email)->send(new LeadAssignedMail($lead));
+            $this->notifications->send(
+                $lead->assignedTo->id,
+                'Nouveau lead assigné',
+                "Le lead {$lead->name} vous a été assigné.",
+                'lead_assigned',
+                'lead',
+                $lead->id
+            );
+        }
+
+        $creatorName = auth()->user() ? trim(auth()->user()->prenom . ' ' . auth()->user()->nom) : 'Quelqu\'un';
+        $this->notifications->send(
+            auth()->id(),
+            'Lead créé',
+            "Vous avez créé le lead {$lead->name}.",
+            'lead_created',
+            'lead',
+            $lead->id
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Lead created successfully',
@@ -135,6 +173,8 @@ class LeadController extends Controller
         
         // ⭐ AJOUTER LE MODIFICATEUR
         $validated['updated_by_id'] = Auth::id();
+
+        $originalStatus = $lead->status;
         
         $lead->update($validated);
 
@@ -159,8 +199,26 @@ class LeadController extends Controller
                     ]
                 );
             }
+
+            if ($validated['status'] === 'converted') {
+                app(ObjectiveService::class)->refreshObjectivesForLead($lead);
+            }
         }
         
+        // ⭐ NOTIFICATION CHANGEMENT STATUT
+        if (isset($validated['status']) && $validated['status'] !== $originalStatus) {
+            $statusLabels = ['new' => 'Nouveau', 'contacted' => 'Contacté', 'negotiation' => 'Négociation', 'converted' => 'Converti', 'lost' => 'Perdu'];
+            $newLabel = $statusLabels[$validated['status']] ?? $validated['status'];
+            $this->notifications->send(
+                auth()->id(),
+                'Statut lead mis à jour',
+                "Le lead {$lead->name} est maintenant: {$newLabel}.",
+                'lead_status_updated',
+                'lead',
+                $lead->id
+            );
+        }
+
         // ⭐ RECHARGER AVEC LES RELATIONS
         $lead->load(['createdBy', 'updatedBy', 'assignedTo', 'category', 'source']);
 
@@ -180,5 +238,58 @@ class LeadController extends Controller
             'success' => true,
             'message' => 'Lead deleted successfully'
         ]);
+    }
+ // exporter les leads vers un fichier Excel
+   public function export(Request $request)
+    {
+        try {
+            $filters = $request->only(['status', 'city', 'priority', 'search']);
+            $export = new LeadsExport($filters);
+            
+            return Excel::download($export, 'leads_' . date('Y-m-d_His') . '.xlsx');
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de l\'export: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+
+      //  importer les leads depuis un fichier Excel
+    public function downloadTemplate()
+    {
+        return Excel::download(new LeadTemplateExport(), 'lead_template.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,csv,xls|max:10240'
+        ]);
+        
+        try {
+            $import = new LeadsImport();
+            Excel::import($import, $request->file('file'));
+            
+            $message = "{$import->importedCount} lead(s) importé(s) avec succès.";
+            
+            if (count($import->errors) > 0) {
+                return response()->json([
+                    'message' => $message . ' Mais ' . count($import->errors) . ' erreur(s) rencontrée(s).',
+                    'imported_count' => $import->importedCount,
+                    'errors' => $import->errors
+                ], 207);
+            }
+            
+            return response()->json([
+                'message' => $message,
+                'imported_count' => $import->importedCount
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Erreur lors de l\'import: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

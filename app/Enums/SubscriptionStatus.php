@@ -5,6 +5,8 @@ namespace App\Enums;
 enum SubscriptionStatus: string
 {
     case Active = 'active';
+    case Pending = 'pending';
+    case Suspended = 'suspended';
     case Expired = 'expired';
     case Cancelled = 'cancelled';
 
@@ -17,6 +19,8 @@ enum SubscriptionStatus: string
     {
         return match ($this) {
             self::Active => 'Actif',
+            self::Pending => 'En attente',
+            self::Suspended => 'Suspendu',
             self::Expired => 'Expiré',
             self::Cancelled => 'Annulé',
         };

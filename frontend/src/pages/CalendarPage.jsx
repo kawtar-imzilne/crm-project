@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Calendar, momentLocalizer } from "react-big-calendar";
 import moment from "moment";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import api from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 
 const localizer = momentLocalizer(moment);
 
 export default function CalendarPage() {
+  const { t } = useSettings();
   const [events, setEvents] = useState([]);
   const [view, setView] = useState("month");
   const [date, setDate] = useState(new Date());
@@ -36,7 +38,7 @@ export default function CalendarPage() {
         
         setEvents(formattedEvents);
       } catch (err) {
-        console.error("Erreur lors du chargement des événements:", err);
+        console.error(t('calendar.load_error'), err);
       }
     };
 
@@ -67,7 +69,7 @@ export default function CalendarPage() {
       }));
       setEvents(formattedEvents);
     } catch (err) {
-      console.error("Erreur lors de la création de l'événement:", err);
+      console.error(t('calendar.create_error'), err);
     }
   };
 
@@ -91,13 +93,13 @@ export default function CalendarPage() {
       }));
       setEvents(formattedEvents);
     } catch (err) {
-      console.error("Erreur lors de la mise à jour:", err);
+      console.error(t('calendar.update_error'), err);
     }
   };
 
   // Supprimer un événement
   const handleEventDelete = async (event) => {
-    if (window.confirm(`Voulez-vous supprimer "${event.title}" ?`)) {
+    if (window.confirm(t('calendar.delete_confirm').replace('{title}', event.title))) {
       try {
         await api.delete(`/calendar/events/${event.id}`);
         
@@ -113,7 +115,7 @@ export default function CalendarPage() {
         }));
         setEvents(formattedEvents);
       } catch (err) {
-        console.error("Erreur lors de la suppression:", err);
+        console.error(t('calendar.delete_error'), err);
       }
     }
   };
@@ -146,7 +148,7 @@ export default function CalendarPage() {
   return (
     <div className="calendar-page">
       <div className="calendar-header">
-        <h1>Calendrier</h1>
+        <h1>{t('calendar.title')}</h1>
         <div className="calendar-header-right">
           <button className="btn-new-event" onClick={() => {
             const now = new Date();
@@ -158,17 +160,17 @@ export default function CalendarPage() {
             });
             setShowModal(true);
           }}>
-            + Nouveau
+            {t('calendar.new_event')}
           </button>
           <div className="calendar-controls">
             <button onClick={() => setView("month")} className={view === "month" ? "active" : ""}>
-              Mois
+              {t('calendar.month_view')}
             </button>
             <button onClick={() => setView("week")} className={view === "week" ? "active" : ""}>
-              Semaine
+              {t('calendar.week_view')}
             </button>
             <button onClick={() => setView("day")} className={view === "day" ? "active" : ""}>
-              Jour
+              {t('calendar.day_view')}
             </button>
           </div>
         </div>
@@ -200,23 +202,23 @@ export default function CalendarPage() {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-content modal-meeting" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>Nouvelle réunion</h2>
+              <h2>{t('calendar.new_meeting')}</h2>
               <button className="close-modal" onClick={() => setShowModal(false)}>×</button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); handleAddEvent(); }}>
               <div className="form-group">
-                <label>Sujet</label>
+                <label>{t('calendar.subject')}</label>
                 <input
                   type="text"
                   value={newEvent.title}
                   onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                  placeholder="Titre de la réunion"
+                  placeholder={t('calendar.title_placeholder')}
                   required
                 />
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Début</label>
+                  <label>{t('calendar.start')}</label>
                   <input
                     type="datetime-local"
                     value={newEvent.start_datetime}
@@ -225,7 +227,7 @@ export default function CalendarPage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Fin</label>
+                  <label>{t('calendar.end')}</label>
                   <input
                     type="datetime-local"
                     value={newEvent.end_datetime}
@@ -234,7 +236,7 @@ export default function CalendarPage() {
                 </div>
               </div>
               <div className="form-group">
-                <label>Couleur</label>
+                <label>{t('calendar.color')}</label>
                 <div className="color-picker">
                   <button type="button" className={`color-btn ${newEvent.color === '#667eea' ? 'active' : ''}`} style={{background: '#667eea'}} onClick={() => setNewEvent({...newEvent, color: '#667eea'})}></button>
                   <button type="button" className={`color-btn ${newEvent.color === '#28a745' ? 'active' : ''}`} style={{background: '#28a745'}} onClick={() => setNewEvent({...newEvent, color: '#28a745'})}></button>
@@ -244,9 +246,9 @@ export default function CalendarPage() {
                 </div>
               </div>
               <div className="modal-buttons">
-                <button type="submit" className="btn-primary">Créer</button>
+                <button type="submit" className="btn-primary">{t('calendar.create')}</button>
                 <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>
-                  Annuler
+                  {t('calendar.cancel')}
                 </button>
               </div>
             </form>
@@ -260,19 +262,19 @@ export default function CalendarPage() {
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h2>{selectedEvent.title}</h2>
             <p>
-              <strong>Début:</strong> {moment(selectedEvent.start).format("DD/MM/YYYY HH:mm")}
+              <strong>{t('calendar.start_label')}:</strong> {moment(selectedEvent.start).format("DD/MM/YYYY HH:mm")}
             </p>
             {selectedEvent.end && (
               <p>
-                <strong>Fin:</strong> {moment(selectedEvent.end).format("DD/MM/YYYY HH:mm")}
+                <strong>{t('calendar.end_label')}:</strong> {moment(selectedEvent.end).format("DD/MM/YYYY HH:mm")}
               </p>
             )}
             <div className="modal-buttons">
               <button className="btn-danger" onClick={() => { handleEventDelete(selectedEvent); setSelectedEvent(null); }}>
-                Supprimer
+                {t('calendar.delete')}
               </button>
               <button className="btn-secondary" onClick={() => setSelectedEvent(null)}>
-                Fermer
+                {t('calendar.close')}
               </button>
             </div>
           </div>

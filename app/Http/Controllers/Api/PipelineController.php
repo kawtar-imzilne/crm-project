@@ -9,6 +9,7 @@ use App\Models\PipelineStage;
 use App\Models\PipelineHistory;
 use App\Models\PipelineLead;
 use App\Models\Lead;
+use App\Services\ObjectiveService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -127,6 +128,8 @@ class PipelineController extends Controller
             $stats = [];
             $totalLeads = 0;
             $potentialValue = 0;
+            $wonValue = 0;
+            $lostValue = 0;
 
             foreach ($pipeline->stages as $stage) {
                 $status = $statusMapping[$stage->name] ?? null;
@@ -145,6 +148,13 @@ class PipelineController extends Controller
                 $stats[$stage->name] = $count;
                 $totalLeads += $count;
                 $potentialValue += $sumValue;
+
+                if ($stage->name === 'Converti') {
+                    $wonValue = $sumValue;
+                }
+                if ($stage->name === 'Perdu') {
+                    $lostValue = $sumValue;
+                }
             }
 
             $converted = $stats['Converti'] ?? 0;
@@ -159,9 +169,10 @@ class PipelineController extends Controller
                     'lost' => $stats['Perdu'] ?? 0,
                     'negotiating' => $stats['Négociation'] ?? 0,
                     'potential_value' => $potentialValue,
-                ]
+                    'won_value' => $wonValue ?? 0,
+                    'lost_value' => $lostValue ?? 0,
+                ],
             ]);
-            
         } catch (\Exception $e) {
             Log::error('getStats error: ' . $e->getMessage());
             
@@ -243,6 +254,10 @@ class PipelineController extends Controller
                 'status' => $newStatus,
                 'updated_by_id' => $userId
             ]);
+
+            if ($newStatus === 'converted') {
+                app(ObjectiveService::class)->refreshObjectivesForLead($lead);
+            }
             
             // Préparer la description détaillée
             $description = $request->description;

@@ -1,13 +1,15 @@
-import { useState } from "react";
+﻿import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import { 
   LogIn, Mail, Lock, CheckCircle, AlertCircle, 
   ArrowRight, BarChart3, Users, Shield, Eye, EyeOff,
-  Fingerprint, Zap
+  Fingerprint, Zap, Send
 } from "lucide-react";
 
 export default function Login() {
+  const { t } = useSettings();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ email: "", password: "" });
@@ -37,17 +39,17 @@ export default function Login() {
         localStorage.removeItem("rememberEmail");
       }
 
-      setSuccess("Connexion réussie ! Redirection...");
-      setTimeout(() => navigate("/dashboard"), 1500);
+      setSuccess(t('auth.login.success'));
+      setTimeout(() => navigate("/dashboard"), 400);
     } catch (err) {
-      setError(err.response?.data?.message || "Email ou mot de passe incorrect");
+      setError(err.response?.data?.message || t('auth.login.error'));
     } finally {
       setLoading(false);
     }
   };
 
   // Load remembered email on mount
-  useState(() => {
+  useEffect(() => {
     const savedEmail = localStorage.getItem("rememberEmail");
     if (savedEmail) {
       setForm(prev => ({ ...prev, email: savedEmail }));
@@ -81,20 +83,20 @@ export default function Login() {
             </div>
             
             <h1 className="text-4xl lg:text-5xl font-bold mb-4 leading-tight">
-              Content de vous
-              <span className="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent"> revoir</span>
+              {t('auth.login.welcome')}
+              <span className="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent"> {t('auth.login.welcome_highlight')}</span>
             </h1>
             
             <p className="text-blue-200 text-lg">
-              Connectez-vous et continuez à gérer vos leads facilement.
+              {t('auth.login.connect_prompt')}
             </p>
           </div>
 
           <div className="space-y-4">
             {[
-              { icon: BarChart3, title: "Tableau de bord", desc: "Visualisez vos performances en temps réel", color: "from-blue-500 to-cyan-500" },
-              { icon: Users, title: "Collaboration", desc: "Travaillez efficacement en équipe", color: "from-indigo-500 to-purple-500" },
-              { icon: Shield, title: "Sécurité", desc: "Vos données sont protégées et sécurisées", color: "from-emerald-500 to-teal-500" },
+              { icon: BarChart3, title: t('auth.login.feature_dashboard'), desc: t('auth.login.feature_dashboard_desc'), color: "from-blue-500 to-cyan-500" },
+              { icon: Users, title: t('auth.login.feature_collaboration'), desc: t('auth.login.feature_collaboration_desc'), color: "from-indigo-500 to-purple-500" },
+              { icon: Shield, title: t('auth.login.feature_security'), desc: t('auth.login.feature_security_desc'), color: "from-emerald-500 to-teal-500" },
             ].map((item, i) => (
               <div
                 key={i}
@@ -116,7 +118,7 @@ export default function Login() {
           <div className="mt-8 pt-6 border-t border-white/10">
             <div className="flex items-center gap-3 text-sm text-blue-200">
               <Zap className="w-5 h-5 text-blue-400" />
-              <span>Accès rapide à tous vos leads et statistiques</span>
+              <span>{t('auth.login.quick_access')}</span>
             </div>
           </div>
         </div>
@@ -129,9 +131,9 @@ export default function Login() {
                 <Fingerprint className="w-8 h-8 text-white" />
               </div>
               <h2 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-blue-600 bg-clip-text text-transparent">
-                Connexion
+                {t('auth.login.title')}
               </h2>
-              <p className="text-slate-500 mt-2">Accédez à votre espace de travail</p>
+              <p className="text-slate-500 mt-2">{t('auth.login.subtitle')}</p>
             </div>
 
             {/* SUCCESS MESSAGE */}
@@ -157,7 +159,7 @@ export default function Login() {
                 <input
                   type="email"
                   name="email"
-                  placeholder="Adresse email"
+                  placeholder={t('auth.login.email_placeholder')}
                   value={form.email}
                   onChange={handleChange}
                   onFocus={() => setFocusedField('email')}
@@ -177,7 +179,7 @@ export default function Login() {
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
-                  placeholder="Mot de passe"
+                  placeholder={t('auth.login.password_placeholder')}
                   value={form.password}
                   onChange={handleChange}
                   onFocus={() => setFocusedField('password')}
@@ -214,11 +216,11 @@ export default function Login() {
                   </div>
                 </div>
                 <span className="text-slate-600 group-hover:text-blue-600 transition-colors cursor-pointer">
-                  Se souvenir de moi
+                  {t('auth.login.remember_me')}
                 </span>
               </label>
               <Link to="/forgot-password" className="text-blue-600 hover:text-blue-700 font-medium hover:underline transition-colors">
-                Mot de passe oublié ?
+                {t('auth.login.forgot_password')}
               </Link>
             </div>
 
@@ -235,12 +237,12 @@ export default function Login() {
                 {loading ? (
                   <>
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Connexion en cours...
+                    {t('auth.login.loading')}
                   </>
                 ) : (
                   <>
                     <LogIn className="w-5 h-5" />
-                    Se connecter
+                    {t('auth.login.button')}
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}
@@ -250,15 +252,15 @@ export default function Login() {
 
             {/* Demo Credentials */}
             <div className="p-3 rounded-xl bg-blue-50 dark:bg-slate-900/70 border border-blue-100 dark:border-slate-700 text-center text-slate-900 dark:text-slate-100">
-              <p className="text-xs text-blue-600 dark:text-blue-300 font-medium mb-1">🔐 Compte de démonstration</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">demo@leadmanager.com / password123</p>
+              <p className="text-xs text-blue-600 dark:text-blue-300 font-medium mb-1">{t('auth.login.demo_account')}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t('auth.login.demo_credentials')}</p>
             </div>
 
             {/* REGISTER LINK */}
             <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-              Pas encore de compte ?{" "}
+              {t('auth.login.no_account')}{" "}
               <Link to="/register" className="text-blue-600 dark:text-blue-300 font-semibold hover:text-blue-700 dark:hover:text-blue-400 hover:underline transition-colors">
-                Créer un compte
+                {t('auth.login.register_link')}
               </Link>
             </p>
           </form>

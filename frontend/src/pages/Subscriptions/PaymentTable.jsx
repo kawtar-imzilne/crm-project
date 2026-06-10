@@ -1,76 +1,132 @@
-import { CreditCard, Banknote, CheckCircle2, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { CreditCard, Banknote, CheckCircle2, Clock, AlertCircle, ArrowRight, X } from 'lucide-react';
+import { useSettings } from "../../context/SettingsContext";
+import { useAuth } from "../../context/AuthContext";
+import { can } from '../../components/PermissionGuard';
+import api from '../../services/api';
 
-const METHOD_CONFIG = {
-  cash: { label: 'Espèces', icon: Banknote },
-  bank: { label: 'Virement', icon: CreditCard },
-  card: { label: 'Carte', icon: CreditCard },
+const METHOD_CONFIG = (t) => ({
+  cash: { label: t('payments.cash'), icon: Banknote },
+  bank: { label: t('payments.bank'), icon: CreditCard },
+  card: { label: t('payments.card'), icon: CreditCard },
   visa: { label: 'Visa', icon: CreditCard },
   mastercard: { label: 'Mastercard', icon: CreditCard },
-};
+  stripe: { label: 'Stripe', icon: CreditCard },
+  paypal: { label: 'PayPal', icon: CreditCard },
+});
 
 const STATUS_CONFIG = {
-  completed: { label: 'Terminé', bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  pending: { label: 'En attente', bg: 'bg-amber-50', text: 'text-amber-700' },
+  paid: { label: 'Payé', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200' },
+  pending: { label: 'En attente', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200' },
+  failed: { label: 'Échoué', bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200' },
+  refunded: { label: 'Remboursé', bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' },
 };
 
-const formatDate = (value) => {
-  if (!value) return '-';
-  try {
-    return new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  } catch {
-    return value;
-  }
+const STATUS_ICONS = {
+  paid: CheckCircle2,
+  pending: Clock,
+  failed: AlertCircle,
+  refunded: X,
 };
 
-export default function PaymentTable({ payments, loading }) {
+const MANUAL_TRANSITIONS = {
+  pending: ['paid', 'failed'],
+};
+
+export default function PaymentTable({ payments, loading, onRefresh, onView }) {
+  const { user } = useAuth();
+  const { t, formatDate, formatCurrency } = useSettings();
+  const [changingStatus, setChangingStatus] = useState(null);
+  const [error, setError] = useState('');
+
+  const handleStatusChange = async (paymentId, newStatus) => {
+    setError('');
+    setChangingStatus(paymentId);
+    try {
+      await api.patch(`/payments/${paymentId}/status`, { status: newStatus });
+      onRefresh?.();
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erreur lors du changement de statut');
+    } finally {
+      setChangingStatus(null);
+    }
+  };
+
+  const methodConfig = METHOD_CONFIG(t);
+
+  const getStatusIcon = (status) => {
+    const Icon = STATUS_ICONS[status] || Clock;
+    return <Icon className="w-3 h-3" />;
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
         <div>
-          <p className="text-sm text-gray-500">Paiements</p>
-          <p className="text-lg font-semibold text-gray-900">Historique</p>
+          <p className="text-sm text-gray-500">{t('subscriptions.payment_table')}</p>
+          <p className="text-lg font-semibold text-gray-900">{t('subscriptions.payment_history_table')}</p>
         </div>
-        <span className="text-sm text-gray-500">{payments.length} paiement{payments.length > 1 ? 's' : ''}</span>
+        <span className="text-sm text-gray-500">{payments.length} {payments.length > 1 ? 'paiements' : 'paiement'}</span>
       </div>
+      {error && (
+        <div className="mx-6 mt-4 px-4 py-2 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
+          {error}
+        </div>
+      )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] text-left">
+        <table className="w-full min-w-[1100px] text-left">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Facture</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Client</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Montant</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Méthode</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Date</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Statut</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">N° Paiement</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.client_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Abonnement</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.amount_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.method_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.date_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.status')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Notes</th>
+              {(can(user, 'edit') || user?.role === 'admin') && (
+                <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr>
-                <td colSpan="6" className="px-6 py-16 text-center text-sm text-gray-500">
+                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                    Chargement des paiements...
+                    {t('payments.loading')}
                   </div>
                 </td>
               </tr>
             ) : payments.length === 0 ? (
               <tr>
-                <td colSpan="6" className="px-6 py-16 text-center text-sm text-gray-500">Aucun paiement trouvé.</td>
+                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500">{t('payments.no_payments')}</td>
               </tr>
             ) : (
               payments.map((payment) => {
-                const method = METHOD_CONFIG[payment.payment_method] || METHOD_CONFIG.cash;
+                const method = methodConfig[payment.payment_method] || methodConfig.cash;
                 const Icon = method.icon || CreditCard;
-                const status = STATUS_CONFIG[payment.status] || STATUS_CONFIG.completed;
+                const status = STATUS_CONFIG[payment.status] || STATUS_CONFIG.pending;
+                const transitions = MANUAL_TRANSITIONS[payment.status] || [];
+                const canChangeStatus = (can(user, 'edit') || user?.role === 'admin') && transitions.length > 0;
 
                 return (
                   <tr key={payment.id} className="hover:bg-gray-50/50 transition-colors duration-150">
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">#{payment.invoice?.id || '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{payment.invoice?.client?.name || '—'}</td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">
-                      {Number(payment.amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} DH
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                      <button
+                        onClick={() => onView?.(payment)}
+                        className="text-indigo-600 hover:text-indigo-800 hover:underline font-medium"
+                      >
+                        {payment.payment_number || `#${payment.id}`}
+                      </button>
                     </td>
+                    <td className="px-6 py-4 text-sm text-gray-700">{payment.invoice?.client?.name || payment.client?.name || '—'}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {payment.subscription?.id ? `#${payment.subscription.id}` : payment.invoice?.subscription_id ? `#${payment.invoice.subscription_id}` : '—'}
+                    </td>
+                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(payment.amount)}</td>
                     <td className="px-6 py-4 text-sm text-gray-700">
                       <div className="flex items-center gap-2">
                         <span className="w-7 h-7 rounded-full bg-gray-100 grid place-items-center text-gray-600">
@@ -81,11 +137,45 @@ export default function PaymentTable({ payments, loading }) {
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600">{formatDate(payment.payment_date)}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${status.bg} ${status.text}`}>
-                        {payment.status === 'completed' ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                        {status.label}
-                      </span>
+                      {canChangeStatus ? (
+                        <div className="relative group">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-all ring-1 ${status.bg} ${status.text} ${status.ring} hover:ring-2`}>
+                            {getStatusIcon(payment.status)}
+                            {status.label}
+                            <ArrowRight className="w-3 h-3 opacity-50" />
+                          </span>
+                          <div className="absolute top-full left-0 mt-1 z-10 hidden group-hover:block bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[140px]">
+                            {transitions.map((target) => {
+                              const targetCfg = STATUS_CONFIG[target] || STATUS_CONFIG.pending;
+                              return (
+                                <button
+                                  key={target}
+                                  onClick={() => handleStatusChange(payment.id, target)}
+                                  disabled={changingStatus === payment.id}
+                                  className={`w-full text-left px-3 py-2 text-xs font-medium hover:bg-gray-50 flex items-center gap-2 ${targetCfg.text}`}
+                                >
+                                  {getStatusIcon(target)}
+                                  Marquer {targetCfg.label.toLowerCase()}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ring-1 ${status.bg} ${status.text} ${status.ring}`}>
+                          {getStatusIcon(payment.status)}
+                          {status.label}
+                        </span>
+                      )}
                     </td>
+                    <td className="px-6 py-4 text-sm text-gray-500 max-w-[200px] truncate">{payment.notes || '—'}</td>
+                    {(can(user, 'edit') || user?.role === 'admin') && (
+                      <td className="px-6 py-4">
+                        {changingStatus === payment.id && (
+                          <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })

@@ -2,14 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\Pipeline;
 use App\Models\PipelineStage;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use Database\Seeders\CategorySeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -22,48 +21,54 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CategorySeeder::class,
-            LeadSourceSeeder ::class,
-            LeadSource::class,
+            LeadSourceSeeder::class,
+            TicketCategorySeeder::class,
+            RolePermissionSeeder::class,
         ]);
 
-        User::firstOrCreate(
-            ['email' => 'test@example.com'],
+        // ─── Utilisateurs de test ──────────────────────────────────────
+        $users = [
             [
-                'name' => 'Test User',
-                'nom' => 'Test',
-                'prenom' => 'User',
-                'password' => bcrypt('password123'),
-                'role' => 'viewer',
-            ]
-        );
-
-        User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            [
+                'email' => 'admin@example.com',
                 'name' => 'Admin User',
                 'nom' => 'Admin',
                 'prenom' => 'User',
                 'password' => bcrypt('password'),
                 'role' => 'admin',
-            ]
-        );
+            ],
+            [
+                'email' => 'sales@example.com',
+                'name' => 'Sales User',
+                'nom' => 'Commercial',
+                'prenom' => 'User',
+                'password' => bcrypt('password'),
+                'role' => 'sales',
+            ],
+            [
+                'email' => 'support@example.com',
+                'name' => 'Support User',
+                'nom' => 'Support',
+                'prenom' => 'User',
+                'password' => bcrypt('password'),
+                'role' => 'support',
+            ],
+            [
+                'email' => 'viewer@example.com',
+                'name' => 'Viewer User',
+                'nom' => 'Viewer',
+                'prenom' => 'User',
+                'password' => bcrypt('password123'),
+                'role' => 'viewer',
+            ],
+        ];
 
-        // Example test data for overdue invoice
-        \App\Models\Client::factory()->create();
-        \App\Models\Invoice::create([
-            'client_id' => 1,
-            'total_amount' => 100.00,
-            'status' => 'pending',
-            'issued_date' => now()->subDays(30),
-            'due_date' => now()->subDays(5), // Past due date
-        ]);
+        foreach ($users as $user) {
+            User::firstOrCreate(['email' => $user['email']], $user);
+        }
 
-        // Create Pipeline with Stages (if it doesn't exist)
-        $pipeline = Pipeline::firstOrCreate(
-            ['name' => 'Sales Pipeline']
-        );
+        // ─── Pipeline ──────────────────────────────────────────────────
+        $pipeline = Pipeline::firstOrCreate(['name' => 'Sales Pipeline']);
 
-        // Create pipeline stages if they don't exist
         $stages = [
             ['name' => 'Nouveau', 'position' => 1],
             ['name' => 'Contacté', 'position' => 2],
@@ -78,10 +83,25 @@ class DatabaseSeeder extends Seeder
                     'pipeline_id' => $pipeline->id,
                     'name' => $stage['name'],
                 ],
-                [
-                    'position' => $stage['position'],
-                ]
+                ['position' => $stage['position']]
             );
         }
+
+        // ─── Données de test (idempotent) ─────────────────────────────
+        Client::firstOrCreate(
+            ['id' => 1],
+            Client::factory()->make()->toArray()
+        );
+        Invoice::firstOrCreate(
+            ['invoice_number' => 'INV-000001'],
+            [
+                'client_id' => 1,
+                'total_amount' => 100.00,
+                'status' => 'pending',
+                'issued_date' => now()->subDays(30),
+                'due_date' => now()->subDays(5), // Échue
+            ]
+        );
+
     }
 }

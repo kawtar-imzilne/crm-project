@@ -1,20 +1,30 @@
 // src/pages/Tickets/TicketForm.jsx
 import { useEffect, useState } from "react";
 import api from "../../services/api";
-import { Ticket, Building2, Flag, User, X, CheckCircle, AlertCircle, Phone, Mail } from "lucide-react";
+import { Ticket, Building2, Flag, X, CheckCircle, AlertCircle, Phone, Mail, UserCircle2, ChevronDown } from "lucide-react";
+import { useSettings } from "../../context/SettingsContext";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function TicketForm({ ticket, onCancel, onSuccess }) {
+  const { t } = useSettings();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin' || user?.role === 'sales';
+  const [users, setUsers] = useState([]);
   const [form, setForm] = useState({
     client_id: "",
     subject: "",
     description: "",
     priority: "medium",
-    category: "Général",
-    assigned_to: "",
+    category_id: "",
+    category: "",
+    source: "manual",
+    due_at: "",
+    assigned_agent_id: "",
   });
   const [clients, setClients] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [selectedClient, setSelectedClient] = useState(null);
+  const [attachments, setAttachments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -26,13 +36,14 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
       setClients(res.data.data || res.data || []);
     }).catch(err => console.error(err));
 
-    // Charger utilisateurs (pour assignation)
+    api.get("/ticket-categories").then(res => {
+      setCategories(res.data.data || res.data || []);
+    }).catch(() => {});
+
+    // Charger utilisateurs pour le champ "Assigné à"
     api.get("/users").then(res => {
-      const supports = (res.data.data || res.data || []).filter(u => 
-        u.role === 'admin' || u.role === 'support'
-      );
-      setUsers(supports);
-    }).catch(err => console.error(err));
+      setUsers(res.data.data || res.data || []);
+    }).catch(() => {});
 
     if (isEditing && ticket) {
       setForm({
@@ -40,8 +51,11 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
         subject: ticket.subject || "",
         description: ticket.description || "",
         priority: ticket.priority || "medium",
-        category: ticket.category || "Général",
-        assigned_to: ticket.assigned_to || "",
+        category_id: ticket.category_id || "",
+        category: ticket.category || "",
+        source: ticket.source || "manual",
+        due_at: ticket.due_at ? ticket.due_at.slice(0, 16) : "",
+        assigned_agent_id: ticket.assigned_agent_id || "",
       });
       // Charger infos client
       if (ticket.client_id) {
@@ -66,8 +80,8 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
   const validate = () => {
     const newErrors = {};
-    if (!form.client_id) newErrors.client_id = "Le client est obligatoire";
-    if (!form.subject.trim()) newErrors.subject = "Le sujet est obligatoire";
+    if (!form.client_id) newErrors.client_id = t('tickets.client_required');
+    if (!form.subject.trim()) newErrors.subject = t('tickets.subject_required');
     return newErrors;
   };
 
@@ -83,13 +97,30 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
     try {
       if (isEditing) {
         await api.put(`/tickets/${ticket.id}`, form);
+        if (attachments.length > 0) {
+          const formData = new FormData();
+          attachments.forEach((file) => formData.append('attachments[]', file));
+          await api.post(`/tickets/${ticket.id}/attachments`, formData);
+        }
       } else {
-        await api.post("/tickets", form);
+        if (attachments.length > 0) {
+          const formData = new FormData();
+          Object.entries(form).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && value !== '') {
+              formData.append(key, value);
+            }
+          });
+          attachments.forEach((file) => formData.append('attachments[]', file));
+          await api.post("/tickets", formData);
+        } else {
+          await api.post("/tickets", form);
+        }
       }
+      setAttachments([]);
       onSuccess();
     } catch (err) {
       console.error(err);
-      setErrors({ submit: err.response?.data?.message || "Erreur lors de la création" });
+      setErrors({ submit: err.response?.data?.message || t('tickets.create_error') });
     } finally {
       setLoading(false);
     }
@@ -108,10 +139,10 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
               </div>
               <div>
                 <h2 className="text-xl font-bold">
-                  {isEditing ? "Modifier le ticket" : "Nouveau ticket"}
+                  {isEditing ? t('tickets.edit') : t('tickets.new')}
                 </h2>
                 <p className="text-blue-100 text-sm">
-                  {isEditing ? "Modifier les informations" : "Créer un ticket après appel/email client"}
+                  {isEditing ? t('tickets.edit_info') : t('tickets.create_info')}
                 </p>
               </div>
             </div>
@@ -127,14 +158,14 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
           {/* Client selection */}
           <div>
             <label className="text-sm font-semibold text-gray-700 mb-2 block">
-              Client <span className="text-red-500">*</span>
+              {t('common.client')} <span className="text-red-500">*</span>
             </label>
             <select
               value={form.client_id}
               onChange={(e) => handleClientChange(e.target.value)}
               className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.client_id ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-blue-400"}`}
             >
-              <option value="">Sélectionner un client</option>
+              <option value="">{t('tickets.select_client')}</option>
               {clients.map(client => (
                 <option key={client.id} value={client.id}>{client.name} - {client.contact_email}</option>
               ))}
@@ -152,76 +183,188 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
           {/* Subject */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">Sujet *</label>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.subject')} *</label>
             <input
               type="text"
               value={form.subject}
               onChange={(e) => setForm({...form, subject: e.target.value})}
               className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.subject ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-blue-400"}`}
-              placeholder="Ex: Problème de connexion, Facture impayée..."
+              placeholder={t('tickets.subject_placeholder')}
             />
             {errors.subject && <p className="text-red-500 text-xs mt-1">{errors.subject}</p>}
           </div>
 
           {/* Description */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">Description du problème</label>
+            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.description')}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({...form, description: e.target.value})}
               rows={4}
               className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none resize-none"
-              placeholder="Décrivez le problème rapporté par le client..."
+              placeholder={t('tickets.description_placeholder')}
             />
           </div>
+
+         <div>
+  <label className="text-sm font-semibold text-gray-700 mb-2 block">
+    {t('tickets.attachments')}
+  </label>
+
+  <div className="border-2 border-dashed border-gray-300 hover:border-blue-400 transition rounded-2xl p-6 bg-slate-50">
+    <input
+      type="file"
+      multiple
+      id="attachments"
+      onChange={(e) => setAttachments(Array.from(e.target.files || []))}
+      className="hidden"
+    />
+
+    <label
+      htmlFor="attachments"
+      className="flex flex-col items-center justify-center cursor-pointer"
+    >
+      <svg
+        className="w-10 h-10 text-blue-500 mb-3"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+        />
+      </svg>
+
+      <p className="text-sm font-medium text-gray-700">
+        {t('common.click_to_upload')}
+      </p>
+
+      <p className="text-xs text-gray-500 mt-1">
+        {t('common.allowed_file_types')}
+      </p>
+    </label>
+  </div>
+
+  {attachments.length > 0 && (
+    <div className="mt-3 space-y-2">
+      {attachments.map((file, index) => (
+        <div
+          key={index}
+          className="flex items-center justify-between bg-blue-50 border border-blue-100 rounded-xl px-3 py-2"
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-blue-600">📎</span>
+            <span className="text-sm text-gray-700">
+              {file.name}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              setAttachments(
+                attachments.filter((_, i) => i !== index)
+              )
+            }
+            className="text-red-500 hover:text-red-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
 
           {/* Priority & Category */}
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">Priorité</label>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.priority')}</label>
               <select
                 value={form.priority}
                 onChange={(e) => setForm({...form, priority: e.target.value})}
                 className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
               >
-                <option value="low">🟢 Basse</option>
-                <option value="medium">🟡 Moyenne</option>
-                <option value="high">🟠 Haute</option>
-                <option value="urgent">🔴 Urgente</option>
+                <option value="low">{t('priority.low')}</option>
+                <option value="medium">{t('priority.medium')}</option>
+                <option value="high">{t('priority.high')}</option>
+                <option value="urgent">{t('priority.urgent')}</option>
               </select>
             </div>
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">Catégorie</label>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.category')}</label>
               <select
-                value={form.category}
-                onChange={(e) => setForm({...form, category: e.target.value})}
+                value={form.category_id}
+                onChange={(e) => {
+                  const category = categories.find((item) => String(item.id) === e.target.value);
+                  setForm({ ...form, category_id: e.target.value, category: category?.name || '' });
+                }}
                 className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
               >
-                <option value="Technique">🔧 Technique</option>
-                <option value="Facturation">💰 Facturation</option>
-                <option value="Abonnement">🔄 Abonnement</option>
-                <option value="Général">📋 Général</option>
-                <option value="Compte">👤 Compte</option>
+                <option value="">{t('tickets.select_category')}</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
               </select>
             </div>
           </div>
 
-          {/* Assignation */}
-          <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">Assigner à</label>
-            <select
-              value={form.assigned_to}
-              onChange={(e) => setForm({...form, assigned_to: e.target.value})}
-              className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
-            >
-              <option value="">Non assigné</option>
-              {users.map(user => (
-                <option key={user.id} value={user.id}>
-                  {user.name} ({user.role === 'admin' ? 'Admin' : 'Support'})
-                </option>
-              ))}
-            </select>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.source')}</label>
+              <select
+                value={form.source}
+                onChange={(e) => setForm({...form, source: e.target.value})}
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+              >
+                <option value="manual">{t('source.manual')}</option>
+                <option value="website">{t('source.website')}</option>
+                <option value="api">{t('source.api')}</option>
+                <option value="email">{t('source.email')}</option>
+                <option value="phone">{t('source.phone')}</option>
+                <option value="chat">{t('source.chat')}</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.due_date')}</label>
+              <input
+                type="datetime-local"
+                value={form.due_at}
+                onChange={(e) => setForm({...form, due_at: e.target.value})}
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+              />
+            </div>
           </div>
+
+          {/* Assigné à — visible uniquement pour admin/sales */}
+          {isAdmin && (
+            <div>
+              <label className="text-sm font-semibold text-gray-700 mb-2 block">
+                {t('common.assigned_to')}
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <UserCircle2 className="w-4 h-4 text-gray-400" />
+                </div>
+                <select
+                  value={form.assigned_agent_id}
+                  onChange={(e) => setForm({...form, assigned_agent_id: e.target.value})}
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none appearance-none cursor-pointer"
+                >
+                  <option value="">{t('tickets.not_assigned')}</option>
+                  {users.map(user => (
+                    <option key={user.id} value={user.id}>{user.name}</option>
+                  ))}
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Error */}
           {errors.submit && (
@@ -234,13 +377,13 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t">
             <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl border-2 border-gray-300 text-gray-700 font-medium hover:bg-gray-50">
-              Annuler
+              {t('common.cancel')}
             </button>
             <button type="submit" disabled={loading} className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold flex items-center gap-2 disabled:opacity-50">
-              {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <CheckCircle className="w-4 h-4" />}
-              {isEditing ? "Modifier" : "Créer le ticket"}
-            </button>
-          </div>
+                {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <CheckCircle className="w-4 h-4" />}
+                {isEditing ? t('common.edit') : t('tickets.create')}
+              </button>
+            </div>
         </form>
       </div>
     </div>

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Model pour les items (produits) d'un abonnement
  * Similaire à InvoiceItem, mais pour les abonnements
- * 
+ *
  * Chaque subscription peut avoir plusieurs items
  * Chaque item représente un produit dans l'abonnement avec quantité et prix
  */
@@ -23,7 +23,6 @@ class SubscriptionItem extends Model
         'unit_price',
         'discount',
         'tax_rate',
-        'total_price',
         'product_snapshot',
         'metadata',
     ];
@@ -110,8 +109,9 @@ class SubscriptionItem extends Model
         $subtotal = $this->quantity * $this->unit_price;
         $afterDiscount = $subtotal - ($this->discount ?? 0);
         $tax = $afterDiscount * (($this->tax_rate ?? 0) / 100);
-        
+
         $this->total_price = $afterDiscount + $tax;
+
         return $this;
     }
 
@@ -129,6 +129,7 @@ class SubscriptionItem extends Model
             'currency' => 'EUR',
             'snapshot_date' => now()->toDateString(),
         ];
+
         return $this;
     }
 }

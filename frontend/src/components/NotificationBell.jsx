@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Check, Trash2 } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 import { getNotifications, markAsRead, markAllAsRead, deleteNotification } from '../services/notificationService';
 
 export default function NotificationBell() {
+  const { t, formatDateTime } = useSettings();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [show, setShow] = useState(false);
@@ -58,13 +60,13 @@ export default function NotificationBell() {
       {show && (
         <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border z-50 max-h-96 overflow-y-auto">
           <div className="flex items-center justify-between p-3 border-b font-semibold">
-            <span>Notifications</span>
+            <span>{t('notifications.panel.title')}</span>
             <button onClick={handleMarkAllRead} className="text-xs text-blue-600 hover:underline">
-              Tout marquer lu
+              {t('notifications.panel.mark_read')}
             </button>
           </div>
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-gray-500">Aucune notification</div>
+            <div className="p-4 text-center text-gray-500">{t('notifications.panel.empty')}</div>
           ) : (
             notifications.map((notif) => (
               <div key={notif.id} className={`p-3 border-b hover:bg-gray-50 ${!notif.read_at ? 'bg-blue-50' : ''}`}>
@@ -72,7 +74,7 @@ export default function NotificationBell() {
                   <div className="flex-1">
                     <p className="font-semibold text-sm">{notif.title}</p>
                     <p className="text-xs text-gray-600">{notif.message}</p>
-                    <p className="text-xs text-gray-400 mt-1">{new Date(notif.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-gray-400 mt-1">{formatDateTime(notif.created_at)}</p>
                   </div>
                   <div className="flex gap-1">
                     {!notif.read_at && (
@@ -89,7 +91,7 @@ export default function NotificationBell() {
             ))
           )}
           <div className="px-3 py-2 text-sm text-blue-600 border-t">
-            <Link to="/notifications">Voir toutes les notifications</Link>
+            <Link to="/notifications">{t('notifications.view_all')}</Link>
           </div>
         </div>
       )}

@@ -1,42 +1,37 @@
 import { BellRing, CheckCircle2, AlertTriangle, Clock3, Mail } from 'lucide-react';
+import { useSettings } from "../../context/SettingsContext";
 
-const TYPE_CONFIG = {
-  payment_recorded: { label: 'Paiement confirmé', color: 'bg-emerald-50', icon: CheckCircle2 },
-  payment_overdue: { label: 'Facture en retard', color: 'bg-rose-50', icon: AlertTriangle },
-  invoice_generated: { label: 'Facture générée', color: 'bg-blue-50', icon: Mail },
-  subscription_expiring_soon: { label: 'Abonnement proche', color: 'bg-amber-50', icon: Clock3 },
-};
-
-const formatDateTime = (value) => {
-  if (!value) return '-';
-  try {
-    return new Date(value).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return value;
-  }
-};
+const TYPE_CONFIG = (t) => ({
+  payment_recorded: { label: t('subscriptions.payment_recorded'), color: 'bg-emerald-50', icon: CheckCircle2 },
+  payment_overdue: { label: t('subscriptions.invoice_overdue'), color: 'bg-rose-50', icon: AlertTriangle },
+  invoice_generated: { label: t('subscriptions.invoice_generated'), color: 'bg-blue-50', icon: Mail },
+  subscription_expiring_soon: { label: t('subscriptions.expiring_soon'), color: 'bg-amber-50', icon: Clock3 },
+});
 
 export default function NotificationsTab({ notifications, unreadCount, onMarkRead, onMarkAllRead }) {
+  const { t, formatDate, formatDateTime, formatCurrency, formatNumber } = useSettings();
+  const typeConfig = TYPE_CONFIG(t);
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-100 rounded-3xl shadow-sm p-6 flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">Notifications</p>
-          <h3 className="text-xl font-semibold text-slate-900">Flux d’activité</h3>
+          <p className="text-sm text-slate-500">{t('subscriptions.notifications')}</p>
+          <h3 className="text-xl font-semibold text-slate-900">{t('subscriptions.activity_feed')}</h3>
         </div>
-        <button onClick={onMarkAllRead} className="px-4 py-2 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition text-sm font-medium">Marquer tout lu</button>
+        <button onClick={onMarkAllRead} className="px-4 py-2 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition text-sm font-medium">{t('subscriptions.mark_all_read')}</button>
       </div>
 
       <div className="grid gap-4">
         {notifications.length === 0 ? (
           <div className="bg-white border border-slate-100 rounded-3xl shadow-sm p-8 text-center text-slate-500">
             <BellRing className="mx-auto mb-4 w-10 h-10 text-slate-300" />
-            <p className="font-semibold text-slate-900">Aucune notification</p>
-            <p className="text-sm text-slate-500">Votre flux sera mis à jour automatiquement.</p>
+            <p className="font-semibold text-slate-900">{t('subscriptions.no_notifications')}</p>
+            <p className="text-sm text-slate-500">{t('subscriptions.feed_auto_update')}</p>
           </div>
         ) : (
           notifications.map((item) => {
-            const config = TYPE_CONFIG[item.type] || TYPE_CONFIG.invoice_generated;
+            const config = typeConfig[item.type] || typeConfig.invoice_generated;
             const Icon = config.icon;
 
             return (
@@ -49,10 +44,10 @@ export default function NotificationsTab({ notifications, unreadCount, onMarkRea
                     <p className="text-sm font-semibold text-slate-900">{item.title || config.label}</p>
                     <span className="text-xs text-slate-400">{formatDateTime(item.created_at || item.date)}</span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">{item.message || item.data?.message || 'Aucune description'}</p>
+                  <p className="mt-2 text-sm text-slate-600">{item.message || item.data?.message || t('subscriptions.no_description')}</p>
                 </div>
                 {!item.read_at && (
-                  <button onClick={() => onMarkRead(item)} className="text-slate-500 text-sm hover:text-indigo-600">Lu</button>
+                  <button onClick={() => onMarkRead(item)} className="text-slate-500 text-sm hover:text-indigo-600">{t('subscriptions.read')}</button>
                 )}
               </div>
             );

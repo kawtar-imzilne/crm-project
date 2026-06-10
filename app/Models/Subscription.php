@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,36 +10,97 @@ class Subscription extends Model
 {
     use HasFactory;
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($subscription) {
+            if (empty($subscription->subscription_number)) {
+                $subscription->subscription_number = static::generateSubscriptionNumber();
+            }
+            if (empty($subscription->billing_cycle)) {
+                $subscription->billing_cycle = $subscription->type ?? 'monthly';
+            }
+        });
+
+        static::created(function ($subscription) {
+            $subscription->histories()->create([
+                'old_status' => 'new',
+                'new_status' => $subscription->status,
+                'changed_at' => now(),
+            ]);
+        });
+
+        static::saving(function ($subscription) {
+            if ($subscription->end_date && Carbon::parse($subscription->end_date)->isPast() && $subscription->status !== 'suspended') {
+                $subscription->status = 'expired';
+            }
+            if ($subscription->payment_status === 'paid' && $subscription->status !== 'expired' && $subscription->status !== 'suspended') {
+                $subscription->status = 'active';
+            }
+            if (in_array($subscription->payment_status, ['pending', 'failed']) && ! $subscription->end_date?->isPast() && $subscription->status !== 'suspended') {
+                $subscription->status = 'pending';
+            }
+        });
+    }
+
+    public static function generateSubscriptionNumber(): string
+    {
+        $prefix = 'SUB-';
+        $last = static::where('subscription_number', 'like', $prefix.'%')
+            ->orderByRaw('CAST(SUBSTRING(subscription_number, '.(strlen($prefix) + 1).') AS UNSIGNED) DESC')
+            ->value('subscription_number');
+
+        if ($last) {
+            $num = (int) substr($last, strlen($prefix)) + 1;
+        } else {
+            $num = 1;
+        }
+
+        return $prefix.str_pad($num, 6, '0', STR_PAD_LEFT);
+    }
+
     protected $fillable = [
         'client_id',
         'product_id',
+        'subscription_number',
+        'plan_name',
         'type',
         'billing_cycle',
         'start_date',
         'end_date',
+        'renewal_date',
         'next_invoice_date',
         'status',
         'auto_renew',
         'notes',
         'currency',
+        'discount',
+        'tax',
+        'total_amount',
+        'payment_method',
+        'payment_status',
+        'created_by',
     ];
 
     protected $casts = [
         'start_date' => 'datetime',
         'end_date' => 'datetime',
+        'renewal_date' => 'date',
         'next_invoice_date' => 'date',
         'type' => 'string',
         'status' => 'string',
         'auto_renew' => 'boolean',
         'currency' => 'string',
+        'discount' => 'decimal:2',
+        'tax' => 'decimal:2',
+        'total_amount' => 'decimal:2',
     ];
 
     protected $appends = [
-        'total_amount',
         'remaining_days',
+        'formatted_total',
     ];
-
-    // ============ Relationships ============
 
     public function client()
     {
@@ -50,25 +112,16 @@ class Subscription extends Model
         return $this->belongsTo(Product::class);
     }
 
-    /**
-     * Items (produits) de cet abonnement
-     */
     public function items()
     {
         return $this->hasMany(SubscriptionItem::class);
     }
 
-    /**
-     * Factures liées à cet abonnement
-     */
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
     }
 
-    /**
-     * Relation many-to-many avec les factures via subscription_invoices
-     */
     public function generatedInvoices()
     {
         return $this->belongsToMany(
@@ -84,94 +137,61 @@ class Subscription extends Model
         return $this->hasMany(SubscriptionHistory::class);
     }
 
-    // ============ Accessors & Mutators ============
-
-    /**
-     * Montant total de l'abonnement (somme des items)
-     */
-    public function getTotalAmountAttribute()
+    public function createdBy()
     {
-        return $this->items()->sum('total_price') ?? 0;
+        return $this->belongsTo(User::class, 'created_by');
     }
 
-    /**
-     * Nombre de jours restants
-     */
+    public function getFormattedTotalAttribute()
+    {
+        return $this->total_amount ?? 0;
+    }
+
     public function getRemainingDaysAttribute()
     {
         $endDate = $this->end_date;
-        if (!$endDate) return null;
-        
+        if (! $endDate) {
+            return null;
+        }
+
         $now = now();
-        if ($now > $endDate) return 0;
-        
+        if ($now > $endDate) {
+            return 0;
+        }
+
         return $now->diffInDays($endDate);
     }
 
-    // ============ Query Scopes ============
-
-    /**
-     * Filtrer les abonnements actifs
-     */
     public function scopeActive($query)
     {
-        return $query->where('status', 'active')
-                    ->where('end_date', '>', now());
+        return $query->where('status', 'active');
     }
 
-    /**
-     * Filtrer les abonnements en attente de renouvellement
-     */
     public function scopeDueForRenewal($query)
     {
         return $query->where('auto_renew', true)
-                    ->where('next_invoice_date', '<=', now()->toDateString())
-                    ->where('status', 'active');
+            ->where('next_invoice_date', '<=', now()->toDateString())
+            ->where('status', 'active');
     }
 
-    // ============ Methods ============
-
-    /**
-     * Marquer l'abonnement comme expiré
-     */
     public function markAsExpired()
     {
         $this->update(['status' => 'expired']);
+
         return $this;
     }
 
-    /**
-     * Annuler l'abonnement
-     */
     public function cancel($reason = null)
     {
         $this->update(['status' => 'cancelled']);
-        
+
         if ($reason) {
             $this->histories()->create([
                 'action' => 'cancelled',
                 'reason' => $reason,
             ]);
         }
-        
-        return $this;
-    }
 
-    /**
-     * Calculer la prochaine date de facture
-     */
-    public function calculateNextInvoiceDate()
-    {
-        if (!$this->start_date) return null;
-        
-        $nextDate = clone $this->start_date;
-        
-        if ($this->billing_cycle === 'yearly' || $this->type === 'yearly') {
-            $nextDate->addYear();
-        } else {
-            $nextDate->addMonth();
-        }
-        
-        return $nextDate;
+        return $this;
     }
 }

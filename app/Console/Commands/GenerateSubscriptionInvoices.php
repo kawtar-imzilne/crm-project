@@ -2,21 +2,20 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Enums\InvoiceStatus;
 use App\Enums\SubscriptionStatus;
-use App\Models\Subscription;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
+use App\Models\Subscription;
 use App\Models\SubscriptionHistory;
 use App\Models\User;
 use App\Services\BillingService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class GenerateSubscriptionInvoices extends Command
 {
     protected $signature = 'subscriptions:generate-invoices';
+
     protected $description = 'Génère les factures récurrentes pour les abonnements actifs';
 
     public function handle(NotificationService $notifications, BillingService $billingService)
@@ -32,6 +31,7 @@ class GenerateSubscriptionInvoices extends Command
 
         if ($subscriptions->isEmpty()) {
             $this->info('Aucun abonnement à facturer aujourd\'hui.');
+
             return;
         }
 
@@ -47,9 +47,9 @@ class GenerateSubscriptionInvoices extends Command
 
                 SubscriptionHistory::create([
                     'subscription_id' => $subscription->id,
-                    'old_status'      => $oldStatus,
-                    'new_status'      => SubscriptionStatus::Expired->value,
-                    'changed_at'      => now(),
+                    'old_status' => $oldStatus,
+                    'new_status' => SubscriptionStatus::Expired->value,
+                    'changed_at' => now(),
                 ]);
 
                 if ($adminId) {
@@ -65,10 +65,11 @@ class GenerateSubscriptionInvoices extends Command
                 }
 
                 $this->info("Abonnement #{$subscription->id} expiré.");
+
                 continue;
             }
 
-            $invoice = $billingService->createInvoiceForSubscription($subscription);
+            $invoice = $billingService->generateInvoiceFromSubscription($subscription);
 
             if ($adminId) {
                 $notifications->sendUnique(
@@ -96,9 +97,9 @@ class GenerateSubscriptionInvoices extends Command
             if ($oldStatus !== $subscription->status) {
                 SubscriptionHistory::create([
                     'subscription_id' => $subscription->id,
-                    'old_status'      => $oldStatus,
-                    'new_status'      => $subscription->status,
-                    'changed_at'      => now(),
+                    'old_status' => $oldStatus,
+                    'new_status' => $subscription->status,
+                    'changed_at' => now(),
                 ]);
             }
         }

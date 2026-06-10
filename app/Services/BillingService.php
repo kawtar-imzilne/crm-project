@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\PaymentStatus;
+use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
@@ -13,42 +15,89 @@ use Illuminate\Support\Facades\DB;
 
 class BillingService
 {
-    public function calculateNextInvoiceDate(string $startDate, string $type): string
+    /**
+     * Auto-manage subscription status based on payment_status and end_date.
+     */
+    public function syncSubscriptionStatus(Subscription $subscription): Subscription
     {
-        $date = Carbon::parse($startDate);
+        if ($subscription->status === 'suspended') {
+            return $subscription;
+        }
 
-        return $type === 'yearly'
-            ? $date->addYear()->toDateString()
-            : $date->addMonth()->toDateString();
+        if ($subscription->end_date && Carbon::parse($subscription->end_date)->isPast()) {
+            $subscription->status = 'expired';
+        } elseif ($subscription->payment_status === 'paid') {
+            $subscription->status = 'active';
+        } elseif ($subscription->payment_status === 'pending' || $subscription->payment_status === 'failed') {
+            $subscription->status = 'pending';
+        }
+
+        $subscription->saveQuietly();
+
+        return $subscription;
     }
 
     /**
-     * Générer une facture à partir d'un abonnement avec ses items
-     * Crée une facture avec tous les items de l'abonnement
+     * Calculate renewal_date and end_date based on start_date and billing_cycle.
      */
+    public function calculateDates(string $startDate, string $billingCycle): array
+    {
+        $start = Carbon::parse($startDate);
+
+        if ($billingCycle === 'yearly') {
+            $end = $start->copy()->addYear();
+            $renewal = $start->copy()->addYear();
+        } else {
+            $end = $start->copy()->addMonth();
+            $renewal = $start->copy()->addMonth();
+        }
+
+        return [
+            'renewal_date' => $renewal->toDateString(),
+            'end_date' => $end->toDateString(),
+        ];
+    }
+
+    /**
+     * Generate invoice number: INV-0001, INV-0002, etc.
+     */
+    public function generateInvoiceNumber(): string
+    {
+        $prefix = 'INV-';
+        $last = Invoice::where('invoice_number', 'like', $prefix.'%')
+            ->orderByRaw('CAST(SUBSTRING(invoice_number, '.(strlen($prefix) + 1).') AS UNSIGNED) DESC')
+            ->value('invoice_number');
+
+        if ($last) {
+            $num = (int) substr($last, strlen($prefix)) + 1;
+        } else {
+            $num = 1;
+        }
+
+        return $prefix.str_pad($num, 4, '0', STR_PAD_LEFT);
+    }
+
     public function generateInvoiceFromSubscription(Subscription $subscription): Invoice
     {
         $subscription->loadMissing('items.product', 'client');
 
         if ($subscription->items->isEmpty()) {
-            throw new \Exception('L\'abonnement n\'a pas d\'items. Impossible de générer une facture.');
+            throw new \Exception('Subscription has no items. Cannot generate invoice.');
         }
 
         return DB::transaction(function () use ($subscription) {
-            // Calculer le montant total
             $totalAmount = $subscription->items->sum('total_price');
 
-            // Créer la facture
             $invoice = Invoice::create([
                 'client_id' => $subscription->client_id,
                 'subscription_id' => $subscription->id,
+                'invoice_number' => $this->generateInvoiceNumber(),
                 'total_amount' => $totalAmount,
                 'status' => InvoiceStatus::Pending->value,
                 'issued_date' => now()->toDateString(),
                 'due_date' => now()->addDays(30)->toDateString(),
             ]);
 
-            // Créer les items de facture à partir des items d'abonnement
             foreach ($subscription->items as $subItem) {
                 InvoiceItem::create([
                     'invoice_id' => $invoice->id,
@@ -58,79 +107,93 @@ class BillingService
                 ]);
             }
 
-            // Créer la relation dans subscription_invoices
             $invoice->subscriptions()->attach($subscription->id, [
                 'invoice_type' => 'renewal',
                 'period_start' => $subscription->start_date->toDateString(),
                 'period_end' => $subscription->end_date->toDateString(),
             ]);
 
-            // Mettre à jour la date de prochaine facture
-            if ($subscription->auto_renew) {
-                $subscription->next_invoice_date = $this->calculateNextInvoiceDate(
-                    $subscription->next_invoice_date ?? $subscription->start_date,
-                    $subscription->billing_cycle ?? $subscription->type
-                );
-                $subscription->save();
-            }
+            $this->logActivity($invoice, 'created', 'Invoice generated for subscription');
 
             return $invoice->fresh('items.product', 'subscriptions');
         });
     }
 
-    public function createInvoiceFromData(array $data): Invoice
-    {
-        return DB::transaction(function () use ($data) {
-            $invoice = Invoice::create([
-                'client_id'      => $data['client_id'],
-                'subscription_id'=> $data['subscription_id'] ?? null,
-                'total_amount'   => $data['total_amount'],
-                'status'         => $data['status'],
-                'issued_date'    => $data['issued_date'] ?? now()->toDateString(),
-                'due_date'       => $data['due_date'],
-            ]);
-
-            foreach ($data['items'] as $item) {
-                $this->createInvoiceItem($invoice, $item['product_id'], $item['quantity'], $item['price']);
-            }
-
-            return $invoice->fresh('client', 'subscription', 'items.product', 'payments');
-        });
-    }
-
+    /**
+     * Record a payment and auto-update invoice + subscription statuses.
+     */
     public function recordPayment(Invoice $invoice, array $data): Payment
     {
         return DB::transaction(function () use ($invoice, $data) {
             $payment = $invoice->payments()->create([
-                'amount'         => $data['amount'],
+                'amount' => $data['amount'],
                 'payment_method' => $data['payment_method'] ?? null,
-                'payment_date'   => $data['payment_date'],
+                'payment_date' => $data['payment_date'] ?? now()->toDateString(),
+                'status' => PaymentStatus::Pending->value,
+                'notes' => $data['notes'] ?? null,
+                'transaction_id' => $data['transaction_id'] ?? null,
             ]);
 
             PaymentHistory::create([
                 'payment_id' => $payment->id,
-                'status'     => 'posted',
+                'status' => $payment->status->value,
                 'changed_at' => now(),
             ]);
 
-            $this->refreshInvoiceStatus($invoice);
+            $this->logActivity($payment, 'created', 'Payment recorded');
 
-            return $payment->fresh('invoice');
+            $totalPaid = $invoice->payments()->where('status', 'paid')->sum('amount') + (float) $data['amount'];
+
+            if ($totalPaid >= (float) $invoice->total_amount) {
+                $payment->update(['status' => PaymentStatus::Paid->value]);
+
+                $this->markInvoicePaid($invoice);
+                $this->logActivity($payment, 'updated', 'Payment marked as paid - full amount covered');
+
+                if ($invoice->subscription) {
+                    $invoice->subscription->update(['payment_status' => 'paid']);
+                    $this->syncSubscriptionStatus($invoice->subscription);
+                    $this->logActivity($invoice->subscription, 'updated', 'Subscription activated after payment');
+                }
+            }
+
+            return $payment->fresh('invoice.client');
         });
     }
 
+    /**
+     * Mark invoice as paid and update related records.
+     */
+    public function markInvoicePaid(Invoice $invoice): Invoice
+    {
+        $invoice->status = InvoiceStatus::Paid->value;
+        $invoice->save();
+
+        if ($invoice->subscription) {
+            $invoice->subscription->update(['payment_status' => 'paid']);
+            $this->syncSubscriptionStatus($invoice->subscription);
+        }
+
+        $this->logActivity($invoice, 'updated', 'Invoice marked as paid');
+
+        return $invoice->fresh();
+    }
+
+    /**
+     * Refresh invoice status based on payments and due date.
+     */
     public function refreshInvoiceStatus(Invoice $invoice): Invoice
     {
         $invoice->load('payments');
-        $totalPaid = $invoice->payments->sum('amount');
+        $totalPaid = $invoice->payments->where('status', 'paid')->sum('amount');
 
-        if ($totalPaid >= $invoice->total_amount) {
+        if ($totalPaid >= (float) $invoice->total_amount) {
             $invoice->status = InvoiceStatus::Paid->value;
         } elseif ($invoice->status !== InvoiceStatus::Cancelled->value
             && $invoice->due_date
-            && $invoice->due_date->isPast()) {
+            && Carbon::parse($invoice->due_date)->isPast()) {
             $invoice->status = InvoiceStatus::Overdue->value;
-        } else {
+        } elseif ($invoice->status === InvoiceStatus::Paid->value) {
             $invoice->status = InvoiceStatus::Pending->value;
         }
 
@@ -151,6 +214,42 @@ class BillingService
         return $invoice->status === InvoiceStatus::Pending->value && $invoice->due_date?->lt(now());
     }
 
+    public function createInvoiceFromData(array $data): Invoice
+    {
+        return DB::transaction(function () use ($data) {
+            $invoice = Invoice::create([
+                'client_id' => $data['client_id'],
+                'subscription_id' => $data['subscription_id'] ?? null,
+                'invoice_number' => $this->generateInvoiceNumber(),
+                'total_amount' => $data['total_amount'],
+                'status' => $data['status'],
+                'issued_date' => $data['issued_date'] ?? now()->toDateString(),
+                'due_date' => $data['due_date'],
+            ]);
+
+            foreach ($data['items'] as $item) {
+                $this->createInvoiceItem($invoice, $item['product_id'], $item['quantity'], $item['price']);
+            }
+
+            return $invoice->fresh('client', 'subscription', 'items.product', 'payments');
+        });
+    }
+
+    /**
+     * Log activity for any billable event.
+     */
+    public function logActivity($subject, string $event, string $description = ''): ActivityLog
+    {
+        return ActivityLog::create([
+            'subject_type' => get_class($subject),
+            'subject_id' => $subject->id,
+            'causer_type' => auth()->check() ? get_class(auth()->user()) : null,
+            'causer_id' => auth()->id(),
+            'event' => $event,
+            'properties' => ['description' => $description],
+        ]);
+    }
+
     private function resolveSubscriptionAmount(Subscription $subscription): float
     {
         $subscription->loadMissing('product');
@@ -164,8 +263,8 @@ class BillingService
     {
         $invoice->items()->create([
             'product_id' => $productId,
-            'quantity'   => $quantity,
-            'price'      => $price,
+            'quantity' => $quantity,
+            'price' => $price,
         ]);
     }
 }

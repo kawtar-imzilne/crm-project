@@ -1,36 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import { useSettings } from "../../context/SettingsContext";
 import Sidebar from "../../components/Sidebar";
 import Navbar from "../../components/Navbar";
 
 export default function DashboardLayout() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { t } = useSettings();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setLoading(false);
+    if (!authLoading && !user) {
       navigate("/login");
-      return;
     }
-
-    const loadUser = async () => {
-      try {
-        const response = await api.get("/me");
-        setUser(response.data);
-      } catch {
-        localStorage.removeItem("token");
-        navigate("/login");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadUser();
-  }, [navigate]);
+  }, [authLoading, user, navigate]);
 
   const handleLogout = async () => {
     try {
@@ -43,7 +28,7 @@ export default function DashboardLayout() {
     }
   };
 
-  if (loading) {
+  if (authLoading) {
     return (
       <div className="relative flex items-center justify-center h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900">
         <div className="flex flex-col items-center gap-4">
@@ -53,18 +38,19 @@ export default function DashboardLayout() {
               <div className="w-8 h-8 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full animate-pulse"></div>
             </div>
           </div>
-          <p className="text-white text-lg font-medium animate-pulse">Chargement de votre espace...</p>
+          <p className="text-white text-lg font-medium animate-pulse">{t('common.loading')}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
       <Sidebar 
         onLogout={handleLogout}
         userName={user?.nom || user?.name || "Utilisateur"}
         userRole={user?.role || "Administrateur"}
+        userAvatar={user?.avatar_path || null}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -74,9 +60,9 @@ export default function DashboardLayout() {
           onLogout={handleLogout}
         />
 
-        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950">
-  <Outlet />
-</main>
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

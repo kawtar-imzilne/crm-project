@@ -1,10 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Trash2, Copy, ChevronDown } from 'lucide-react';
+import { useSettings } from "../../../context/SettingsContext";
 
-/**
- * Une ligne d'item d'abonnement (produit)
- * Peut être affichée en tableau ou en carte mobile
- */
 export default function SubscriptionItemRow({
   index,
   item,
@@ -19,22 +16,16 @@ export default function SubscriptionItemRow({
   disabled = false,
   compact = false,
 }) {
+  const { t, formatDate, formatCurrency, formatDateTime, formatNumber } = useSettings();
   const [showProductDropdown, setShowProductDropdown] = useState(false);
   const selectedProduct = products.find((p) => p.id === item.product_id);
 
-  // Calcul automatique du total ligne
   const lineTotal = useMemo(() => {
     const quantity = parseFloat(item.quantity) || 0;
     const unitPrice = parseFloat(item.unit_price) || 0;
     return quantity * unitPrice;
   }, [item.quantity, item.unit_price]);
 
-  // Format monétaire
-  const formatPrice = (value) => {
-    return (parseFloat(value) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
-  // Changement de produit
   const handleProductSelect = (product) => {
     onChange({
       product_id: product.id,
@@ -49,17 +40,15 @@ export default function SubscriptionItemRow({
     setShowProductDropdown(false);
   };
 
-  // Affichage compact pour mobile
   if (compact) {
     return (
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="text-xs text-slate-600 font-semibold">Ligne</div>
+          <div className="text-xs text-slate-600 font-semibold">{t('subscriptions.line')}</div>
           <input type="checkbox" checked={!!selected} onChange={(e) => onSelectChange(e.target.checked)} />
         </div>
-        {/* Produit */}
         <div>
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Produit</label>
+          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">{t('common.product')}</label>
           <div className="relative">
             <button
               type="button"
@@ -67,7 +56,7 @@ export default function SubscriptionItemRow({
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-left text-sm font-medium text-slate-900 hover:border-slate-400 transition flex items-center justify-between"
               disabled={disabled}
             >
-              <span>{selectedProduct?.name || 'Sélectionner un produit'}</span>
+              <span>{selectedProduct?.name || t('subscriptions.select_product')}</span>
               <ChevronDown className="w-4 h-4 text-slate-500" />
             </button>
             {showProductDropdown && (
@@ -80,7 +69,7 @@ export default function SubscriptionItemRow({
                     className="w-full text-left px-3 py-2 hover:bg-blue-50 text-sm border-b border-slate-100 last:border-0"
                   >
                     <div className="font-medium text-slate-900">{product.name}</div>
-                    <div className="text-xs text-slate-500">{product.sku} — {formatPrice(product.price)} DH</div>
+                    <div className="text-xs text-slate-500">{product.sku} — {formatCurrency(product.price)}</div>
                   </button>
                 ))}
               </div>
@@ -88,9 +77,8 @@ export default function SubscriptionItemRow({
           </div>
         </div>
 
-        {/* Quantité */}
         <div>
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Quantité</label>
+          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">{t('common.qty')}</label>
           <input
             type="number"
             min="1"
@@ -102,9 +90,8 @@ export default function SubscriptionItemRow({
           />
         </div>
 
-        {/* Prix unitaire */}
         <div>
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Prix unitaire</label>
+          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">{t('common.unit_price')}</label>
           <input
             type="number"
             min="0"
@@ -116,19 +103,16 @@ export default function SubscriptionItemRow({
           />
         </div>
 
-        {/* TVA */}
         <div>
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">TVA %</label>
+          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">{t('subscriptions.vat_percent')}</label>
           <input type="number" min="0" max="40" step="0.01" value={item.tax_rate || ''} onChange={(e)=>onChange({ tax_rate: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
         </div>
 
-        {/* Total ligne */}
         <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
-          <div className="text-xs text-slate-600 uppercase tracking-wider font-semibold">Total ligne</div>
-          <div className="text-lg font-semibold text-blue-600 mt-1">{formatPrice(lineTotal)} DH</div>
+          <div className="text-xs text-slate-600 uppercase tracking-wider font-semibold">{t('subscriptions.line_total')}</div>
+          <div className="text-lg font-semibold text-blue-600 mt-1">{formatCurrency(lineTotal)}</div>
         </div>
 
-        {/* Actions */}
         <div className="flex gap-2 pt-2">
           <button
             type="button"
@@ -137,7 +121,7 @@ export default function SubscriptionItemRow({
             className="flex-1 px-3 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Copy className="w-4 h-4" />
-            Dupliquer
+            {t('subscriptions.duplicate')}
           </button>
           <button
             type="button"
@@ -146,7 +130,7 @@ export default function SubscriptionItemRow({
             className="flex-1 px-3 py-2 text-sm font-medium text-red-700 bg-red-50 rounded-lg hover:bg-red-100 transition disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Trash2 className="w-4 h-4" />
-            Supprimer
+            {t('common.delete')}
           </button>
         </div>
 
@@ -161,14 +145,12 @@ export default function SubscriptionItemRow({
     );
   }
 
-  // Affichage tableau pour desktop
   return (
     <tr className="hover:bg-slate-50 transition">
       <td className="px-4 py-3 text-center text-slate-400">
         <input type="checkbox" checked={!!selected} onChange={(e) => onSelectChange(e.target.checked)} />
       </td>
 
-      {/* Produit */}
       <td className="px-4 py-3">
         <div className="relative inline-block w-full">
           <button
@@ -177,7 +159,7 @@ export default function SubscriptionItemRow({
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-left text-sm font-medium text-slate-900 hover:border-slate-400 transition flex items-center justify-between"
             disabled={disabled}
           >
-            <span className="truncate">{selectedProduct?.name || 'Sélectionner...'}</span>
+            <span className="truncate">{selectedProduct?.name || t('subscriptions.select_product')}</span>
             <ChevronDown className="w-4 h-4 text-slate-500 flex-shrink-0" />
           </button>
           {showProductDropdown && (
@@ -190,7 +172,7 @@ export default function SubscriptionItemRow({
                   className="w-full text-left px-3 py-2 hover:bg-blue-50 text-sm border-b border-slate-100 last:border-0"
                 >
                   <div className="font-medium text-slate-900">{product.name}</div>
-                  <div className="text-xs text-slate-500">{product.sku} — {formatPrice(product.price)} DH</div>
+                  <div className="text-xs text-slate-500">{product.sku} — {formatCurrency(product.price)}</div>
                 </button>
               ))}
             </div>
@@ -205,7 +187,6 @@ export default function SubscriptionItemRow({
         </div>
       </td>
 
-      {/* Quantité */}
       <td className="px-4 py-3 text-right">
         <input
           type="number"
@@ -218,7 +199,6 @@ export default function SubscriptionItemRow({
         />
       </td>
 
-      {/* Prix unitaire */}
       <td className="px-4 py-3 text-right">
         <div className="flex items-center justify-end gap-1">
           <input
@@ -234,7 +214,6 @@ export default function SubscriptionItemRow({
         </div>
       </td>
 
-      {/* TVA % */}
       <td className="px-4 py-3 text-right">
         <input
           type="number"
@@ -248,7 +227,6 @@ export default function SubscriptionItemRow({
         />
       </td>
 
-      {/* Montant TVA */}
       <td className="px-4 py-3 text-right">
         <div className="text-sm text-slate-700">
           {(() => {
@@ -256,24 +234,22 @@ export default function SubscriptionItemRow({
             const p = parseFloat(item.unit_price) || 0;
             const base = q * p - (parseFloat(item.discount) || 0);
             const tax = base * (parseFloat(item.tax_rate) || 0) / 100;
-            return `${tax.toLocaleString('fr-FR', { minimumFractionDigits:2 })} DH`;
+            return formatCurrency(tax);
           })()}
         </div>
       </td>
 
-      {/* Total ligne */}
       <td className="px-4 py-3 text-right">
-        <div className="text-sm font-semibold text-slate-900">{formatPrice(lineTotal)} DH</div>
+        <div className="text-sm font-semibold text-slate-900">{formatCurrency(lineTotal)}</div>
       </td>
 
-      {/* Actions */}
       <td className="px-4 py-3 text-center">
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={onDuplicate}
             disabled={disabled}
-            title="Dupliquer cette ligne"
+            title={t('subscriptions.duplicate')}
             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded transition disabled:opacity-50"
           >
             <Copy className="w-4 h-4" />
@@ -282,7 +258,7 @@ export default function SubscriptionItemRow({
             type="button"
             onClick={onRemove}
             disabled={disabled}
-            title="Supprimer cette ligne"
+            title={t('common.delete')}
             className="p-1.5 text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />

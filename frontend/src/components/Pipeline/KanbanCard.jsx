@@ -2,34 +2,35 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, User, Mail, Phone, Clock, Flame, Zap, ThumbsDown, Tag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-
-// Configuration des étiquettes d'intérêt (style uniquement)
-const INTEREST_TAGS = {
-  high: {
-    label: 'Intéressé',
-    icon: Flame,
-    color: 'text-orange-600',
-    bgColor: 'bg-orange-50',
-    borderColor: 'border-orange-200'
-  },
-  medium: {
-    label: 'Moyennement intéressé',
-    icon: Zap,
-    color: 'text-amber-600',
-    bgColor: 'bg-amber-50',
-    borderColor: 'border-amber-200'
-  },
-  low: {
-    label: 'Pas intéressé',
-    icon: ThumbsDown,
-    color: 'text-gray-500',
-    bgColor: 'bg-gray-50',
-    borderColor: 'border-gray-200'
-  }
-};
+import { useSettings } from '../../context/SettingsContext';
 
 const KanbanCard = ({ lead, isOverlay = false }) => {
+  const { t } = useSettings();
     const navigate = useNavigate();
+
+    const INTEREST_TAGS = {
+      high: {
+        label: t('lead_detail.very_interested'),
+        icon: Flame,
+        color: 'text-orange-600',
+        bgColor: 'bg-orange-50',
+        borderColor: 'border-orange-200'
+      },
+      medium: {
+        label: t('lead_detail.moderate_interest'),
+        icon: Zap,
+        color: 'text-amber-600',
+        bgColor: 'bg-amber-50',
+        borderColor: 'border-amber-200'
+      },
+      low: {
+        label: t('lead_detail.low_interest'),
+        icon: ThumbsDown,
+        color: 'text-gray-500',
+        bgColor: 'bg-gray-50',
+        borderColor: 'border-gray-200'
+      }
+    };
 
     const {
         attributes,
@@ -61,11 +62,11 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
 
     const getPriorityText = (priority) => {
         const texts = {
-            low: 'Basse',
-            medium: 'Moyenne',
-            high: 'Haute'
+            low: t('priority.low'),
+            medium: t('priority.medium'),
+            high: t('priority.high')
         };
-        return texts[priority] || 'Moyenne';
+        return texts[priority] || t('priority.medium');
     };
 
     // Récupérer l'étiquette d'intérêt
@@ -146,7 +147,7 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
                 <span>{new Date(lead.created_at).toLocaleDateString()}</span>
                 <span className="inline-flex items-center gap-1 text-gray-400">
                     <Clock size={12} />
-                    Mise à jour
+                    {t('kanban.updated')}
                 </span>
             </div>
         </div>

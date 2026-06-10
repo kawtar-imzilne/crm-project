@@ -10,25 +10,29 @@ import {
   CheckCircle, Clock, AlertCircle, Send,
   User, Building2, Calendar, MessageCircle, Flag, UserCheck
 } from "lucide-react";
+import PermissionGuard from "../../components/PermissionGuard";
 import { useAuth } from "../../hooks/useAuth";
+import { useSettings } from "../../context/SettingsContext";
 
 const statusConfig = {
-  open: { label: "Ouvert", bg: "bg-amber-50", text: "text-amber-700", ring: "ring-amber-200", dot: "bg-amber-500" },
-  in_progress: { label: "En cours", bg: "bg-blue-50", text: "text-blue-700", ring: "ring-blue-200", dot: "bg-blue-500" },
-  resolved: { label: "Résolu", bg: "bg-emerald-50", text: "text-emerald-700", ring: "ring-emerald-200", dot: "bg-emerald-500" },
-  closed: { label: "Fermé", bg: "bg-gray-50", text: "text-gray-600", ring: "ring-gray-200", dot: "bg-gray-400" }
+  open: { bg: "bg-amber-50", text: "text-amber-700", ring: "ring-amber-200", dot: "bg-amber-500" },
+  in_progress: { bg: "bg-blue-50", text: "text-blue-700", ring: "ring-blue-200", dot: "bg-blue-500" },
+  waiting_customer: { bg: "bg-purple-50", text: "text-purple-700", ring: "ring-purple-200", dot: "bg-purple-500" },
+  resolved: { bg: "bg-emerald-50", text: "text-emerald-700", ring: "ring-emerald-200", dot: "bg-emerald-500" },
+  closed: { bg: "bg-gray-50", text: "text-gray-600", ring: "ring-gray-200", dot: "bg-gray-400" }
 };
 
 const priorityConfig = {
-  low: { label: "Basse", bg: "bg-slate-50", text: "text-slate-600", ring: "ring-slate-200", dot: "bg-slate-400" },
-  medium: { label: "Moyenne", bg: "bg-amber-50", text: "text-amber-700", ring: "ring-amber-200", dot: "bg-amber-500" },
-  high: { label: "Haute", bg: "bg-orange-50", text: "text-orange-700", ring: "ring-orange-200", dot: "bg-orange-500" },
-  urgent: { label: "Urgente", bg: "bg-red-50", text: "text-red-700", ring: "ring-red-200", dot: "bg-red-500" }
+  low: { bg: "bg-slate-50", text: "text-slate-600", ring: "ring-slate-200", dot: "bg-slate-400" },
+  medium: { bg: "bg-amber-50", text: "text-amber-700", ring: "ring-amber-200", dot: "bg-amber-500" },
+  high: { bg: "bg-orange-50", text: "text-orange-700", ring: "ring-orange-200", dot: "bg-orange-500" },
+  urgent: { bg: "bg-red-50", text: "text-red-700", ring: "ring-red-200", dot: "bg-red-500" }
 };
 
 export default function Tickets() {
   const [tickets, setTickets] = useState([]);
-  const [filters, setFilters] = useState({ status: "", priority: "", category: "" });
+  const [filters, setFilters] = useState({ status: "", priority: "", category_id: "", source: "" });
+  const [quickFilter, setQuickFilter] = useState("");
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -39,9 +43,11 @@ export default function Tickets() {
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({});
   const [stats, setStats] = useState({ total: 0, open: 0, in_progress: 0, resolved: 0 });
+  const [categories, setCategories] = useState([]);
   const { user } = useAuth();
+  const { t, formatDate } = useSettings();
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'sales';
   
 
   const fetchTickets = useCallback(async () => {
@@ -49,9 +55,12 @@ export default function Tickets() {
     try {
       const response = await api.get("/tickets", {
         params: {
+          quick_filter: quickFilter || undefined,
           status: filters.status || undefined,
           priority: filters.priority || undefined,
-          category: filters.category || undefined,
+          category_id: filters.category_id || undefined,
+          source: filters.source || undefined,
+
           search: searchText || undefined,
           page,
         }
@@ -64,7 +73,15 @@ export default function Tickets() {
     } finally {
       setLoading(false);
     }
-  }, [filters, searchText, page]);
+  }, [filters, quickFilter, searchText, page, isAdmin]);
+
+  useEffect(() => {
+    api.get('/ticket-categories').then((res) => {
+      setCategories(res.data.data || res.data || []);
+    }).catch(() => {});
+
+
+  }, []);
 
   useEffect(() => {
     Promise.resolve().then(fetchTickets);
@@ -96,10 +113,10 @@ export default function Tickets() {
 
   const handleDelete = async (id) => {
     if (!isAdmin) {
-      alert("Seul un administrateur peut supprimer un ticket");
+      alert(t('tickets.no_delete_permission'));
       return;
     }
-    if (!window.confirm("Voulez-vous vraiment supprimer ce ticket ?")) return;
+    if (!window.confirm(t('tickets.delete_confirm'))) return;
     try {
       await api.delete(`/tickets/${id}`);
       fetchTickets();
@@ -109,23 +126,14 @@ export default function Tickets() {
   };
 
   const resetFilters = () => {
-    setFilters({ status: "", priority: "", category: "" });
+    setFilters({ status: "", priority: "", category_id: "", source: "" });
+    setQuickFilter("");
     setSearchText("");
     setPage(1);
   };
 
-  const formatDate = (date) => {
-    if (!date) return "";
-    return new Date(date).toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:bg-none transition-colors duration-300">
       <div className="p-6 lg:p-8">
         <div className="max-w-[1600px] mx-auto">
 
@@ -133,19 +141,19 @@ export default function Tickets() {
           <div className="mb-8">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div>
-                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-                  Tickets Support
-                </h1>
-                <p className="text-slate-500 mt-1">
-                  {isAdmin ? "Gestion complète des tickets" : "Mes tickets assignés"}
-                </p>
+                  <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                    {t('tickets.title')}
+                  </h1>
+                  <p className="text-slate-500 mt-1">
+                    {isAdmin ? t('tickets.admin_desc') : t('tickets.user_desc')}
+                  </p>
               </div>
               <button
                 onClick={handleCreateTicket}
                 className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
-                Nouveau ticket
+                  {t('tickets.new_ticket')}
               </button>
             </div>
 
@@ -154,7 +162,7 @@ export default function Tickets() {
               <div className="bg-white rounded-2xl p-5 border shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Tous les tickets</p>
+                    <p className="text-slate-500 text-sm font-medium">{t('tickets.all_tickets')}</p>
                     <p className="text-3xl font-bold text-slate-800 mt-1">{stats.total}</p>
                   </div>
                   <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -166,7 +174,7 @@ export default function Tickets() {
               <div className="bg-white rounded-2xl p-5 border shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Ouverts</p>
+                    <p className="text-slate-500 text-sm font-medium">{t('tickets.open')}</p>
                     <p className="text-3xl font-bold text-amber-600 mt-1">{stats.open}</p>
                   </div>
                   <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
@@ -178,7 +186,7 @@ export default function Tickets() {
               <div className="bg-white rounded-2xl p-5 border shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">En cours</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t('tickets.in_progress')}</p>
                     <p className="text-3xl font-bold text-blue-600 mt-1">{stats.in_progress}</p>
                   </div>
                   <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -190,7 +198,7 @@ export default function Tickets() {
               <div className="bg-white rounded-2xl p-5 border shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Résolus</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t('tickets.resolved')}</p>
                     <p className="text-3xl font-bold text-emerald-600 mt-1">{stats.resolved}</p>
                   </div>
                   <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
@@ -209,7 +217,7 @@ export default function Tickets() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Rechercher un ticket..."
+                    placeholder={t('tickets.search')}
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 outline-none"
@@ -221,10 +229,12 @@ export default function Tickets() {
                     onChange={(e) => setFilters({ ...filters, status: e.target.value })}
                     className="px-3 py-2.5 rounded-xl border text-sm outline-none"
                   >
-                    <option value="">Tous statuts</option>
-                    <option value="open">Ouvert</option>
-                    <option value="in_progress">En cours</option>
-                    <option value="resolved">Résolu</option>
+                      <option value="">{t('tickets.all_statuses')}</option>
+                      <option value="open">{t('status.open')}</option>
+                      <option value="in_progress">{t('status.in_progress')}</option>
+                      <option value="waiting_customer">{t('status.waiting_customer')}</option>
+                      <option value="resolved">{t('status.resolved')}</option>
+                      <option value="closed">{t('status.closed')}</option>
                   </select>
 
                   <select
@@ -232,22 +242,66 @@ export default function Tickets() {
                     onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
                     className="px-3 py-2.5 rounded-xl border text-sm outline-none"
                   >
-                    <option value="">Toutes priorités</option>
-                    <option value="low">Basse</option>
-                    <option value="medium">Moyenne</option>
-                    <option value="high">Haute</option>
-                    <option value="urgent">Urgente</option>
+                      <option value="">{t('tickets.all_priorities')}</option>
+                      <option value="low">{t('priority.low')}</option>
+                      <option value="medium">{t('priority.medium')}</option>
+                      <option value="high">{t('priority.high')}</option>
+                      <option value="urgent">{t('priority.urgent')}</option>
+                    </select>
+
+                  <select
+                    value={filters.category_id}
+                    onChange={(e) => setFilters({ ...filters, category_id: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border text-sm outline-none"
+                  >
+                      <option value="">{t('tickets.all_categories')}</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
                   </select>
 
-                  {(filters.status || filters.priority || searchText) && (
+                  <select
+                    value={filters.source}
+                    onChange={(e) => setFilters({ ...filters, source: e.target.value })}
+                    className="px-3 py-2.5 rounded-xl border text-sm outline-none"
+                  >
+                      <option value="">{t('tickets.all_sources')}</option>
+                      <option value="website">{t('source.website')}</option>
+                      <option value="api">{t('source.api')}</option>
+                      <option value="email">{t('source.email')}</option>
+                      <option value="phone">{t('source.phone')}</option>
+                      <option value="chat">{t('source.chat')}</option>
+                      <option value="manual">{t('source.manual')}</option>
+                  </select>
+
+                  {(filters.status || filters.priority || filters.category_id || filters.source || quickFilter || searchText) && (
                     <button onClick={resetFilters} className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm">
                       <X className="w-3.5 h-3.5 inline mr-1" />
-                      Réinitialiser
+                      {t('common.reset')}
                     </button>
                   )}
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-6">
+            {[
+              { key: '', label: t('tickets.all_tickets') },
+              { key: 'my_tickets', label: t('tickets.filter_mine') },
+              { key: 'assigned_to_me', label: t('tickets.filter_assigned') },
+              { key: 'open_tickets', label: t('tickets.filter_open') },
+              { key: 'in_progress_tickets', label: t('tickets.filter_in_progress') },
+              { key: 'closed_tickets', label: t('tickets.filter_closed') },
+            ].map((item) => (
+              <button
+                key={item.key || 'all'}
+                onClick={() => { setQuickFilter(item.key); setPage(1); }}
+                className={`px-4 py-2 rounded-full text-sm font-medium border transition ${quickFilter === item.key ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'}`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           {/* Liste des tickets */}
@@ -256,21 +310,23 @@ export default function Tickets() {
               <table className="w-full">
                 <thead className="bg-slate-50 border-b">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Ticket</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Client</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Sujet</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Statut</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Priorité</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Créé par</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Date</th>
-                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('tickets.ticket_column')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.client')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('tickets.subject_column')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.status')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.priority')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.category')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.source')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('tickets.created_by_column')}</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase">{t('common.date')}</th>
+                      <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {loading ? (
-                    <tr><td colSpan="8" className="px-6 py-12 text-center">Chargement...</td></tr>
+                    <tr><td colSpan="10" className="px-6 py-12 text-center">{t('common.loading')}</td></tr>
                   ) : tickets.length === 0 ? (
-                    <tr><td colSpan="8" className="px-6 py-12 text-center">Aucun ticket trouvé</td></tr>
+                    <tr><td colSpan="10" className="px-6 py-12 text-center">{t('tickets.no_tickets')}</td></tr>
                   ) : (
                     tickets.map((ticket) => {
                       const statusStyle = statusConfig[ticket.status] || statusConfig.open;
@@ -292,21 +348,23 @@ export default function Tickets() {
                           <td className="px-6 py-4">
                             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${statusStyle.bg} ${statusStyle.text}`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`}></span>
-                              {statusStyle.label}
+                              {t('status.' + ticket.status)}
                             </span>
                           </td>
                           <td className="px-6 py-4">
                             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${priorityStyle.bg} ${priorityStyle.text}`}>
-                              {priorityStyle.label}
+                              {t('priority.' + ticket.priority)}
                             </span>
                           </td>
+                          <td className="px-6 py-4 text-sm text-slate-600">{ticket.category_label || ticket.category || '-'}</td>
+                          <td className="px-6 py-4 text-sm text-slate-600">{ticket.source_label || ticket.source || '-'}</td>
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-1.5">
                               <User className="w-3.5 h-3.5 text-slate-400" />
                               <span className="text-sm text-slate-600">{ticket.creator?.name || '-'}</span>
-                              {ticket.created_by_type === 'client' && (
-                                <span className="text-xs text-slate-400">(client)</span>
-                              )}
+                                {ticket.created_by_type === 'client' && (
+                                  <span className="text-xs text-slate-400">({t('common.client')})</span>
+                                )}
                             </div>
                           </td>
                           <td className="px-6 py-4 text-sm text-slate-500">{formatDate(ticket.created_at)}</td>
@@ -316,19 +374,17 @@ export default function Tickets() {
                                 <button
                                   onClick={() => handleReply(ticket)}
                                   className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
-                                  title="Répondre au client"
+                                  title={t('tickets.reply')}
                                 >
                                   <Send className="w-4 h-4" />
                                 </button>
                               )}
-                              <button onClick={() => handleEdit(ticket)} className="p-2 rounded-lg text-amber-600 hover:bg-amber-50">
+                              <PermissionGuard action="edit"><button onClick={() => handleEdit(ticket)} className="p-2 rounded-lg text-amber-600 hover:bg-amber-50">
                                 <Edit2 className="w-4 h-4" />
-                              </button>
-                              {isAdmin && (
-                                <button onClick={() => handleDelete(ticket.id)} className="p-2 rounded-lg text-red-600 hover:bg-red-50">
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              )}
+                              </button></PermissionGuard>
+                              <PermissionGuard action="delete"><button onClick={() => handleDelete(ticket.id)} className="p-2 rounded-lg text-red-600 hover:bg-red-50">
+                                <Trash2 className="w-4 h-4" />
+                              </button></PermissionGuard>
                             </div>
                           </td>
                         </tr>
@@ -342,10 +398,10 @@ export default function Tickets() {
             {/* Pagination */}
             {meta.last_page > 1 && (
               <div className="px-6 py-4 border-t flex items-center justify-between bg-slate-50/30">
-                <div className="text-sm text-slate-500">Page {page} sur {meta.last_page}</div>
+                <div className="text-sm text-slate-500">{t('common.page')} {page} {t('common.of')} {meta.last_page}</div>
                 <div className="flex gap-2">
-                  <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page <= 1} className="px-3 py-1.5 rounded-lg border disabled:opacity-50">Précédent</button>
-                  <button onClick={() => setPage(p => Math.min(meta.last_page, p+1))} disabled={page >= meta.last_page} className="px-3 py-1.5 rounded-lg border disabled:opacity-50">Suivant</button>
+                  <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page <= 1} className="px-3 py-1.5 rounded-lg border disabled:opacity-50">{t('common.previous')}</button>
+                  <button onClick={() => setPage(p => Math.min(meta.last_page, p+1))} disabled={page >= meta.last_page} className="px-3 py-1.5 rounded-lg border disabled:opacity-50">{t('common.next')}</button>
                 </div>
               </div>
             )}

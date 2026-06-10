@@ -11,9 +11,12 @@ class Product extends Model
 
     protected $fillable = [
         'name',
-        'price',
+        'type',
+        'billing_type',
         'description',
+        'price',
         'image_url',
+        'status',
     ];
 
     protected $casts = [

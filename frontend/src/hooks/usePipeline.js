@@ -79,6 +79,13 @@ export const usePipeline = (startDate, endDate) => {
             // تحديث البيانات بعد التحرك
             await fetchPipeline();
             await fetchStats();
+
+            window.dispatchEvent(new CustomEvent('leadUpdated', {
+                detail: {
+                    leadId,
+                    status: targetStageName === 'Converti' ? 'converted' : 'updated'
+                }
+            }));
             
             return true;
         } catch (err) {

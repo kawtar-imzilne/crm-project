@@ -1,65 +1,47 @@
 <?php
-// app/Http/Controllers/Api/TicketController.php
 
 namespace App\Http\Controllers\Api;
-use App\Mail\TicketSolutionMail;
-use App\Models\Ticket;
-use App\Models\Client;
-use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreTicketNoteRequest;
+use App\Http\Requests\StoreTicketReplyRequest;
+use App\Http\Requests\StoreTicketRequest;
+use App\Http\Requests\UpdateTicketRequest;
+use App\Models\Ticket;
+use App\Services\TicketService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class TicketController extends Controller
 {
-    /**
-     * Liste des tickets (avec filtres selon rôle)
-     */
+    public function __construct(protected TicketService $tickets)
+    {
+    }
+
     public function index(Request $request)
     {
-        $user = auth()->user();
-        $query = Ticket::with(['client', 'creator', 'assignedTo', 'resolver']);
-        
-        // Filtres
-        if ($request->status) {
-            $query->where('status', $request->status);
-        }
-        if ($request->priority) {
-            $query->where('priority', $request->priority);
-        }
-        if ($request->category) {
-            $query->where('category', $request->category);
-        }
-        if ($request->assigned_to) {
-            $query->where('assigned_to', $request->assigned_to);
-        }
-        
-        // Si support simple, voir seulement ses tickets assignés
-        if ($user->role === 'support') {
-            $query->where('assigned_to', $user->id);
-        }
-        
-        if ($request->search) {
-            $query->where(function($q) use ($request) {
-                $q->where('subject', 'like', "%{$request->search}%")
-                  ->orWhere('ticket_number', 'like', "%{$request->search}%")
-                  ->orWhereHas('client', function($cq) use ($request) {
-                      $cq->where('name', 'like', "%{$request->search}%");
-                  });
+        Gate::authorize('viewAny', Ticket::class);
+
+        $page = (int) $request->integer('page', 1);
+        $perPage = (int) $request->integer('per_page', 10);
+
+        $tickets = $this->tickets->paginate($request->all(), $perPage);
+
+        $statsQuery = Ticket::query();
+        if (auth()->user()->role === 'support') {
+            $statsQuery->where(function ($q) {
+                $q->where('assigned_agent_id', auth()->id())->orWhere('created_by', auth()->id());
             });
         }
-        
-        $tickets = $query->orderBy('created_at', 'desc')->paginate($request->per_page ?? 10);
-        
-        // Statistiques
+
         $stats = [
-            'total' => Ticket::count(),
-            'open' => Ticket::where('status', 'open')->count(),
-            'in_progress' => Ticket::where('status', 'in_progress')->count(),
-            'resolved' => Ticket::where('status', 'resolved')->count(),
+            'total' => $statsQuery->count(),
+            'open' => (clone $statsQuery)->where('status', 'open')->count(),
+            'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
+            'resolved' => (clone $statsQuery)->where('status', 'resolved')->count(),
+            'closed' => (clone $statsQuery)->where('status', 'closed')->count(),
         ];
-        
+
         return response()->json([
             'data' => $tickets->items(),
             'meta' => [
@@ -68,169 +50,152 @@ class TicketController extends Controller
                 'per_page' => $tickets->perPage(),
                 'total' => $tickets->total(),
             ],
-            'stats' => $stats
+            'stats' => $stats,
         ]);
     }
 
-    /**
-     * Créer un ticket (par support après appel client)
-     */
-    public function store(Request $request)
+    public function store(StoreTicketRequest $request)
     {
-        $validated = $request->validate([
-            'client_id' => 'required|exists:clients,id',
-            'subject' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'priority' => 'required|in:low,medium,high,urgent',
-            'category' => 'required|string',
-            'assigned_to' => 'nullable|exists:users,id',
-        ]);
-        
-        $user = auth()->user();
-        
-        $ticket = Ticket::create([
-            'client_id' => $validated['client_id'],
-            'subject' => $validated['subject'],
-            'description' => $validated['description'],
-            'priority' => $validated['priority'],
-            'category' => $validated['category'],
-            'status' => 'open',
-            'created_by' => $user->id,
-            'created_by_type' => $user->role === 'client' ? 'client' : 'support',
-            'assigned_to' => $validated['assigned_to'] ?? null,
-        ]);
-        
-        return response()->json($ticket->load(['client', 'creator', 'assignedTo']), 201);
+        Gate::authorize('create', Ticket::class);
+
+        $ticket = $this->tickets->create($request->validated(), auth()->user());
+
+        return response()->json($ticket, 201);
     }
 
-    /**
-     * Détail d'un ticket
-     */
-    public function show($id)
+    public function show(Ticket $ticket)
     {
-        $ticket = Ticket::with(['client', 'creator', 'assignedTo', 'resolver', 'messages.sender'])
-            ->findOrFail($id);
-        
-        return response()->json($ticket);
+        Gate::authorize('view', $ticket);
+
+        return response()->json($ticket->load([
+            'client', 'creator', 'assignedAgent', 'resolver', 'categoryModel',
+            'messages.sender', 'messages.attachments', 'attachments', 'histories.actor', 'latestMessage',
+        ]));
     }
 
-    /**
-     * Mettre à jour un ticket (statut, priorité, assignation)
-     */
-    public function update(Request $request, $id)
+    public function update(UpdateTicketRequest $request, Ticket $ticket)
     {
-        $ticket = Ticket::findOrFail($id);
-        $user = auth()->user();
-        
-        $validated = $request->validate([
-            'status' => 'sometimes|in:open,in_progress,resolved,closed',
-            'priority' => 'sometimes|in:low,medium,high,urgent',
-            'assigned_to' => 'nullable|exists:users,id',
-            'solution' => 'nullable|string',
-        ]);
-        
-        $ticket->update($validated);
-        
-        return response()->json($ticket->load(['client', 'creator', 'assignedTo', 'resolver']));
+        Gate::authorize('update', $ticket);
+
+        $updated = $this->tickets->update($ticket, $request->validated(), auth()->user());
+
+        return response()->json($updated);
     }
 
-    /**
-     * Envoyer la solution au client par EMAIL
-     */
-   // Modifier la méthode sendSolution
-public function sendSolution(Request $request, $id)
-{
-    $validated = $request->validate([
-        'solution' => 'required|string',
-    ]);
-    
-    $ticket = Ticket::with('client')->findOrFail($id);
-    $user = auth()->user();
-    
-    // Sauvegarder la solution
-    $ticket->update([
-        'solution' => $validated['solution'],
-        'status' => 'resolved',
-        'resolved_by' => $user->id,
-        'resolved_at' => now(),
-        'email_sent_at' => now(),
-    ]);
-    
-    // Envoyer l'email avec Mailable
-    try {
-        Mail::to($ticket->client->contact_email)->send(new TicketSolutionMail($ticket, $validated['solution']));
-        
-        return response()->json([
-            'message' => 'Solution envoyée par email au client',
-            'ticket' => $ticket
-        ]);
-    } catch (\Exception $e) {
-        \Log::error('Erreur envoi email: ' . $e->getMessage());
-        
-        return response()->json([
-            'message' => 'Ticket résolu mais email non envoyé: ' . $e->getMessage(),
-            'ticket' => $ticket
-        ], 500);
-    }
-}
-
-    /**
-     * Ajouter un message interne (visible seulement dans le CRM)
-     */
-    public function addMessage(Request $request, $id)
+    public function destroy(Ticket $ticket)
     {
-        $validated = $request->validate([
-            'message' => 'required|string',
-        ]);
-        
-        $ticket = Ticket::findOrFail($id);
-        
-        $message = $ticket->messages()->create([
-            'message' => $validated['message'],
-            'sender_id' => auth()->id(),
-            'sender_type' => 'App\Models\User',
-            'is_internal' => true, // Message interne, pas envoyé au client
-        ]);
-        
-        return response()->json($message->load('sender'), 201);
-    }
+        Gate::authorize('delete', $ticket);
 
-    /**
-     * Supprimer un ticket (admin seulement)
-     */
-    public function destroy($id)
-    {
-        $user = auth()->user();
-        
-        if (!in_array($user->role, ['admin', 'super_admin'])) {
-            return response()->json(['message' => 'Non autorisé'], 403);
-        }
-        
-        $ticket = Ticket::findOrFail($id);
         $ticket->delete();
-        
+
         return response()->json(['message' => 'Ticket supprimé']);
     }
 
-    /**
-     * Statistiques pour dashboard
-     */
+    public function recent(Request $request)
+    {
+        Gate::authorize('viewAny', Ticket::class);
+
+        $query = Ticket::with(['client', 'assignedAgent', 'latestMessage'])->latest();
+
+        if (auth()->user()->role === 'support') {
+            $query->where(function ($q) {
+                $q->where('assigned_agent_id', auth()->id())->orWhere('created_by', auth()->id());
+            });
+        }
+
+        return response()->json([
+            'data' => $query
+                ->limit($request->integer('limit', 5))
+                ->get(),
+        ]);
+    }
+
     public function stats()
     {
-        $user = auth()->user();
-        
+        Gate::authorize('viewAny', Ticket::class);
+
         $query = Ticket::query();
-        
-        if ($user->role === 'support') {
-            $query->where('assigned_to', $user->id);
+
+        if (auth()->user()->role === 'support') {
+            $query->where(function ($q) {
+                $q->where('assigned_agent_id', auth()->id())->orWhere('created_by', auth()->id());
+            });
         }
-        
+
         return response()->json([
             'total' => $query->count(),
             'open' => (clone $query)->where('status', 'open')->count(),
             'in_progress' => (clone $query)->where('status', 'in_progress')->count(),
             'resolved' => (clone $query)->where('status', 'resolved')->count(),
-            'my_tickets' => Ticket::where('assigned_to', $user->id)->count(),
+            'closed' => (clone $query)->where('status', 'closed')->count(),
+            'my_tickets' => Ticket::where('created_by', auth()->id())->count(),
         ]);
+    }
+
+    public function updateStatus(Request $request, Ticket $ticket)
+    {
+        Gate::authorize('update', $ticket);
+
+        $data = $request->validate([
+            'status' => ['required', 'in:open,in_progress,waiting_for_customer,resolved,closed'],
+        ]);
+
+        return response()->json($this->tickets->update($ticket, $data, auth()->user()));
+    }
+
+    public function addMessage(StoreTicketNoteRequest $request, Ticket $ticket)
+    {
+        Gate::authorize('note', $ticket);
+
+        $message = $this->tickets->addInternalNote($ticket, $request->validated(), auth()->user());
+
+        return response()->json($message, 201);
+    }
+
+    public function addReply(StoreTicketReplyRequest $request, Ticket $ticket)
+    {
+        Gate::authorize('reply', $ticket);
+
+        $message = $this->tickets->addReply($ticket, $request->validated(), auth()->user());
+
+        return response()->json($message, 201);
+    }
+
+    public function sendSolution(StoreTicketReplyRequest $request, Ticket $ticket)
+    {
+        Gate::authorize('reply', $ticket);
+
+        $message = $this->tickets->addReply($ticket, $request->validated(), auth()->user());
+
+        return response()->json([
+            'message' => 'Solution envoyée par email au client',
+            'ticket' => $ticket->fresh(['client', 'assignedTo', 'messages', 'histories']),
+            'reply' => $message,
+        ]);
+    }
+
+    public function timeline(Ticket $ticket)
+    {
+        Gate::authorize('view', $ticket);
+
+        return response()->json([
+            'messages' => $ticket->messages()->with(['sender', 'attachments'])->latest()->get(),
+            'histories' => $ticket->histories()->with('actor')->latest()->get(),
+            'attachments' => $ticket->attachments()->latest()->get(),
+        ]);
+    }
+
+    public function attach(Request $request, Ticket $ticket)
+    {
+        Gate::authorize('update', $ticket);
+
+        $data = $request->validate([
+            'attachments' => ['required', 'array'],
+            'attachments.*' => ['file', 'max:10240'],
+        ]);
+
+        $stored = $this->tickets->attachFiles($ticket, $data['attachments'], auth()->user());
+
+        return response()->json(['data' => $stored], 201);
     }
 }

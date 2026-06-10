@@ -1,0 +1,90 @@
+﻿import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import api from "../services/api";
+import { useSettings } from "../context/SettingsContext";
+import {
+  CheckCircle, AlertCircle, LogIn, ArrowRight, Loader
+} from "lucide-react";
+
+export default function EmailVerified() {
+  const { t } = useSettings();
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    const token = searchParams.get("token");
+    const email = searchParams.get("email");
+
+    if (!token || !email) {
+      setStatus("error");
+      return;
+    }
+
+    api.post("/auth/verify-email", { token, email })
+      .then(() => setStatus("success"))
+      .catch(() => setStatus("error"));
+  }, [searchParams]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-4">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-emerald-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse animation-delay-2000"></div>
+      </div>
+
+      <div className="w-full max-w-md">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 lg:p-10 text-center">
+          {status === "loading" ? (
+            <>
+              <div className="w-20 h-20 bg-gradient-to-r from-slate-400 to-slate-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <div className="w-10 h-10 border-3 border-white border-t-transparent rounded-full animate-spin" />
+              </div>
+              <h1 className="text-2xl font-bold text-slate-800 mb-3">{t('auth.verify_loading')}</h1>
+              <p className="text-slate-500">{t('auth.verify_email_loading')}</p>
+            </>
+          ) : status === "success" ? (
+            <>
+              <div className="w-20 h-20 bg-gradient-to-r from-emerald-500 to-green-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/30">
+                <CheckCircle className="w-10 h-10 text-white" />
+              </div>
+              <h1 className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-emerald-700 to-green-600 bg-clip-text text-transparent mb-3">
+                {t('auth.email_confirmed_title')}
+              </h1>
+              <p className="text-slate-500 mb-8">{t('auth.email_confirmed_subtitle')}</p>
+              <Link
+                to="/login"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 text-white font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2"
+              >
+                <LogIn className="w-5 h-5" />
+                {t('auth.go_to_login')}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="w-20 h-20 bg-gradient-to-r from-red-500 to-rose-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-red-500/30">
+                <AlertCircle className="w-10 h-10 text-white" />
+              </div>
+              <h1 className="text-2xl lg:text-3xl font-bold text-red-700 mb-3">
+                {t('auth.link_invalid_title')}
+              </h1>
+              <p className="text-slate-500 mb-8">{t('auth.link_invalid_subtitle')}</p>
+              <Link
+                to="/login"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2"
+              >
+                <LogIn className="w-5 h-5" />
+                {t('auth.go_to_login')}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      <style>{`
+        .animation-delay-2000 { animation-delay: 2s; }
+      `}</style>
+    </div>
+  );
+}

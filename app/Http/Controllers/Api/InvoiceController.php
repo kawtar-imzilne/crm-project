@@ -2,26 +2,29 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\InvoicesExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreInvoiceRequest;
 use App\Http\Requests\UpdateInvoiceRequest;
 use App\Http\Resources\InvoiceResource;
 use App\Models\Invoice;
 use App\Services\BillingService;
+use App\Services\InvoiceEmailService;
+use App\Services\InvoicePdfService;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class InvoiceController extends Controller
 {
-    public function __construct(protected BillingService $billingService)
-    {
-    }
+    public function __construct(
+        protected BillingService $billingService,
+        protected InvoicePdfService $pdfService,
+        protected InvoiceEmailService $emailService,
+    ) {}
 
-    /**
-     * Liste des factures avec filtres (statut, client, recherche)
-     */
     public function index(Request $request)
     {
-        $query = Invoice::with(['client', 'items.product', 'payments']);
+        $query = Invoice::with(['client', 'items.product', 'payments', 'subscription']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -33,21 +36,24 @@ class InvoiceController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('client', function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('invoice_number', 'like', "%{$search}%")
+                    ->orWhereHas('client', fn ($q) => $q->where('name', 'like', "%{$search}%"));
             });
         }
 
-        $invoices = $query->latest()->paginate(10);
+        if ($request->boolean('export')) {
+            $invoices = $query->get();
+
+            return Excel::download(new InvoicesExport($invoices->toArray()), 'invoices.xlsx');
+        }
+
+        $perPage = $request->input('per_page', 10);
+        $invoices = $query->latest()->paginate($perPage);
 
         return InvoiceResource::collection($invoices);
     }
 
-    /**
-     * Créer une facture manuellement (si nécessaire)
-     * Normalement, les factures sont générées automatiquement par l'abonnement.
-     * On garde cette méthode pour l'administration exceptionnelle.
-     */
     public function store(StoreInvoiceRequest $request)
     {
         $invoice = $this->billingService->createInvoiceFromData($request->validated());
@@ -55,19 +61,16 @@ class InvoiceController extends Controller
         return new InvoiceResource($invoice);
     }
 
-    /**
-     * Détail d'une facture avec ses lignes et paiements
-     */
     public function show($id)
     {
-        $invoice = Invoice::with(['client', 'items.product', 'payments'])->findOrFail($id);
+        $invoice = Invoice::with([
+            'client', 'items.product', 'payments', 'subscription',
+            'activityLogs.causer',
+        ])->findOrFail($id);
 
         return new InvoiceResource($invoice);
     }
 
-    /**
-     * Mettre à jour une facture (statut, dates, etc.)
-     */
     public function update(UpdateInvoiceRequest $request, $id)
     {
         $invoice = Invoice::findOrFail($id);
@@ -76,15 +79,12 @@ class InvoiceController extends Controller
         return new InvoiceResource($invoice->load(['client', 'items.product', 'payments']));
     }
 
-    /**
-     * Supprimer une facture (uniquement si aucun paiement n'est associé)
-     */
     public function destroy($id)
     {
         $invoice = Invoice::findOrFail($id);
 
         if ($invoice->payments()->exists()) {
-            return response()->json(['error' => 'Impossible de supprimer une facture qui a des paiements.'], 422);
+            return response()->json(['error' => 'Cannot delete invoice with payments.'], 422);
         }
 
         $invoice->delete();
@@ -92,9 +92,46 @@ class InvoiceController extends Controller
         return response()->json(null, 204);
     }
 
-    /**
-     * Check for overdue invoices (for testing late payments)
-     */
+    public function downloadPdf($id)
+    {
+        $invoice = Invoice::with(['client', 'items.product', 'payments', 'subscription'])->findOrFail($id);
+
+        return $this->pdfService->generatePdf($invoice);
+    }
+
+    public function sendEmail(Request $request, $id)
+    {
+        $invoice = Invoice::with(['client', 'items.product', 'payments', 'subscription.product'])->findOrFail($id);
+
+        $customerEmail = $invoice->client?->contact_email;
+
+        if ($request->filled('email')) {
+            $request->validate(['email' => 'email']);
+            $customerEmail = $request->email;
+        }
+
+        if (empty($customerEmail)) {
+            return response()->json([
+                'error' => 'No customer email available',
+                'requires_email' => true,
+                'message' => 'Please provide an email address',
+            ], 422);
+        }
+
+        $sent = $this->emailService->sendInvoice($invoice, $customerEmail);
+
+        if ($sent) {
+            if ($invoice->status === 'pending') {
+                $invoice->update(['status' => 'sent']);
+                $this->billingService->logActivity($invoice, 'email_sent', 'Invoice sent to '.$customerEmail);
+            }
+
+            return response()->json(['message' => 'Invoice sent successfully']);
+        }
+
+        return response()->json(['error' => 'Failed to send invoice'], 500);
+    }
+
     public function checkOverdue(Request $request)
     {
         $overdueInvoices = Invoice::where('due_date', '<', now())

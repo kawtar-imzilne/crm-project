@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import { useSettings } from "../../context/SettingsContext";
 import {
   UserPlus,
   Building2,
@@ -7,6 +8,7 @@ import {
   Mail,
   Phone,
   Tag,
+  Flag,
   User,
   CheckCircle,
   AlertCircle,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 
 export default function ClientForm({ client, onCancel, onSuccess, onSubmit, loading: externalLoading }) {
+  const { t } = useSettings();
   const [form, setForm] = useState({
     name: "",
     city: "",
@@ -70,21 +73,21 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
 
   const validate = () => {
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = "Nom de l'entreprise est obligatoire";
+    if (!form.name.trim()) newErrors.name = t('lead_form.name_required');
     if (form.contact_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contact_email)) {
-      newErrors.contact_email = "Email invalide";
+      newErrors.contact_email = t('lead_form.invalid_email');
     }
     if (form.contact_phone) {
       const cleanPhone = form.contact_phone.replace(/\s+/g, "");
       if (!/^(?:\+212|0)([5-7]\d{8})$/.test(cleanPhone)) {
-        newErrors.contact_phone = "Numéro invalide (ex: +212612345678)";
+        newErrors.contact_phone = t('lead_form.invalid_phone');
       }
     }
     if (!form.status) {
-      newErrors.status = "Le statut est obligatoire";
+      newErrors.status = t('validation.required');
     }
     if (!form.priority) {
-      newErrors.priority = "La priorité est obligatoire";
+      newErrors.priority = t('validation.required');
     }
     return newErrors;
   };
@@ -123,7 +126,7 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
         });
         setErrors(apiErrors);
       } else {
-        setErrors({ submit: isEditing ? "Erreur lors de la modification du client" : "Erreur lors de l'ajout du client" });
+        setErrors({ submit: isEditing ? t('lead_form.edit_error') : t('lead_form.create_error') });
       }
     } finally {
       setLoading(false);
@@ -141,10 +144,10 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
             </div>
             <div>
               <h2 className="text-lg font-bold text-gray-900">
-                {isEditing ? "Modifier le client" : "Ajouter un client"}
+                {isEditing ? t('clients.edit_title') : t('clients.new_client')}
               </h2>
               <p className="text-xs text-gray-500">
-                {isEditing ? "Mettre à jour les informations du client" : "Créer un nouveau client rapidement"}
+                {isEditing ? t('clients.edit_subtitle') : t('clients.new_subtitle')}
               </p>
             </div>
           </div>
@@ -158,7 +161,7 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
           <div className="bg-green-50 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
             <CheckCircle className="text-green-500" size={20} />
             <span className="text-green-700 font-medium">
-              {isEditing ? "Client modifié avec succès ✓" : "Client enregistré avec succès ✓"}
+              {isEditing ? t('lead_form.edit_success') : t('lead_form.create_success')}
             </span>
           </div>
         )}
@@ -176,12 +179,12 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
           <div className="p-4 rounded-lg border border-gray-200 bg-white">
             <h3 className="flex items-center gap-2 text-blue-700 font-bold mb-4">
               <Building2 size={20} />
-              Informations générales
+              {t('lead_form.general_section')}
             </h3>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Nom de l'entreprise <span className="text-red-500">*</span>
+                  {t('lead_form.company_name')} <span className="text-red-500">*</span>
                 </label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.name ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
@@ -191,21 +194,21 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     name="name"
                     value={form.name}
                     onChange={handleChange}
-                    placeholder="Ex: Entreprise ABC"
+                    placeholder={t('lead_form.company_placeholder')}
                     className="w-full bg-transparent outline-none text-gray-700"
                   />
                 </div>
                 {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
               </div>
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Ville</label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.city_label')}</label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <MapPin className="text-indigo-500 flex-shrink-0" size={18} />
                   <input
                     name="city"
                     value={form.city}
                     onChange={handleChange}
-                    placeholder="Ex: Casablanca"
+                    placeholder={t('lead_form.city_placeholder')}
                     className="w-full bg-transparent outline-none text-gray-700"
                   />
                 </div>
@@ -217,24 +220,24 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
           <div className="p-4 rounded-lg border border-green-100 bg-white">
             <h3 className="flex items-center gap-2 text-green-700 font-bold mb-4">
               <Mail size={20} />
-              Informations de contact
+              {t('lead_form.contact_section')}
             </h3>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Nom du contact</label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.contact_name')}</label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <User className="text-green-500 flex-shrink-0" size={18} />
                   <input
                     name="contact_name"
                     value={form.contact_name}
                     onChange={handleChange}
-                    placeholder="Ex: Jean Dupont"
+                    placeholder={t('lead_form.contact_placeholder')}
                     className="w-full bg-transparent outline-none text-gray-700"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Email</label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.email_label')}</label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.contact_email ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
                 }`}>
@@ -244,14 +247,14 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     type="email"
                     value={form.contact_email}
                     onChange={handleChange}
-                    placeholder="contact@entreprise.com"
+                    placeholder={t('lead_form.email_placeholder')}
                     className="w-full bg-transparent outline-none text-gray-700"
                   />
                 </div>
                 {errors.contact_email && <p className="text-red-500 text-xs mt-1">{errors.contact_email}</p>}
               </div>
               <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Téléphone</label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.phone_label')}</label>
                 <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
                   errors.contact_phone ? "border-red-400 bg-red-50" : "border-gray-200 bg-white hover:border-indigo-300"
                 }`}>
@@ -260,7 +263,7 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     name="contact_phone"
                     value={form.contact_phone}
                     onChange={handlePhoneChange}
-                    placeholder="+212 6 12 34 56 78"
+                    placeholder={t('lead_form.phone_placeholder')}
                     className="w-full bg-transparent outline-none text-gray-700"
                   />
                 </div>
@@ -273,11 +276,11 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
           <div className="p-4 rounded-lg border border-purple-100 bg-white">
             <h3 className="flex items-center gap-2 text-purple-700 font-bold mb-4">
               <Tag size={20} />
-              Statut, priorité et catégorie
+              {t('lead_form.status_label')}, {t('lead_form.priority_label')} {t('common.and')} {t('lead_form.category_label')}
             </h3>
             <div className="grid md:grid-cols-3 gap-4">
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Statut <span className="text-red-500">*</span></label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.status_label')} <span className="text-red-500">*</span></label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <Tag className="text-blue-500 flex-shrink-0" size={18} />
                   <select
@@ -286,15 +289,15 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     onChange={handleChange}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="in_progress">En progression</option>
-                    <option value="converted">Converti</option>
+                    <option value="in_progress">{t('clients.in_progress_status')}</option>
+                    <option value="converted">{t('clients.converted_status')}</option>
                   </select>
                 </div>
                 {errors.status && <p className="text-red-500 text-xs mt-1">{errors.status}</p>}
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Priorité <span className="text-red-500">*</span></label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.priority_label')} <span className="text-red-500">*</span></label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <Flag className="text-red-500 flex-shrink-0" size={18} />
                   <select
@@ -303,16 +306,16 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     onChange={handleChange}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="low">Basse</option>
-                    <option value="medium">Moyenne</option>
-                    <option value="high">Haute</option>
+                    <option value="low">{t('priority.low')}</option>
+                    <option value="medium">{t('priority.medium')}</option>
+                    <option value="high">{t('priority.high')}</option>
                   </select>
                 </div>
                 {errors.priority && <p className="text-red-500 text-xs mt-1">{errors.priority}</p>}
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Catégorie</label>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('lead_form.category_label')}</label>
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 hover:border-indigo-300 transition bg-white">
                   <Tag className="text-green-500 flex-shrink-0" size={18} />
                   <select
@@ -321,7 +324,7 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                     onChange={handleChange}
                     className="w-full bg-transparent outline-none text-gray-700"
                   >
-                    <option value="">Sélectionner une catégorie</option>
+                    <option value="">{t('lead_form.select_category')}</option>
                     {categories.map(cat => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
@@ -335,8 +338,8 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
           <div className="p-4 rounded-lg border border-amber-100 bg-white">
             <h3 className="flex items-center gap-2 text-amber-700 font-bold mb-4">
               <StickyNote size={18} />
-              Notes
-              <span className="text-xs font-normal text-gray-400 ml-2">(Optionnel)</span>
+              {t('common.notes')}
+              <span className="text-xs font-normal text-gray-400 ml-2">({t('common.optional')})</span>
             </h3>
             <div>
               <div className={`flex items-start gap-2 px-3 py-2 rounded-lg border-2 transition ${
@@ -347,14 +350,14 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
                   name="notes"
                   value={form.notes}
                   onChange={handleChange}
-                  placeholder="Ajoutez des notes, informations complémentaires, historique, etc..."
+                  placeholder={t('clients.notes_placeholder')}
                   rows="4"
                   className="w-full bg-transparent outline-none text-gray-700 resize-none"
                 />
               </div>
               <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
                 <StickyNote size={12} />
-                Vous pouvez ajouter des informations importantes sur ce client
+                {t('clients.notes_hint')}
               </p>
             </div>
           </div>
@@ -367,7 +370,7 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
               disabled={loading}
               className="px-5 py-2 border-2 border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
             >
-              Annuler
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -377,12 +380,12 @@ export default function ClientForm({ client, onCancel, onSuccess, onSubmit, load
               {loading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {isEditing ? "Modification..." : "Enregistrement..."}
+                  {isEditing ? t('lead_form.saving_edit') : t('lead_form.saving_new')}
                 </>
               ) : (
                 <>
                   <CheckCircle size={18} />
-                  {isEditing ? "Modifier" : "Enregistrer"}
+                  {isEditing ? t('common.edit') : t('common.save')}
                 </>
               )}
             </button>

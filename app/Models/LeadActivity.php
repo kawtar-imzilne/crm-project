@@ -22,7 +22,9 @@ class LeadActivity extends Model
         'reminder_at',
         'priority',
         'result',
-        'duration_minutes'
+        'duration_minutes',
+        'assigned_to', // ✅ Ajout de assigned_to
+
     ];
 
     protected $casts = [
@@ -38,7 +40,7 @@ class LeadActivity extends Model
     ];
 
     // Auto relations load (optional)
-    protected $with = ['user', 'lead'];
+    protected $with = ['user', 'lead', 'assignedTo'];
 
     // Relationships
     public function lead()
@@ -51,5 +53,9 @@ class LeadActivity extends Model
         return $this->belongsTo(User::class);
     }
     
+    public function assignedTo()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
     
 }

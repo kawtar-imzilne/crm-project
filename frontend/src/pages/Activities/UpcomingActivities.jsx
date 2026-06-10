@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { ClockIcon, CalendarIcon, ExclamationTriangleIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) => {
+  const { t, formatTime, formatDate } = useSettings();
   const [todayActivities, setTodayActivities] = useState([]);
   const [weekActivities, setWeekActivities] = useState([]);
 
@@ -65,25 +67,15 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
 
   const getTypeLabel = (type) => {
     const labels = {
-      call: 'Appel',
-      email: 'Email',
-      meeting: 'Réunion',
-      task: 'Tâche',
-      note: 'Note',
-      reunion: 'Réunion',
-      appel: 'Appel'
+      call: t('activities.call'),
+      email: t('activities.email'),
+      meeting: t('activities.meeting'),
+      task: t('activities.task'),
+      note: t('activities.note'),
+      reunion: t('activities.meeting'),
+      appel: t('activities.call')
     };
     return labels[type] || type;
-  };
-
-  const formatTime = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatDate = (dateStr) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
   const handleComplete = (activity) => {
@@ -103,7 +95,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
       <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-white rounded-t-xl">
         <h3 className="text-md font-semibold text-gray-900 flex items-center">
           <ClockIcon className="h-5 w-5 mr-2 text-indigo-600" />
-          Prochaines échéances – À ne pas manquer
+          {t('activities.upcoming_deadlines')}
           <span className="ml-2 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
             {todayActivities.length + weekActivities.length}
           </span>
@@ -117,7 +109,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
             <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
               <h4 className="text-xs font-semibold text-red-600 uppercase tracking-wide">
-                Aujourd'hui – {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
+                {t('activities.today')} – {formatDate(new Date())}
               </h4>
             </div>
             <div className="space-y-2">
@@ -136,7 +128,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
                         </span>
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
                           <ExclamationTriangleIcon className="h-3 w-3 mr-0.5" />
-                          Urgent
+                          {t('priority.urgent')}
                         </span>
                       </div>
                       {activity.description && (
@@ -163,7 +155,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
             <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
               <h4 className="text-xs font-semibold text-orange-600 uppercase tracking-wide">
-                Cette semaine
+                {t('activities.this_week')}
               </h4>
             </div>
             <div className="space-y-2">
@@ -210,7 +202,7 @@ const UpcomingDeadlinesForLead = ({ leadId, activities, onActivityComplete }) =>
 
         {/* Small reminder */}
         <div className="mt-3 pt-2 border-t border-gray-100 text-xs text-center text-gray-400">
-          ⚡ Cliquez sur une activité pour la marquer terminée
+          ⚡ {t('activities.click_to_complete')}
         </div>
       </div>
     </div>

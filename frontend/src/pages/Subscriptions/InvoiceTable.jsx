@@ -1,86 +1,140 @@
-import { Eye, Download, CreditCard, AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, Download, CreditCard, AlertTriangle, Send, Mail, CheckCircle2 } from 'lucide-react';
+import { useSettings } from "../../context/SettingsContext";
+import api from '../../services/api';
 
-const STATUS_CONFIG = {
-  paid: { label: 'Payée', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200' },
-  unpaid: { label: 'Impayée', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200' },
-  overdue: { label: 'En retard', bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200' },
-};
-
-const formatDate = (value) => {
-  if (!value) return '-';
-  try {
-    return new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  } catch {
-    return value;
-  }
-};
+const STATUS_CONFIG = (t) => ({
+  draft: { label: t('invoices.draft'), bg: 'bg-slate-50', text: 'text-slate-700', ring: 'ring-slate-200' },
+  sent: { label: t('invoices.sent'), bg: 'bg-blue-50', text: 'text-blue-700', ring: 'ring-blue-200' },
+  paid: { label: t('status.paid'), bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200' },
+  overdue: { label: t('invoices.overdue'), bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200' },
+  cancelled: { label: t('invoices.cancelled'), bg: 'bg-slate-100', text: 'text-slate-600', ring: 'ring-slate-200' },
+  pending: { label: t('status.pending'), bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200' },
+});
 
 export default function InvoiceTable({ invoices, loading, onView, onExport, onRecordPayment }) {
+  const { t, formatDate, formatCurrency } = useSettings();
+  const [sendingEmail, setSendingEmail] = useState(null);
+  const [emailStatus, setEmailStatus] = useState('');
+
+  const statusConfig = STATUS_CONFIG(t);
+
+  const handleSendEmail = async (invoice) => {
+    const email = prompt(t('invoices.enter_email'), invoice.client?.email || '');
+    if (!email) return;
+
+    setSendingEmail(invoice.id);
+    setEmailStatus('');
+    try {
+      await api.post(`/invoices/${invoice.id}/send-email`, { email });
+      setEmailStatus('sent');
+      setTimeout(() => setEmailStatus(''), 3000);
+    } catch {
+      alert(t('invoices.email_error'));
+    } finally {
+      setSendingEmail(null);
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm text-gray-500">Factures</p>
-          <p className="text-lg font-semibold text-gray-900">Suivi des paiements</p>
+          <p className="text-sm text-gray-500">{t('subscriptions.invoice_table')}</p>
+          <p className="text-lg font-semibold text-gray-900">{t('subscriptions.payment_tracking')}</p>
         </div>
-        <span className="text-sm text-gray-500">{invoices.length} facture{invoices.length > 1 ? 's' : ''}</span>
+        <div className="flex items-center gap-3">
+          {emailStatus === 'sent' && (
+            <span className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
+              <CheckCircle2 className="w-3 h-3" />
+              Envoyé
+            </span>
+          )}
+          <span className="text-sm text-gray-500">{invoices.length} {invoices.length > 1 ? t('invoices.found_plural') : t('invoices.found')}</span>
+        </div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] text-left">
+        <table className="w-full min-w-[1000px] text-left">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Facture</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Client</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Montant</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Émise</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Échéance</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Statut</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-right">Actions</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('invoices.invoice_number')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.client_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Abonnement</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.amount_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('invoices.issue_date')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('invoices.due_date')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.status')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr>
-                <td colSpan="7" className="px-6 py-16 text-center text-sm text-gray-500">
+                <td colSpan="8" className="px-6 py-16 text-center text-sm text-gray-500">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                    Chargement des factures...
+                    {t('invoices.loading')}
                   </div>
                 </td>
               </tr>
             ) : invoices.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-16 text-center text-sm text-gray-500">Aucune facture disponible.</td>
+                <td colSpan="8" className="px-6 py-16 text-center text-sm text-gray-500">{t('invoices.no_invoices')}</td>
               </tr>
             ) : (
               invoices.map((invoice) => {
-                const status = STATUS_CONFIG[invoice.status] || STATUS_CONFIG.unpaid;
+                const status = statusConfig[invoice.status] || statusConfig.draft;
                 const overdue = invoice.status === 'overdue';
 
                 return (
                   <tr key={invoice.id} className="hover:bg-gray-50/50 transition-colors duration-150">
-                    <td className="px-6 py-4 font-medium text-gray-900">#{invoice.id}</td>
+                    <td className="px-6 py-4 font-medium text-gray-900">{invoice.invoice_number || `#${invoice.id}`}</td>
                     <td className="px-6 py-4 text-sm text-gray-700">{invoice.client?.name || '—'}</td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">
-                      {Number(invoice.total_amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} DH
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {invoice.subscription?.subscription_number || invoice.subscription_id ? `#${invoice.subscription_id}` : '—'}
                     </td>
+                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(invoice.total_amount)}</td>
                     <td className="px-6 py-4 text-sm text-gray-600">{formatDate(invoice.issued_date)}</td>
                     <td className="px-6 py-4 text-sm text-gray-600">{formatDate(invoice.due_date)}</td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${status.bg} ${status.text} ring-1 ${status.ring}`}>
-                        {overdue && <AlertTriangle className="w-3 h-3 text-rose-500" />}
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ring-1 ${status.bg} ${status.text} ${status.ring}`}>
+                        {overdue && <AlertTriangle className="w-3 h-3" />}
                         {status.label}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right space-x-1">
-                      <button onClick={() => onView(invoice)} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all" title="Voir détails">
+                      <button
+                        onClick={() => onView(invoice)}
+                        className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                        title={t('subscriptions.view_details')}
+                      >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button onClick={() => onExport(invoice)} className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all" title="Télécharger PDF">
+                      <button
+                        onClick={() => onExport(invoice)}
+                        className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
+                        title={t('subscriptions.download_pdf')}
+                      >
                         <Download className="w-4 h-4" />
                       </button>
-                      {invoice.status !== 'paid' && (
-                        <button onClick={() => onRecordPayment(invoice)} className="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all" title="Enregistrer paiement">
+                      <button
+                        onClick={() => handleSendEmail(invoice)}
+                        disabled={sendingEmail === invoice.id}
+                        className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all disabled:opacity-40"
+                        title={t('invoices.send_email')}
+                      >
+                        {sendingEmail === invoice.id ? (
+                          <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Mail className="w-4 h-4" />
+                        )}
+                      </button>
+                      {invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
+                        <button
+                          onClick={() => onRecordPayment(invoice)}
+                          className="p-2 rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all"
+                          title={t('subscriptions.record_payment')}
+                        >
                           <CreditCard className="w-4 h-4" />
                         </button>
                       )}

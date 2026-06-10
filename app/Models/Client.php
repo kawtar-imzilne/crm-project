@@ -10,6 +10,7 @@ class Client extends Model
     use HasFactory;
 
     protected $fillable = [
+        'lead_id',
         'name',
         'city',
         'contact_name',
@@ -42,6 +43,11 @@ class Client extends Model
     }
 
     // Relationships
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class);
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);
@@ -65,6 +71,11 @@ class Client extends Model
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasManyThrough(Payment::class, Invoice::class, 'client_id', 'invoice_id');
     }
 
     // Relation inverse avec les tickets

@@ -1,13 +1,15 @@
 ﻿import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../services/api";
+import { useSettings } from "../context/SettingsContext";
 import { 
   UserPlus, Mail, Lock, User, CheckCircle, 
   AlertCircle, ArrowRight, BarChart3, 
-  ShieldCheck, Zap, Eye, EyeOff 
+  ShieldCheck, Zap, Eye, EyeOff, Send
 } from "lucide-react";
 
 export default function Register() {
+  const { t } = useSettings();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -35,30 +37,28 @@ export default function Register() {
     setLoading(true);
 
     if (form.password !== form.password_confirmation) {
-      setErrors({ password: ["Les mots de passe ne correspondent pas"] });
+      setErrors({ password: [t('auth.password_mismatch')] });
       setLoading(false);
       return;
     }
 
     try {
       const res = await api.post("/register", form);
-      localStorage.setItem("token", res.data.token);
-
-      setSuccess("Inscription réussie ! Redirection...");
+      setSuccess(t('auth.register_success'));
       setTimeout(() => navigate("/login"), 1500);
     } catch (err) {
-      setErrors(err.response?.data?.errors || { message: "Erreur serveur" });
+      setErrors(err.response?.data?.errors || { message: t('auth.register_error') });
     } finally {
       setLoading(false);
     }
   };
 
   const inputFields = [
-    { name: "nom", placeholder: "Nom", icon: User, type: "text" },
-    { name: "prenom", placeholder: "Prénom", icon: User, type: "text" },
-    { name: "email", placeholder: "Adresse email", icon: Mail, type: "email" },
-    { name: "password", placeholder: "Mot de passe", icon: Lock, type: "password", showToggle: true },
-    { name: "password_confirmation", placeholder: "Confirmer le mot de passe", icon: Lock, type: "password", showToggle: true },
+    { name: "nom", placeholder: t('auth.name'), icon: User, type: "text" },
+    { name: "prenom", placeholder: t('auth.first_name'), icon: User, type: "text" },
+    { name: "email", placeholder: t('auth.email_placeholder'), icon: Mail, type: "email" },
+    { name: "password", placeholder: t('auth.password_placeholder'), icon: Lock, type: "password", showToggle: true },
+    { name: "password_confirmation", placeholder: t('auth.confirm_password'), icon: Lock, type: "password", showToggle: true },
   ];
 
   const passwordStrength = () => {
@@ -83,9 +83,9 @@ export default function Register() {
   const getStrengthText = () => {
     const strength = passwordStrength();
     if (strength === 0) return "";
-    if (strength <= 2) return "Faible";
-    if (strength === 3) return "Moyen";
-    return "Fort";
+    if (strength <= 2) return t('auth.strength_weak');
+    if (strength === 3) return t('auth.strength_medium');
+    return t('auth.strength_strong');
   };
 
   return (
@@ -112,20 +112,20 @@ export default function Register() {
             </div>
             
             <h1 className="text-4xl lg:text-5xl font-bold mb-4 leading-tight">
-              Créez votre
-              <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent"> compte</span>
+              {t('auth.create_account')}
+              <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent"> {t('auth.register_title')}</span>
             </h1>
             
             <p className="text-indigo-200 text-lg">
-              Gérez vos leads, suivez votre équipe et développez votre business.
+              {t('auth.register_subtitle')}
             </p>
           </div>
 
           <div className="space-y-4">
             {[
-              { icon: BarChart3, title: "Analyses avancées", desc: "Visualisez vos performances en temps réel", color: "from-blue-500 to-cyan-500" },
-              { icon: ShieldCheck, title: "Sécurité renforcée", desc: "Vos données sont protégées", color: "from-emerald-500 to-teal-500" },
-              { icon: Zap, title: "Automatisation", desc: "Gagnez du temps intelligemment", color: "from-orange-500 to-red-500" },
+              { icon: BarChart3, title: t('auth.advanced_analytics'), desc: t('auth.feature_dashboard_desc'), color: "from-blue-500 to-cyan-500" },
+              { icon: ShieldCheck, title: t('auth.enhanced_security'), desc: t('auth.security_desc'), color: "from-emerald-500 to-teal-500" },
+              { icon: Zap, title: t('auth.automation'), desc: t('auth.automation_desc'), color: "from-orange-500 to-red-500" },
             ].map((item, i) => (
               <div
                 key={i}
@@ -148,15 +148,15 @@ export default function Register() {
             <div className="flex justify-around">
               <div className="text-center">
                 <div className="text-2xl font-bold text-white">5000+</div>
-                <div className="text-xs text-indigo-300">Utilisateurs actifs</div>
+                <div className="text-xs text-indigo-300">{t('auth.active_users')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-white">98%</div>
-                <div className="text-xs text-indigo-300">Satisfaction</div>
+                <div className="text-xs text-indigo-300">{t('auth.satisfaction')}</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-white">24/7</div>
-                <div className="text-xs text-indigo-300">Support</div>
+                <div className="text-xs text-indigo-300">{t('auth.support')}</div>
               </div>
             </div>
           </div>
@@ -167,9 +167,9 @@ export default function Register() {
           <form onSubmit={submit} className="w-full max-w-md space-y-5">
             <div className="text-center mb-6">
               <h2 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-indigo-600 bg-clip-text text-transparent">
-                Inscription
+                {t('auth.register')}
               </h2>
-              <p className="text-slate-500 mt-2">Commencez votre essai gratuit</p>
+              <p className="text-slate-500 mt-2">{t('auth.trial_start')}</p>
             </div>
 
             {/* SUCCESS MESSAGE */}
@@ -185,7 +185,7 @@ export default function Register() {
               <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm space-y-2 animate-shake">
                 <div className="flex items-center gap-2 font-semibold">
                   <AlertCircle className="w-4 h-4" />
-                  <span>Erreur d'inscription</span>
+                  <span>{t('auth.register_error_title')}</span>
                 </div>
                 {Object.entries(errors).map(([field, messages]) => (
                   <div key={field} className="pl-6 text-red-600">
@@ -259,7 +259,7 @@ export default function Register() {
                     passwordStrength() <= 2 ? "text-red-500" : 
                     passwordStrength() === 3 ? "text-yellow-500" : "text-green-500"
                   }`}>
-                    Force du mot de passe : {getStrengthText()}
+                    {t('auth.strength_label')} {getStrengthText()}
                   </p>
                 )}
               </div>
@@ -278,12 +278,12 @@ export default function Register() {
                 {loading ? (
                   <>
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Création en cours...
+                    {t('auth.register_loading')}
                   </>
                 ) : (
                   <>
                     <UserPlus className="w-5 h-5" />
-                    S'inscrire
+                    {t('auth.register')}
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}
@@ -293,9 +293,9 @@ export default function Register() {
 
             {/* LOGIN LINK */}
             <p className="text-center text-sm text-slate-500">
-              Déjà un compte ?{" "}
+              {t('auth.already_account')}{" "}
               <Link to="/login" className="text-indigo-600 font-semibold hover:text-indigo-700 hover:underline transition-colors">
-                Se connecter
+                {t('auth.login')}
               </Link>
             </p>
           </form>

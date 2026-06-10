@@ -1,8 +1,10 @@
-import { Eye, Edit2, Trash2, CreditCard, Sparkles } from 'lucide-react';
+import PermissionGuard from "../../components/PermissionGuard";
+import { Eye, Edit2, Sparkles } from 'lucide-react';
+import { useSettings } from "../../context/SettingsContext";
 
-const STATUS_CONFIG = {
+const STATUS_CONFIG = (t) => ({
   active: {
-    label: 'Actif',
+    label: t('status.active'),
     bg: 'bg-emerald-50',
     text: 'text-emerald-700',
     ring: 'ring-emerald-200',
@@ -12,8 +14,30 @@ const STATUS_CONFIG = {
     darkRing: 'dark:ring-emerald-700',
     darkDot: 'dark:bg-emerald-300',
   },
+  pending: {
+    label: t('status.pending'),
+    bg: 'bg-amber-50',
+    text: 'text-amber-700',
+    ring: 'ring-amber-200',
+    dot: 'bg-amber-500',
+    darkBg: 'dark:bg-amber-900/50',
+    darkText: 'dark:text-amber-200',
+    darkRing: 'dark:ring-amber-700',
+    darkDot: 'dark:bg-amber-300',
+  },
+  suspended: {
+    label: t('status.suspended'),
+    bg: 'bg-orange-50',
+    text: 'text-orange-700',
+    ring: 'ring-orange-200',
+    dot: 'bg-orange-500',
+    darkBg: 'dark:bg-orange-900/50',
+    darkText: 'dark:text-orange-200',
+    darkRing: 'dark:ring-orange-700',
+    darkDot: 'dark:bg-orange-300',
+  },
   expired: {
-    label: 'Expiré',
+    label: t('status.expired'),
     bg: 'bg-rose-50',
     text: 'text-rose-700',
     ring: 'ring-rose-200',
@@ -24,7 +48,7 @@ const STATUS_CONFIG = {
     darkDot: 'dark:bg-rose-300',
   },
   cancelled: {
-    label: 'Annulé',
+    label: t('status.cancelled'),
     bg: 'bg-slate-100',
     text: 'text-slate-600',
     ring: 'ring-slate-200',
@@ -34,71 +58,63 @@ const STATUS_CONFIG = {
     darkRing: 'dark:ring-slate-700',
     darkDot: 'dark:bg-slate-500',
   },
-  pending: {
-    label: 'En attente',
-    bg: 'bg-amber-50',
-    text: 'text-amber-700',
-    ring: 'ring-amber-200',
-    dot: 'bg-amber-500',
-    darkBg: 'dark:bg-amber-900/50',
-    darkText: 'dark:text-amber-200',
-    darkRing: 'dark:ring-amber-700',
-    darkDot: 'dark:bg-amber-300',
-  },
-};
+});
 
-const formatDate = (value) => {
-  if (!value) return '-';
-  try {
-    return new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  } catch {
-    return value;
-  }
-};
+export default function SubscriptionTable({ subscriptions, loading, onView, onEdit, onDelete: _od, onGenerateInvoice: _ogi }) {
+  const { t, formatDate, formatCurrency, formatDateTime, formatNumber } = useSettings();
+  const statusConfig = STATUS_CONFIG(t);
 
-export default function SubscriptionTable({ subscriptions, loading, onView, onEdit, onDelete, onGenerateInvoice }) {
+  const formatLocalDate = (value) => {
+    if (!value) return '-';
+    try {
+      return formatDate(value);
+    } catch {
+      return value;
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
         <div>
-          <p className="text-sm text-gray-500">Abonnements</p>
-          <p className="text-lg font-semibold text-gray-900">Vue globale</p>
+          <p className="text-sm text-gray-500">{t('subscriptions.title')}</p>
+          <p className="text-lg font-semibold text-gray-900">{t('subscriptions.global_view')}</p>
         </div>
-        <span className="text-sm text-gray-500">{subscriptions.length} abonnement{subscriptions.length > 1 ? 's' : ''}</span>
+        <span className="text-sm text-gray-500">{subscriptions.length} {subscriptions.length > 1 ? t('subscriptions.subscriptions_many') : t('subscriptions.subscriptions_one')}</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Client</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Produit</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Période</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Prochaine facture</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Statut</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-right">Actions</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('invoices.client_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.product')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('subscriptions.plan')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.type')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('subscriptions.period_label')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.status')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr>
-                <td colSpan="7" className="px-6 py-16 text-center text-sm text-gray-500">
+                <td colSpan="8" className="px-6 py-16 text-center text-sm text-gray-500">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                    Chargement...
+                    {t('subscriptions.loading')}
                   </div>
                 </td>
               </tr>
             ) : subscriptions.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-16 text-center text-sm text-gray-500">
-                  Aucun abonnement correspondant aux filtres.
+                <td colSpan="8" className="px-6 py-16 text-center text-sm text-gray-500">
+                  {t('subscriptions.no_results')}
                 </td>
               </tr>
             ) : (
               subscriptions.map((sub) => {
-                const status = STATUS_CONFIG[sub.status] || STATUS_CONFIG.pending;
-                const productName = sub.product?.name || 'Produit indisponible';
+                const status = statusConfig[sub.status] || statusConfig.pending;
+                const productName = sub.product?.name || t('subscriptions.product_unavailable');
 
                 return (
                   <tr key={sub.id} className="hover:bg-gray-50/50 transition-colors duration-150">
@@ -108,26 +124,29 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
                           {sub.client?.name?.charAt(0)?.toUpperCase() || '?'}
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{sub.client?.name || 'Client inconnu'}</p>
+                          <p className="text-sm font-semibold text-gray-900 dark:text-slate-100">{sub.client?.name || t('subscriptions.unknown_client')}</p>
                           <p className="text-xs text-gray-400 dark:text-slate-400">ID #{sub.id}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <p className="text-sm font-medium text-gray-800">{productName}</p>
-                      <p className="text-xs text-gray-400">{typeof sub.product?.price !== 'undefined' ? `${sub.product.price.toLocaleString('fr-FR')} DH` : '-'}</p>
+                      <p className="text-xs text-gray-400">{typeof sub.product?.price !== 'undefined' ? formatCurrency(sub.product.price) : '-'}</p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="text-sm text-gray-700">{sub.plan_name ? t('plans.' + sub.plan_name) : '-'}</p>
+                      <p className="text-xs text-gray-400">{sub.subscription_number || ''}</p>
                     </td>
                     <td className="px-6 py-4">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-xs font-medium">
                         <Sparkles className="w-3.5 h-3.5 text-gray-500" />
-                        {sub.type === 'yearly' ? 'Annuel' : 'Mensuel'}
+                        {sub.type === 'yearly' ? t('subscriptions.yearly') : t('subscriptions.monthly')}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-700">
-                      <div>{formatDate(sub.start_date)}</div>
-                      <div className="text-xs text-gray-400">→ {formatDate(sub.end_date)}</div>
+                      <div>{formatLocalDate(sub.start_date)}</div>
+                      <div className="text-xs text-gray-400">→ {formatLocalDate(sub.end_date)}</div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{formatDate(sub.next_invoice_date)}</td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${status.bg} ${status.text} ring-1 ${status.ring} ${status.darkBg || ''} ${status.darkText || ''} ${status.darkRing || ''}`}>
                         <span className={`w-2 h-2 rounded-full ${status.dot} ${status.darkDot || ''}`} />
@@ -135,18 +154,12 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right space-x-1">
-                      <button onClick={() => onView(sub)} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all" title="Voir détails">
+                      <button onClick={() => onView(sub)} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all" title={t('subscriptions.view_details')}>
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button onClick={() => onEdit(sub)} className="p-2 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all" title="Modifier">
+                      <PermissionGuard action="edit"><button onClick={() => onEdit(sub)} className="p-2 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-all" title={t('common.edit')}>
                         <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => onGenerateInvoice(sub)} className="p-2 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all" title="Générer facture">
-                        <CreditCard className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => onDelete(sub)} className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all" title="Supprimer">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      </button></PermissionGuard>
                     </td>
                     </tr>
                 );

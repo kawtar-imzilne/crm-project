@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useSettings } from '../../context/SettingsContext';
 import { ClockIcon, CalendarIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { getPendingTasks, updateActivityStatus } from '../../services/activityService';
 
 const PendingTasks = () => {
+  const { t, formatDate } = useSettings();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
@@ -44,8 +46,8 @@ const PendingTasks = () => {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Tâches en attente</h1>
-          <p className="text-sm text-gray-500 mt-1">Gérez vos tâches à réaliser</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t('activities.pending_tasks')}</h1>
+          <p className="text-sm text-gray-500 mt-1">{t('activities.manage_tasks')}</p>
         </div>
 
         {/* Filters */}
@@ -60,10 +62,10 @@ const PendingTasks = () => {
                   : 'bg-white text-gray-700 hover:bg-gray-50'
               }`}
             >
-              {type === 'all' && 'Toutes'}
-              {type === 'overdue' && 'En retard'}
-              {type === 'today' && "Aujourd'hui"}
-              {type === 'upcoming' && 'À venir'}
+              {type === 'all' && t('activities.all')}
+              {type === 'overdue' && t('activities.overdue')}
+              {type === 'today' && t('activities.today')}
+              {type === 'upcoming' && t('activities.upcoming')}
             </button>
           ))}
         </div>
@@ -73,7 +75,7 @@ const PendingTasks = () => {
           {tasks.length === 0 ? (
             <div className="text-center py-12">
               <CheckCircleIcon className="h-12 w-12 mx-auto text-gray-400 mb-3" />
-              <p className="text-gray-500">Aucune tâche en attente</p>
+              <p className="text-gray-500">{t('activities.no_pending_tasks')}</p>
             </div>
           ) : (
             tasks.map((task) => (
@@ -93,7 +95,7 @@ const PendingTasks = () => {
                       </h3>
                       {task.priority === 'high' && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          Haute priorité
+                          {t('priority.high')}
                         </span>
                       )}
                     </div>
@@ -103,13 +105,13 @@ const PendingTasks = () => {
                     <div className="flex flex-wrap gap-4 mt-2 text-xs text-gray-500">
                       {task.lead && (
                         <span className="inline-flex items-center">
-                          📋 Lead: {task.lead.name}
+                          📋 {t('activities.lead')}: {task.lead.name}
                         </span>
                       )}
                       {task.due_date && (
                         <span className="inline-flex items-center">
                           <CalendarIcon className="h-3 w-3 mr-1" />
-                          Échéance: {new Date(task.due_date).toLocaleString()}
+                          {t('activities.deadline')}: {formatDate(task.due_date)}
                         </span>
                       )}
                     </div>
@@ -117,7 +119,7 @@ const PendingTasks = () => {
                   <button
                     onClick={() => handleComplete(task.id)}
                     className="ml-4 text-green-600 hover:text-green-800 transition"
-                    title="Marquer terminé"
+                    title={t('activities.mark_completed')}
                   >
                     <CheckCircleIcon className="h-5 w-5" />
                   </button>

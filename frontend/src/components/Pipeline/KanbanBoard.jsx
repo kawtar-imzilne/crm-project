@@ -1,4 +1,4 @@
-// components/Pipeline/KanbanBoard.jsx
+﻿// components/Pipeline/KanbanBoard.jsx
 import { useState, useEffect } from 'react';
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -53,24 +53,24 @@ import { useNavigate } from 'react-router-dom';
 
 registerLocale('fr', fr);
 
-// Configuration des types d'activités
+// Configuration des types d'activit├®s
 const getActivityTypeConfig = (type) => {
     const configs = {
         call: { icon: Phone, label: 'Appel', bgColor: 'bg-blue-100', textColor: 'text-blue-700', iconBg: 'bg-blue-500' },
         email: { icon: Mail, label: 'Email', bgColor: 'bg-cyan-100', textColor: 'text-cyan-700', iconBg: 'bg-cyan-500' },
-        meeting: { icon: UsersIcon, label: 'Réunion', bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', iconBg: 'bg-amber-500' },
-        task: { icon: CheckSquare, label: 'Tâche', bgColor: 'bg-red-100', textColor: 'text-red-700', iconBg: 'bg-rose-500' },
+        meeting: { icon: UsersIcon, label: 'R├®union', bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', iconBg: 'bg-amber-500' },
+        task: { icon: CheckSquare, label: 'T├óche', bgColor: 'bg-red-100', textColor: 'text-red-700', iconBg: 'bg-rose-500' },
         note: { icon: MessageCircle, label: 'Note', bgColor: 'bg-purple-100', textColor: 'text-purple-700', iconBg: 'bg-purple-500' },
     };
     return configs[type] || configs.note;
 };
 
-// Configuration des priorités
+// Configuration des priorit├®s
 const getPriorityStyle = (priority) => {
     const configs = {
-        low: { bgColor: 'bg-green-100', textColor: 'text-green-700', label: 'Basse', emoji: '🟢', order: 3 },
-        medium: { bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', label: 'Moyenne', emoji: '🟡', order: 2 },
-        high: { bgColor: 'bg-red-100', textColor: 'text-red-700', label: 'Haute', emoji: '🔴', order: 1 },
+        low: { bgColor: 'bg-green-100', textColor: 'text-green-700', label: 'Basse', emoji: '­ƒƒó', order: 3 },
+        medium: { bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', label: 'Moyenne', emoji: '­ƒƒí', order: 2 },
+        high: { bgColor: 'bg-red-100', textColor: 'text-red-700', label: 'Haute', emoji: '­ƒö┤', order: 1 },
     };
     return configs[priority] || configs.medium;
 };
@@ -124,7 +124,7 @@ const KanbanBoard = () => {
         fetchUrgentActivities();
     }, []);
 
-    // Quand les dates changent, mettre à jour pipeline ET stats
+    // Quand les dates changent, mettre ├á jour pipeline ET stats
     useEffect(() => {
         if (startDate && endDate) {
             fetchPipeline();
@@ -176,7 +176,7 @@ const KanbanBoard = () => {
         }
     };
 
-    // Récupérer UNIQUEMENT les activités urgentes de cette semaine (dans les 7 jours)
+    // R├®cup├®rer UNIQUEMENT les activit├®s urgentes de cette semaine (dans les 7 jours)
     const fetchUrgentActivities = async () => {
         try {
             setLoadingActivities(true);
@@ -196,7 +196,7 @@ const KanbanBoard = () => {
             const response = await api.get('/activities/calendar-events', { params });
             const activities = Array.isArray(response.data) ? response.data : (response.data.data || []);
 
-            // Filtrer UNIQUEMENT les activités urgentes (dans les 7 jours)
+            // Filtrer UNIQUEMENT les activit├®s urgentes (dans les 7 jours)
             const urgent = activities
                 .map(act => ({
                     id: act.id,
@@ -216,12 +216,12 @@ const KanbanBoard = () => {
                     const dueDate = new Date(activity.due_date);
                     dueDate.setHours(0, 0, 0, 0);
 
-                    // Inclure uniquement les activités dans les 7 prochains jours
+                    // Inclure uniquement les activit├®s dans les 7 prochains jours
                     const daysRemaining = getDaysRemaining(activity.due_date);
                     return daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 7;
                 })
                 .sort((a, b) => {
-                    // Trier par urgence (jours restants) puis par priorité
+                    // Trier par urgence (jours restants) puis par priorit├®
                     const daysA = getDaysRemaining(a.due_date);
                     const daysB = getDaysRemaining(b.due_date);
                     if (daysA !== daysB) return daysA - daysB;
@@ -229,11 +229,11 @@ const KanbanBoard = () => {
                     const priorityOrder = { high: 1, medium: 2, low: 3 };
                     return (priorityOrder[a.priority] || 2) - (priorityOrder[b.priority] || 2);
                 })
-                .slice(0, 8); // Limiter à 8 activités urgentes maximum
+                .slice(0, 8); // Limiter ├á 8 activit├®s urgentes maximum
 
             setUrgentActivities(urgent);
         } catch (error) {
-            console.error('Erreur chargement activités urgentes:', error);
+            console.error('Erreur chargement activit├®s urgentes:', error);
             setUrgentActivities([]);
         } finally {
             setLoadingActivities(false);
@@ -299,13 +299,13 @@ const KanbanBoard = () => {
     };
 
     const formatDateRange = () => {
-        if (!startDate || !endDate) return 'Choisir une période';
+        if (!startDate || !endDate) return 'Choisir une p├®riode';
         const startStr = startDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
         const endStr = endDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
         return `${startStr} - ${endStr}`;
     };
 
-    // Gestion du clic sur une activité - navigation vers le lead
+    // Gestion du clic sur une activit├® - navigation vers le lead
     const handleActivityClick = (activity) => {
         if (activity.lead_id) {
             navigate(`/leads/${activity.lead_id}`);
@@ -395,12 +395,12 @@ const KanbanBoard = () => {
         try {
             await api.put(`/pipeline/leads/${activeId}/move`, {
                 stage_id: targetStage.id,
-                description: 'Déplacé automatiquement via Kanban'
+                description: 'D├®plac├® automatiquement via Kanban'
             });
             fetchStats();
             fetchPipeline();
         } catch (error) {
-            console.error('Erreur déplacement:', error);
+            console.error('Erreur d├®placement:', error);
             fetchPipeline();
         }
     };
@@ -478,10 +478,10 @@ const KanbanBoard = () => {
                                     Pipeline commercial
                                 </h1>
                                 <p className="text-gray-500 text-lg mt-2 flex items-center gap-2">
-                                    <span>Suivez vos leads et gérez votre cycle de vente</span>
+                                    <span>Suivez vos leads et g├®rez votre cycle de vente</span>
                                     <span className="inline-flex items-center gap-1 text-xs bg-gray-100 px-2 py-0.5 rounded-full">
                                         <Target size={10} />
-                                        {stages.length} étapes
+                                        {stages.length} ├®tapes
                                     </span>
                                 </p>
                             </div>
@@ -491,7 +491,7 @@ const KanbanBoard = () => {
                                     {[
                                         { key: 'week', label: 'Semaine' },
                                         { key: 'month', label: 'Mois' },
-                                        { key: 'year', label: 'Année' }
+                                        { key: 'year', label: 'Ann├®e' }
                                     ].map((filter) => (
                                         <button
                                             key={filter.key}
@@ -525,7 +525,7 @@ const KanbanBoard = () => {
                                                 <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
                                                     <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
                                                         <Filter size={14} className="text-indigo-500" />
-                                                        Sélectionner une période
+                                                        S├®lectionner une p├®riode
                                                     </h3>
                                                     <button
                                                         onClick={() => setIsCalendarOpen(false)}
@@ -556,7 +556,7 @@ const KanbanBoard = () => {
                                                         onClick={clearDateFilter}
                                                         className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                                     >
-                                                        Réinitialiser
+                                                        R├®initialiser
                                                     </button>
                                                     <button
                                                         onClick={() => setIsCalendarOpen(false)}
@@ -589,9 +589,9 @@ const KanbanBoard = () => {
                                         ) : quickFilter === 'month' ? (
                                             <><CalendarDays size={12} className="text-indigo-600" />Ce mois-ci</>
                                         ) : quickFilter === 'year' ? (
-                                            <><CalendarDays size={12} className="text-indigo-600" />Cette année</>
+                                            <><CalendarDays size={12} className="text-indigo-600" />Cette ann├®e</>
                                         ) : (
-                                            <><CalendarRange size={12} className="text-indigo-600" />Période personnalisée</>
+                                            <><CalendarRange size={12} className="text-indigo-600" />P├®riode personnalis├®e</>
                                         )}
                                     </span>
                                     <button
@@ -632,10 +632,10 @@ const KanbanBoard = () => {
                             icon={XCircle}
                             color="#EF4444"
                             trend={statsData.trends?.lost}
-                            subtitle="À analyser"
+                            subtitle="├Ç analyser"
                         />
                         <StatCard
-                            title="En négociation"
+                            title="En n├®gociation"
                             value={statsData.negotiating || 0}
                             icon={Clock}
                             color="#F59E0B"
@@ -671,7 +671,7 @@ const KanbanBoard = () => {
                     Taux actuel : {conversionRate}% de conversion
                 </p>
                 <p className="text-indigo-100 text-xs">
-                    {statsData.total} leads traités sur cette période
+                    {statsData.total} leads trait├®s sur cette p├®riode
                 </p>
             </div>
             <div className="bg-white/20 rounded-2xl p-3 backdrop-blur-sm">
@@ -692,7 +692,7 @@ const KanbanBoard = () => {
         </div>
     </div>
 
-                        {/* ⭐⭐⭐ CARTE URGENT - AVEC ICÔNES RÉALISTES ⭐⭐⭐ */}
+                        {/* Ô¡ÉÔ¡ÉÔ¡É CARTE URGENT - AVEC IC├öNES R├ëALISTES Ô¡ÉÔ¡ÉÔ¡É */}
                         <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300">
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-3">
@@ -702,14 +702,14 @@ const KanbanBoard = () => {
                                     <div>
                                         <p className="text-sm font-bold text-red-600 uppercase tracking-wide">URGENT</p>
                                         <p className="text-xs text-gray-400">
-                                            {urgentActivities.length} activité{urgentActivities.length !== 1 ? 's' : ''} à traiter
+                                            {urgentActivities.length} activit├®{urgentActivities.length !== 1 ? 's' : ''} ├á traiter
                                         </p>
                                     </div>
                                 </div>
                                 {urgentActivities.length > 0 && (
                                     <div className="bg-red-100 rounded-full px-2 py-0.5 animate-pulse">
                                         <span className="text-xs font-bold text-red-700">
-                                            ⚠️ {urgentActivities.length}
+                                            ÔÜá´©Å {urgentActivities.length}
                                         </span>
                                     </div>
                                 )}
@@ -733,7 +733,7 @@ const KanbanBoard = () => {
                                                 className="group cursor-pointer p-3 rounded-xl hover:bg-red-50 transition-all duration-200 border border-red-100 hover:border-red-300 hover:shadow-sm"
                                             >
                                                 <div className="flex items-start gap-3">
-                                                    {/* Icône réaliste avec fond et ombre */}
+                                                    {/* Ic├┤ne r├®aliste avec fond et ombre */}
                                                     <div className={`
                                                         relative p-2.5 rounded-xl shadow-md transition-all duration-200 group-hover:scale-110
                                                         ${activity.type === 'call' ? 'bg-blue-500' :
@@ -755,7 +755,7 @@ const KanbanBoard = () => {
                                                     </div>
 
                                                     <div className="flex-1 min-w-0">
-                                                        {/* En-tête avec lead et priorité */}
+                                                        {/* En-t├¬te avec lead et priorit├® */}
                                                         <div className="flex items-center justify-between gap-2 mb-1">
                                                             <div className="flex items-center gap-1.5 flex-1 min-w-0">
                                                                 <div className="p-0.5 rounded-full bg-indigo-100">
@@ -792,7 +792,7 @@ const KanbanBoard = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Sujet de l'activité avec icône de document */}
+                                                        {/* Sujet de l'activit├® avec ic├┤ne de document */}
                                                         <div className="flex items-center gap-1.5 mt-1">
                                                             <div className="p-0.5 rounded bg-gray-100">
                                                                 <FileText size={10} className="text-gray-500" />
@@ -802,7 +802,7 @@ const KanbanBoard = () => {
                                                             </p>
                                                         </div>
 
-                                                        {/* Description courte avec icône */}
+                                                        {/* Description courte avec ic├┤ne */}
                                                         {activity.description && (
                                                             <div className="flex items-start gap-1.5 mt-1">
                                                                 <MessageCircle size={10} className="text-gray-400 mt-0.5 flex-shrink-0" />
@@ -821,7 +821,7 @@ const KanbanBoard = () => {
                                                                         day: 'numeric',
                                                                         month: 'short',
                                                                         year: 'numeric'
-                                                                    }) : 'Date non définie'}
+                                                                    }) : 'Date non d├®finie'}
                                                                 </span>
                                                             </div>
                                                             <div className="flex items-center gap-1">
@@ -855,13 +855,13 @@ const KanbanBoard = () => {
                                         <div className="bg-gradient-to-br from-green-100 to-emerald-100 rounded-full p-5 mb-3">
                                             <CheckCircle size={36} className="text-green-500" />
                                         </div>
-                                        <p className="text-sm font-semibold text-gray-700">Aucune activité urgente</p>
+                                        <p className="text-sm font-semibold text-gray-700">Aucune activit├® urgente</p>
                                         <p className="text-xs text-gray-400 mt-1 max-w-[200px]">
-                                            Pas d'échéance dans les 7 prochains jours
+                                            Pas d'├®ch├®ance dans les 7 prochains jours
                                         </p>
                                         <div className="flex items-center gap-2 mt-3 text-xs text-gray-400">
                                             <Bell size={10} />
-                                            <span>Tout est sous contrôle</span>
+                                            <span>Tout est sous contr├┤le</span>
                                         </div>
                                     </div>
                                 )}
@@ -871,7 +871,7 @@ const KanbanBoard = () => {
                                 <div className="mt-3 pt-2 border-t border-red-100">
                                     <p className="text-xs text-red-400 text-center flex items-center justify-center gap-1.5">
                                         <Target size={10} className="animate-pulse" />
-                                        Cliquez pour voir le lead concerné
+                                        Cliquez pour voir le lead concern├®
                                         <ArrowRight size={10} />
                                     </p>
                                 </div>
@@ -893,7 +893,7 @@ const KanbanBoard = () => {
                             </div>
                             <div className="flex items-center gap-2 text-xs text-gray-500 bg-white px-3 py-1.5 rounded-full shadow-sm border border-gray-200">
                                 <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
-                                Glissez-déposez les leads entre les colonnes
+                                Glissez-d├®posez les leads entre les colonnes
                             </div>
                         </div>
 
