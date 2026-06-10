@@ -16,6 +16,7 @@ use App\Models\PipelineLead;
 use App\Models\PipelineHistory;
 use App\Models\LeadSource;
 use App\Models\Objective;
+use App\Models\CalendarEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -218,13 +219,14 @@ class DashboardController extends Controller
 
         // ==================== KPI CARD 2: Revenue ====================
         $paidRevenue = Invoice::where('status', 'paid')->where('created_at', '>=', $dateFrom)->sum('total_amount');
-        $convertedLeadRevenue = Lead::where('status', 'converted')->where('updated_at', '>=', $dateFrom)->sum('potential_value');
-        $totalRevenue = $paidRevenue + $convertedLeadRevenue;
         $potentialRevenue = Lead::where('status', 'converted')->where('updated_at', '>=', $dateFrom)->sum('potential_value');
+        $totalRevenue = $paidRevenue + $potentialRevenue;
+        $totalLosses = Lead::where('status', 'lost')->where('updated_at', '>=', $dateFrom)->sum('potential_value');
 
         // ==================== GENERAL STATS ====================
         $totalClients = Client::where('created_at', '>=', $dateFrom)->count();
         $activeSubscriptions = Subscription::where('status', 'active')->where('created_at', '>=', $dateFrom)->count();
+        $subscriptionRevenue = Subscription::where('status', 'active')->where('created_at', '>=', $dateFrom)->with('items')->get()->sum('total_amount');
         $totalActivities = LeadActivity::where('created_at', '>=', $dateFrom)->count();
         $pendingActivities = LeadActivity::where('status', 'pending')->where('created_at', '>=', $dateFrom)->count();
         $upcomingActivities = LeadActivity::where('status', 'pending')
@@ -233,30 +235,43 @@ class DashboardController extends Controller
             ->count();
 
         // ==================== CHARTS ====================
-        $leadsEvolution = Lead::selectRaw("DATE(created_at) as date, COUNT(*) as count")
-            ->where('created_at', '>=', $dateFrom)
+        $leadsEvolutionQuery = Lead::selectRaw("DATE(created_at) as date, COUNT(*) as count");
+
+        // Use custom date range if provided, otherwise fall back to period
+        if ($request->filled('date_from') && $request->filled('date_to')) {
+            $dateFromCustom = \Carbon\Carbon::parse($request->date_from)->startOfDay();
+            $dateToCustom = \Carbon\Carbon::parse($request->date_to)->endOfDay();
+            $leadsEvolutionQuery->whereBetween('created_at', [$dateFromCustom, $dateToCustom]);
+        } else {
+            $leadsEvolutionQuery->where('created_at', '>=', $dateFrom);
+        }
+
+        $leadsEvolution = $leadsEvolutionQuery
             ->groupBy('date')
             ->orderBy('date')
             ->get();
 
         // ==================== REVENUE EVOLUTION ====================
-        $monthsToShow = $period === 'week' ? 1 : ($period === 'month' ? 3 : 6);
+        // Use same date range as KPI cards for consistency
+        $chartDateFrom = $dateFrom;
+        $monthsToShow = (int) $chartDateFrom->diffInMonths(now()) + 1;
+
         $invoiceRevenue = Invoice::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total_amount) as total")
             ->where('status', 'paid')
-            ->where('created_at', '>=', now()->subMonths($monthsToShow))
+            ->where('created_at', '>=', $chartDateFrom)
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $convertedRevenue = Lead::where('status', 'converted')
-            ->where('updated_at', '>=', now()->subMonths($monthsToShow))
+            ->where('updated_at', '>=', $chartDateFrom)
             ->selectRaw("DATE_FORMAT(updated_at, '%Y-%m') as month, SUM(potential_value) as total")
             ->groupBy('month')
             ->orderBy('month')
             ->pluck('total', 'month');
 
         $lostRevenue = Lead::where('status', 'lost')
-            ->where('updated_at', '>=', now()->subMonths($monthsToShow))
+            ->where('updated_at', '>=', $chartDateFrom)
             ->selectRaw("DATE_FORMAT(updated_at, '%Y-%m') as month, SUM(potential_value) as total")
             ->groupBy('month')
             ->orderBy('month')
@@ -362,14 +377,124 @@ class DashboardController extends Controller
             $fromStage = $pipelineStages->firstWhere('name', $fromName);
             $toStage = $pipelineStages->firstWhere('name', $toName);
             if ($fromStage && $toStage) {
-                $count = PipelineHistory::where('from_stage_id', $fromStage->id)
-                    ->where('to_stage_id', $toStage->id)
-                    ->count();
+                $query = PipelineHistory::where('from_stage_id', $fromStage->id)
+                    ->where('to_stage_id', $toStage->id);
+
+                // Apply date filtering
+                if ($request->filled('date_from') && $request->filled('date_to')) {
+                    $dateFromCustom = \Carbon\Carbon::parse($request->date_from)->startOfDay();
+                    $dateToCustom = \Carbon\Carbon::parse($request->date_to)->endOfDay();
+                    $query->whereBetween('created_at', [$dateFromCustom, $dateToCustom]);
+                } else {
+                    $query->where('created_at', '>=', $dateFrom);
+                }
+
+                $count = $query->count();
                 $pipelineTransitions->push([
                     'from' => $fromName,
                     'to' => $toName,
                     'count' => $count,
                 ]);
+            }
+        }
+
+        // ==================== CONVERSION FUNNEL (basé sur PipelineHistory) ====================
+        $funnelStages = ['Nouveau', 'Contacté', 'Négociation', 'Converti'];
+        $funnelData = [];
+        $hasHistory = false;
+
+        // 1. Nouveau = total leads créés dans la période
+        $nouveauCount = Lead::where('created_at', '>=', $dateFrom)->count();
+        
+        if ($request->filled('date_from') && $request->filled('date_to')) {
+            $dateFromCustom = \Carbon\Carbon::parse($request->date_from)->startOfDay();
+            $dateToCustom = \Carbon\Carbon::parse($request->date_to)->endOfDay();
+            $nouveauCount = Lead::whereBetween('created_at', [$dateFromCustom, $dateToCustom])->count();
+        }
+
+        $funnelData[] = [
+            'stage' => 'Nouveau',
+            'count' => $nouveauCount,
+            'converted_to_next' => 0,
+            'conversion_rate' => 100,
+            'lost' => 0,
+        ];
+
+        // 2-4. Pour chaque transition, compter depuis PipelineHistory
+        // Pour chaque étage (hors Nouveau), on calcule :
+        //   count           = transitions vers cet étage pendant la période
+        //   converted_to_next = transitions de cet étage vers le suivant
+        //   lost            = transitions de cet étage vers Perdu
+        //   conversion_rate = transitions vers suivant / transitions vers cet étage
+        foreach ($funnelStages as $i => $stageName) {
+            if ($i === 0) continue; // Skip Nouveau
+            
+            $fromStage = $pipelineStages->firstWhere('name', $funnelStages[$i - 1]);
+            $toStage = $pipelineStages->firstWhere('name', $stageName);
+            
+            if ($fromStage && $toStage) {
+                // Count transitions from previous stage to this stage in period
+                $query = PipelineHistory::where('from_stage_id', $fromStage->id)
+                    ->where('to_stage_id', $toStage->id);
+                
+                if ($request->filled('date_from') && $request->filled('date_to')) {
+                    $query->whereBetween('created_at', [$dateFromCustom, $dateToCustom]);
+                } else {
+                    $query->where('created_at', '>=', $dateFrom);
+                }
+                
+                $convertedCount = $query->count();
+                if ($convertedCount > 0) $hasHistory = true;
+
+                // Lost: transitions from this stage to Perdu in period
+                $lostQuery = PipelineHistory::where('from_stage_id', $toStage->id);
+                if ($request->filled('date_from') && $request->filled('date_to')) {
+                    $lostQuery->whereBetween('created_at', [$dateFromCustom, $dateToCustom]);
+                } else {
+                    $lostQuery->where('created_at', '>=', $dateFrom);
+                }
+                $perduStage = $pipelineStages->firstWhere('name', 'Perdu');
+                $lostCount = $perduStage
+                    ? $lostQuery->where('to_stage_id', $perduStage->id)->count()
+                    : 0;
+
+                $funnelData[] = [
+                    'stage' => $stageName,
+                    'count' => $convertedCount,
+                    'converted_to_next' => 0, // Updated after full loop
+                    'conversion_rate' => 0,   // Calculated after full loop
+                    'lost' => $lostCount,
+                ];
+            }
+        }
+
+        // Update converted_to_next for each stage
+        foreach ($funnelStages as $i => $stageName) {
+            if ($i === 0 || $i >= count($funnelData)) continue;
+            $stage = &$funnelData[$i];
+            $nextStageName = $funnelStages[$i + 1] ?? null;
+            if ($nextStageName) {
+                $nextFrom = $pipelineStages->firstWhere('name', $stageName);
+                $nextTo = $pipelineStages->firstWhere('name', $nextStageName);
+                if ($nextFrom && $nextTo) {
+                    $nextQuery = PipelineHistory::where('from_stage_id', $nextFrom->id)
+                        ->where('to_stage_id', $nextTo->id);
+                    if ($request->filled('date_from') && $request->filled('date_to')) {
+                        $nextQuery->whereBetween('created_at', [$dateFromCustom, $dateToCustom]);
+                    } else {
+                        $nextQuery->where('created_at', '>=', $dateFrom);
+                    }
+                    $stage['converted_to_next'] = $nextQuery->count();
+                }
+            }
+        }
+
+        // Calculate conversion_rate for each stage: converted_to_next / count
+        foreach ($funnelData as &$stage) {
+            if ($stage['count'] > 0) {
+                $stage['conversion_rate'] = round(($stage['converted_to_next'] / $stage['count']) * 100);
+            } else {
+                $stage['conversion_rate'] = 0;
             }
         }
 
@@ -498,6 +623,96 @@ class DashboardController extends Controller
                 ];
             });
 
+        // ==================== TODAY AGENDA ====================
+        $todayAgenda = CalendarEvent::with('user:id,nom,prenom')
+            ->whereDate('start_datetime', today())
+            ->orderBy('start_datetime')
+            ->get()
+            ->map(fn($e) => [
+                'id' => $e->id,
+                'title' => $e->title,
+                'start' => $e->start_datetime->format('H:i'),
+                'end' => $e->end_datetime?->format('H:i'),
+                'user' => $e->user ? trim($e->user->prenom . ' ' . $e->user->nom) : null,
+            ]);
+
+        // ==================== PENDING TASKS ====================
+        $pendingTasks = LeadActivity::with(['lead:id,name', 'assignedTo:id,nom,prenom'])
+            ->where('type', 'task')
+            ->where('status', 'pending')
+            ->orderBy('due_date')
+            ->limit(10)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'subject' => $a->subject,
+                'due_date' => $a->due_date?->format('Y-m-d H:i'),
+                'lead_name' => $a->lead?->name,
+                'assigned_to' => $a->assignedTo ? trim($a->assignedTo->prenom . ' ' . $a->assignedTo->nom) : null,
+                'is_overdue' => $a->due_date && $a->due_date->isPast(),
+            ]);
+
+        // ==================== ALERTS ====================
+        // 3a. Overdue invoices (HIGHEST PRIORITY - financial)
+        $overdueInvoices = Invoice::with('client:id,name')
+            ->where('status', 'overdue')
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn($i) => [
+                'id' => $i->id,
+                'type' => 'overdue_invoice',
+                'priority' => 'high',
+                'title' => 'Facture en retard',
+                'message' => "Facture #{$i->id} - {$i->client?->name}",
+                'amount' => (float) $i->total_amount,
+                'due_date' => $i->due_date?->format('Y-m-d'),
+                'created_at' => $i->created_at->diffForHumans(),
+            ]);
+
+        // 3b. Overdue activities
+        $overdueActivities = LeadActivity::with(['lead:id,name', 'assignedTo:id,nom,prenom'])
+            ->where('status', 'pending')
+            ->where('due_date', '<', now())
+            ->orderBy('due_date')
+            ->limit(10)
+            ->get()
+            ->map(fn($a) => [
+                'id' => $a->id,
+                'type' => 'overdue_activity',
+                'priority' => 'medium',
+                'title' => 'Activité en retard',
+                'message' => $a->subject,
+                'due_date' => $a->due_date?->format('Y-m-d H:i'),
+                'lead_name' => $a->lead?->name,
+                'assigned_to' => $a->assignedTo ? trim($a->assignedTo->prenom . ' ' . $a->assignedTo->nom) : null,
+                'created_at' => $a->created_at->diffForHumans(),
+            ]);
+
+        // 3c. Unread notifications (all users)
+        $unreadNotificationsAll = Notification::with('user:id,nom,prenom')
+            ->whereNull('read_at')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn($n) => [
+                'id' => $n->id,
+                'type' => 'notification',
+                'priority' => 'low',
+                'title' => $n->title,
+                'message' => $n->message,
+                'user' => $n->user ? trim($n->user->prenom . ' ' . $n->user->nom) : null,
+                'created_at' => $n->created_at->diffForHumans(),
+            ]);
+
+        // Merge with priority sort: high -> medium -> low
+        $alerts = $overdueInvoices
+            ->concat($overdueActivities)
+            ->concat($unreadNotificationsAll)
+            ->sortBy('priority', SORT_REGULAR, true)
+            ->values()
+            ->take(10);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -509,10 +724,12 @@ class DashboardController extends Controller
                 'lost_leads' => $lostLeads,
                 'conversion_rate' => $conversionRate,
                 'total_revenue' => round($totalRevenue, 2),
+                'total_losses' => round($totalLosses, 2),
                 'potential_revenue' => round($potentialRevenue, 2),
                 'paid_revenue' => round($paidRevenue, 2),
                 'total_clients' => $totalClients,
                 'active_subscriptions' => $activeSubscriptions,
+                'subscription_revenue' => round($subscriptionRevenue, 2),
                 'total_activities' => $totalActivities,
                 'pending_activities' => $pendingActivities,
                 'upcoming_activities_count' => $upcomingActivities,
@@ -529,6 +746,8 @@ class DashboardController extends Controller
                 'objectives_evolution' => $objectivesEvolution,
                 'pipeline_stats' => $pipelineStats,
                 'pipeline_transitions' => $pipelineTransitions,
+                'pipeline_funnel' => $funnelData,
+                'pipeline_funnel_has_history' => $hasHistory,
                 'leads_by_status' => $leadsByStatusData,
                 'top_sources' => $topSources,
 
@@ -540,6 +759,11 @@ class DashboardController extends Controller
                 'unread_notifications' => $unreadNotifications,
                 'recent_leads' => $recentLeads,
                 'upcoming_deadlines' => $upcomingDeadlines,
+
+                // ==================== NEW ADMIN MONITORING ====================
+                'today_agenda' => $todayAgenda,
+                'pending_tasks' => $pendingTasks,
+                'alerts' => $alerts,
             ],
         ]);
     }

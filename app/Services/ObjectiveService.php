@@ -290,6 +290,7 @@ class ObjectiveService
             'global_progress' => $globalProgress,
             'summary_by_type' => $summaryByType,
             'top_contributors' => $this->buildTopContributors($filters),
+            'top_clients' => $this->buildTopClients($filters),
             'selected_objective' => $selectedObjective,
         ];
     }
@@ -307,10 +308,12 @@ class ObjectiveService
         $objectiveId = $filters['objective_id'] ?? null;
         $type = $filters['type'] ?? null;
 
+        $hasLinkedLeads = false;
         $objective = null;
         if ($objectiveId) {
             $objective = Objective::find($objectiveId);
             $type = $objective?->type ?? $type;
+            $hasLinkedLeads = $objective ? $objective->leads()->count() > 0 : false;
         }
 
         $type = $type ?? 'revenue';
@@ -372,9 +375,36 @@ class ObjectiveService
                             break;
                     }
                 } else {
-                    // لا يوجد linked leads: استخدم الـ current_amount فقط بدون global stats
-                    // هذا يضمن عدم تمزيج البيانات
-                    $realized = (float) $objective->current_amount;
+                    // No linked leads: calculate real historical data from global scope
+                    switch ($objective->type) {
+                        case 'leads':
+                            $realized = Lead::where('status', 'converted')
+                                ->whereBetween('updated_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'meetings':
+                            $realized = LeadActivity::where('type', 'meeting')
+                                ->whereBetween('created_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'calls':
+                            $realized = LeadActivity::where('type', 'call')
+                                ->whereBetween('created_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'new_clients':
+                            $realized = Client::whereBetween('created_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'conversion':
+                            $totalLeads = Lead::whereBetween('updated_at', [$periodStart, $periodEnd])->count();
+                            $converted = Lead::where('status', 'converted')
+                                ->whereBetween('updated_at', [$periodStart, $periodEnd])->count();
+                            $realized = $totalLeads === 0 ? 0 : round(($converted / $totalLeads) * 100, 2);
+                            break;
+                        default:
+                            $realized = (float) Lead::where('status', 'converted')
+                                ->whereBetween('updated_at', [$periodStart, $periodEnd])->sum('potential_value');
+                            break;
+                    }
+                    // Use target_amount per period (spread across periods)
+                    $target = (float) $objective->target_amount;
                 }
             } else {
                 // Global view: حساب من جميع objectives من نفس النوع
@@ -429,7 +459,10 @@ class ObjectiveService
             ];
         }
 
-        return $evolution;
+        return [
+            'evolution' => $evolution,
+            'has_linked_leads' => $hasLinkedLeads,
+        ];
     }
 
     private function buildPeriods(Carbon $startDate, Carbon $endDate, string $granularity): array
@@ -516,5 +549,55 @@ class ObjectiveService
                 ];
             })
             ->toArray();
+    }
+
+    private function buildTopClients(array $filters = [], int $limit = 5): array
+    {
+        $startDate = !empty($filters['start_date'])
+            ? Carbon::parse($filters['start_date'])->startOfDay()
+            : Carbon::now()->subMonth()->startOfDay();
+        $endDate = !empty($filters['end_date'])
+            ? Carbon::parse($filters['end_date'])->endOfDay()
+            : Carbon::now()->endOfDay();
+
+        $objectiveType = $filters['type'] ?? null;
+        $activityType = null;
+        if ($objectiveType === 'calls') $activityType = 'call';
+        elseif ($objectiveType === 'meetings') $activityType = 'meeting';
+
+        $leadQuery = Lead::query()
+            ->whereHas('client')
+            ->whereBetween('created_at', [$startDate, $endDate]);
+
+        if (!empty($filters['objective_id'])) {
+            $leadQuery->whereHas('objectives', function ($q) use ($filters) {
+                $q->where('objectives.id', $filters['objective_id']);
+            });
+        }
+
+        $leads = $leadQuery->with(['client', 'activities' => function ($q) use ($activityType, $startDate, $endDate) {
+            $q->whereBetween('created_at', [$startDate, $endDate]);
+            if ($activityType) {
+                $q->where('type', $activityType);
+            }
+        }])->get();
+
+        $clientStats = [];
+        foreach ($leads as $lead) {
+            if (!$lead->client) continue;
+            $clientId = $lead->client->id;
+            if (!isset($clientStats[$clientId])) {
+                $clientStats[$clientId] = [
+                    'id' => $lead->client->id,
+                    'name' => $lead->client->name,
+                    'activities_count' => 0,
+                ];
+            }
+            $clientStats[$clientId]['activities_count'] += $lead->activities->count();
+        }
+
+        usort($clientStats, fn($a, $b) => $b['activities_count'] <=> $a['activities_count']);
+
+        return array_values(array_slice($clientStats, 0, $limit));
     }
 }

@@ -68,6 +68,11 @@ class Lead extends Model
         return $this->hasMany(LeadActivity::class);
     }
 
+    public function client()
+    {
+        return $this->hasOne(Client::class);
+    }
+
     public function objectives()
     {
         return $this->belongsToMany(Objective::class, 'objective_lead')->withTimestamps();

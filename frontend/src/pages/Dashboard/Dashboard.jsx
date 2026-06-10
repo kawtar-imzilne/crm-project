@@ -1,12 +1,14 @@
+
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { getDashboardStats, getTeamMembers } from "../../services/dashboardService";
+import { getCalendarEvents } from "../../services/activityService";
 import {
-  TrendingUp, Users, DollarSign, Target, Activity, Ticket,
+  TrendingUp, TrendingDown, Users, DollarSign, Target, Activity, Ticket,
   CalendarCheck, MapPin, Bell, ArrowUpRight, ArrowDownRight,
   ArrowRight, Layers, GitCompare, Clock, BarChart3, Loader2, RefreshCw,
   Sparkles, PhoneCall, Handshake, Award, Frown, Star, Phone, FileText, CheckCircle, XCircle,
-  ChevronDown, Search, List, Grid, Eye
+  ChevronDown, Search, List, Grid, Eye, CalendarDays, Calendar
 } from "lucide-react";
 import { BarChart, Bar, AreaChart, Area, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -35,25 +37,26 @@ const COLORS = {
   converted: "#10B981", lost: "#F43F5E"
 };
 
+// Style KPI Card - design compact avec largeur réduite
 const StatCard = ({ title, value, icon: Icon, color, subtitle, trend, trendLabel }) => {
   const isUp = trend === "up";
   const TrendIcon = isUp ? ArrowUpRight : ArrowDownRight;
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
-      <div className="flex items-start justify-between mb-3">
-        <div className={`p-2.5 rounded-xl ${color.bg}`}>
-          <Icon className={`w-5 h-5 ${color.text}`} />
+    <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
+      <div className="flex items-start justify-between mb-2">
+        <div className={`p-2 rounded-lg ${color.bg}`}>
+          <Icon className={`w-4 h-4 ${color.text}`} />
         </div>
         {trend && (
           <span className={`flex items-center gap-1 text-xs font-medium ${isUp ? "text-emerald-600" : "text-rose-500"}`}>
-            <TrendIcon className="w-3.5 h-3.5" />
+            <TrendIcon className="w-3 h-3" />
             {trendLabel}
           </span>
         )}
       </div>
-      <p className="text-2xl lg:text-3xl font-bold text-slate-800">{value}</p>
-      <p className="text-sm text-slate-500 mt-1">{title}</p>
-      {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+      <p className="text-xl font-bold text-slate-800">{value}</p>
+      <p className="text-xs text-slate-500 mt-0.5">{title}</p>
+      {subtitle && <p className="text-[10px] text-slate-400 mt-0.5 truncate">{subtitle}</p>}
     </div>
   );
 };
@@ -67,66 +70,6 @@ const ChartCard = ({ title, subtitle, children }) => (
     {children}
   </div>
 );
-
-const PipelineCommercial = ({ transitions }) => {
-  const stages = [
-    { key: "Nouveau", icon: Sparkles, color: "from-blue-500 to-blue-600", bg: "bg-blue-50" },
-    { key: "Contacté", icon: PhoneCall, color: "from-cyan-500 to-cyan-600", bg: "bg-cyan-50" },
-    { key: "Négociation", key2: "Negociation", icon: Handshake, color: "from-purple-500 to-purple-600", bg: "bg-purple-50" },
-    { key: "Converti", icon: Award, color: "from-emerald-500 to-emerald-600", bg: "bg-emerald-50" },
-    { key: "Perdu", icon: Frown, color: "from-rose-500 to-rose-600", bg: "bg-rose-50" },
-  ];
-
-  const getCount = (from, to) => {
-    if (!transitions?.length) return 0;
-    const t = transitions.find(t => t.from === from && t.to === to);
-    return t?.count || 0;
-  };
-
-  const stageCounts = {};
-  stages.forEach(s => {
-    const count = transitions?.filter(t => t.from === s.key || t.to === s.key)
-      .reduce((acc, t) => acc + t.count, 0) || 0;
-    stageCounts[s.key] = count;
-  });
-
-  return (
-    <ChartCard title="Pipeline Commercial" subtitle="Flux de conversion">
-      <div className="space-y-1">
-        {stages.map((stage, i) => {
-          const Icon = stage.icon;
-          const isLast = i === stages.length - 1;
-          const count = getCount(stages[i - 1]?.key, stage.key);
-          const totalInStage = stageCounts[stage.key] || 0;
-          return (
-            <div key={stage.key}>
-              <div className="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors">
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stage.color} flex items-center justify-center shrink-0 shadow-sm`}>
-                  <Icon className="w-4 h-4 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-700">{stage.key}</p>
-                  {i > 0 && (
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <ArrowRight className="w-3 h-3 text-slate-300" />
-                      <span className="text-xs text-slate-400">
-                        {count} depuis {stages[i - 1]?.key}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-                  {totalInStage}
-                </div>
-              </div>
-              {!isLast && <div className="ml-5 w-0.5 h-3 bg-slate-100 mx-auto" />}
-            </div>
-          );
-        })}
-      </div>
-    </ChartCard>
-  );
-};
 
 // Composant Activités Récentes AVEC SCROLL
 const RecentActivities = ({ activities, onViewAll }) => {
@@ -143,15 +86,6 @@ const RecentActivities = ({ activities, onViewAll }) => {
       const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
       const isNearBottom = scrollHeight - scrollTop - clientHeight < 50;
       setShowScrollButton(!isNearBottom && scrollHeight > clientHeight);
-    }
-  };
-
-  const scrollToBottom = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        top: containerRef.current.scrollHeight,
-        behavior: 'smooth'
-      });
     }
   };
 
@@ -188,7 +122,6 @@ const RecentActivities = ({ activities, onViewAll }) => {
         )}
       </div>
 
-      {/* Liste avec scroll fixe */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
@@ -240,13 +173,26 @@ export default function Dashboard() {
   const [period, setPeriod] = useState("year");
   const [objTypeFilter, setObjTypeFilter] = useState("all");
   const [objTypes, setObjTypes] = useState([]);
+  const [todayEvents, setTodayEvents] = useState([]);
+  const [leadsDateRange, setLeadsDateRange] = useState({ from: null, to: null, preset: 'month' });
+
+  const fetchTodayEvents = useCallback(async () => {
+    try {
+      const events = await getCalendarEvents(true);
+      setTodayEvents(events || []);
+    } catch (error) {
+      console.error("Failed to load today's events:", error);
+      setTodayEvents([]);
+    }
+  }, []);
 
   const fetchStats = useCallback(async (p, t) => {
     const activePeriod = p || period;
     const activeType = t ?? objTypeFilter;
     setLoading(true);
     try {
-      const res = await getDashboardStats(activePeriod, activeType);
+      const { from, to } = leadsDateRange;
+      const res = await getDashboardStats(activePeriod, activeType, from, to);
       const apiData = res.data.data;
       if (apiData.revenue_evolution && apiData.revenue_evolution.length > 0 && 'total' in apiData.revenue_evolution[0]) {
         apiData.revenue_evolution = apiData.revenue_evolution.map(m => ({
@@ -257,72 +203,32 @@ export default function Dashboard() {
       }
       setData(apiData);
       setObjTypes([...new Set((apiData.objectives_list || []).map(o => o.type))]);
-    } catch {
-      console.error("Failed to load dashboard stats");
+    } catch (err) {
+      console.error("Failed to load dashboard stats:", err?.response?.data || err.message);
       setData({
-        total_leads: 25, converted_leads: 14, lost_leads: 3, conversion_rate: 56,
-        total_revenue: 125000, potential_revenue: 45000, paid_revenue: 80000,
-        total_clients: 18, active_subscriptions: 12,
-        total_activities: 156, pending_activities: 8, open_tickets: 4, upcoming_activities_count: 6, unread_notifications: 3,
-        leads_evolution: [
-          { date: "2026-05-01", count: 12 }, { date: "2026-05-05", count: 15 },
-          { date: "2026-05-10", count: 18 }, { date: "2026-05-15", count: 14 },
-          { date: "2026-05-20", count: 20 }, { date: "2026-05-25", count: 22 },
-          { date: "2026-05-30", count: 25 },
-        ],
-        revenue_evolution: [
-          { month: "Jan", revenue: 15000, lost: 3000 },
-          { month: "Fév", revenue: 22000, lost: 4500 },
-          { month: "Mar", revenue: 28000, lost: 2000 },
-          { month: "Avr", revenue: 35000, lost: 6000 },
-          { month: "Mai", revenue: 42000, lost: 3500 },
-          { month: "Juin", revenue: 10000, lost: 12000 },
-        ],
-        pipeline_transitions: [
-          { from: "Nouveau", to: "Contacté", count: 8 },
-          { from: "Contacté", to: "Négociation", count: 1 },
-          { from: "Négociation", to: "Converti", count: 0 },
-          { from: "Converti", to: "Perdu", count: 3 },
-        ],
-        recent_leads: [
-          { id: 1, name: "mili", created_at: "13 heures", status: "new", priority: "medium" },
-          { id: 2, name: "hell", created_at: "2 jours", status: "new", priority: "medium" },
-          { id: 3, name: "Energier Renouvelable", created_at: "1 jour", status: "contacted", priority: "high" },
-        ],
-        recent_activities: [
-          { id: 1, subject: "Appel de suivi", user: "SALMA FOUAJ", lead_name: "hell", due_date: "2026-06-03 23:44", type: "call", status: "completed" },
-          { id: 2, subject: "Négociation projet énergies", user: "SALMA FOUAJ", lead_name: "Energier Renouvelable", due_date: "2026-06-04 23:53", type: "meeting", status: "pending" },
-          { id: 3, subject: "Relance client", user: "SALMA FOUAJ", lead_name: "mili", due_date: "2026-06-05 10:00", type: "task", status: "pending" },
-          { id: 4, subject: "Appel prospection", user: "Ahmed Benali", lead_name: "TechStart", due_date: "2026-06-05 14:00", type: "call", status: "completed" },
-          { id: 5, subject: "Réunion stratégique", user: "Fatima Zahra", lead_name: "GreenEnergy", due_date: "2026-06-06 09:00", type: "meeting", status: "pending" },
-          { id: 6, subject: "Envoi devis", user: "SALMA FOUAJ", lead_name: "hell", due_date: "2026-06-06 15:30", type: "task", status: "completed" },
-          { id: 7, subject: "Préparation contrat", user: "Fatima Zahra", lead_name: "WindPower", due_date: "2026-06-07 16:30", type: "task", status: "pending" },
-        ],
-        upcoming_deadlines: [
-          { id: 1, subject: "Relance client", lead_name: "mili", due_date: "2026-06-05" },
-          { id: 2, subject: "Proposition commerciale", lead_name: "hell", due_date: "2026-06-06" },
-        ],
-        top_sources: [
-          { name: "Site Web", count: 8 },
-          { name: "Recommandation", count: 5 },
-          { name: "Réseaux sociaux", count: 4 },
-          { name: "Salon", count: 3 },
-          { name: "Email", count: 2 },
-        ],
-        top_performers: [
-          { id: 1, name: "SALMA FOUAJ", leads_count: 12, revenue: 45000, avatar_path: null },
-          { id: 2, name: "Ahmed Benali", leads_count: 8, revenue: 32000, avatar_path: null },
-          { id: 3, name: "Fatima Zahra", leads_count: 5, revenue: 21000, avatar_path: null },
-        ],
-        recent_notifications: [
-          { id: 1, title: "Nouveau lead", message: "Un nouveau lead a été ajouté", created_at: "Il y a 2 heures", read: false },
-          { id: 2, title: "Rendez-vous", message: "Réunion dans 30 minutes", created_at: "Il y a 1 heure", read: false },
-        ],
-        leads_by_status: [
-          { status: "new", count: 5 }, { status: "contacted", count: 3 },
-          { status: "negotiation", count: 2 }, { status: "converted", count: 14 }, { status: "lost", count: 3 },
-        ],
+        total_leads: 0, converted_leads: 0, lost_leads: 0, conversion_rate: 0, total_losses: 0,
+        total_revenue: 0, potential_revenue: 0, paid_revenue: 0, subscription_revenue: 0,
+        total_clients: 0, active_subscriptions: 0,
+        total_activities: 0, pending_activities: 0, open_tickets: 0, upcoming_activities_count: 0, unread_notifications: 0,
+        revenue_objectives_target: 0, revenue_objectives_current: 0, revenue_objectives_count: 0,
+        leads_evolution: [],
+        revenue_evolution: [],
+        pipeline_stats: [],
+        pipeline_funnel: [],
+        pipeline_funnel_has_history: false,
+        pipeline_transitions: [],
+        recent_leads: [],
+        recent_activities: [],
+        upcoming_deadlines: [],
+        top_sources: [],
+        top_performers: [],
+        recent_notifications: [],
+        leads_by_status: [],
         objectives_list: [],
+        objectives_evolution: [],
+        today_agenda: [],
+        pending_tasks: [],
+        alerts: [],
       });
       setObjTypes([]);
     } finally {
@@ -344,7 +250,7 @@ export default function Dashboard() {
     }
   }, [period]);
 
-  useEffect(() => { fetchStats(); if (view === "team") fetchTeam(); }, [fetchStats, view, fetchTeam, period]);
+  useEffect(() => { fetchStats(); if (view === "team") fetchTeam(); fetchTodayEvents(); }, [fetchStats, view, fetchTeam, period, fetchTodayEvents]);
 
   const handleViewAllActivities = () => {
     console.log("Voir toutes les activités");
@@ -363,9 +269,24 @@ export default function Dashboard() {
       trendLabel: `${data.conversion_rate >= 20 ? "+" : ""}${data.conversion_rate}%`,
     },
     {
-      title: "Revenu Total", value: formatCurrency(data.total_revenue),
-      icon: DollarSign, color: { bg: "bg-purple-50", text: "text-purple-600" },
+      title: "Revenus Totaux", value: formatCurrency(data.total_revenue),
+      icon: DollarSign, color: { bg: "bg-emerald-50", text: "text-emerald-600" },
       subtitle: `${formatCurrency(data.paid_revenue)} facturé · ${formatCurrency(data.potential_revenue)} potentiel`,
+    },
+    {
+      title: "Pertes Totales", value: formatCurrency(data.total_losses),
+      icon: TrendingDown, color: { bg: "bg-rose-50", text: "text-rose-600" },
+      subtitle: `${data.lost_leads} leads perdus`,
+    },
+    {
+      title: "Perdu", value: data.lost_leads,
+      icon: Frown, color: { bg: "bg-rose-50", text: "text-rose-600" },
+      subtitle: `${formatCurrency(data.total_losses)} valeur perdue`,
+    },
+    {
+      title: "Abonnements", value: data.active_subscriptions,
+      icon: Layers, color: { bg: "bg-indigo-50", text: "text-indigo-600" },
+      subtitle: `${formatCurrency(data.subscription_revenue)} revenus/mois`,
     },
     {
       title: "Clients", value: data.total_clients,
@@ -376,16 +297,6 @@ export default function Dashboard() {
       title: "Activités", value: data.total_activities,
       icon: Activity, color: { bg: "bg-amber-50", text: "text-amber-600" },
       subtitle: `${data.pending_activities} en attente`,
-    },
-    {
-      title: "Tickets Ouverts", value: data.open_tickets,
-      icon: Ticket, color: { bg: "bg-rose-50", text: "text-rose-600" },
-      subtitle: `${data.upcoming_activities_count} échéances cette semaine`,
-    },
-    {
-      title: "Objectifs Revenu", value: `${data.revenue_objectives_count || 0}`,
-      icon: Target, color: { bg: "bg-orange-50", text: "text-orange-600" },
-      subtitle: `${formatCurrency(data.revenue_objectives_current || 0)} / ${formatCurrency(data.revenue_objectives_target || 0)}`,
     },
   ] : [];
 
@@ -501,16 +412,102 @@ export default function Dashboard() {
 
       {view === "revenue" ? (
         <>
-          {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-            {kpiCards.map((card, i) => (
+          {/* KPI Cards - 2 rows of 4 */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {kpiCards.slice(0, 4).map((card, i) => (
               <StatCard key={i} {...card} />
             ))}
           </div>
 
-          {/* Charts Row 1: Leads Evolution + Revenue vs Lost */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {kpiCards.slice(4, 8).map((card, i) => (
+              <StatCard key={i} {...card} />
+            ))}
+          </div>
+
+           {/* Charts Row 1: Leads Evolution + Revenue vs Lost */}
+        
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard title="Évolution des Leads" subtitle="30 derniers jours">
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-xs text-slate-500">Période:</span>
+                  <select
+                    value={leadsDateRange.preset}
+                    onChange={(e) => {
+                      const preset = e.target.value;
+                      const now = new Date();
+                      let from, to = new Date(now);
+                      to.setHours(23, 59, 59, 999);
+                      
+                      switch(preset) {
+                        case 'day':
+                          from = new Date(now);
+                          from.setHours(0, 0, 0, 0);
+                          break;
+                        case 'week':
+                          from = new Date(now);
+                          from.setDate(now.getDate() - now.getDay());
+                          from.setHours(0, 0, 0, 0);
+                          break;
+                        case 'month':
+                          from = new Date(now.getFullYear(), now.getMonth(), 1);
+                          break;
+                        case 'year':
+                          from = new Date(now.getFullYear(), 0, 1);
+                          break;
+                        case 'custom':
+                          break;
+                      }
+                      
+                      const updates = { preset };
+                      if (preset !== 'custom') {
+                        updates.from = from.toISOString().split('T')[0];
+                        updates.to = to.toISOString().split('T')[0];
+                      }
+                      
+                      setLeadsDateRange(prev => ({ ...prev, ...updates }));
+                      fetchStats(period, objTypeFilter);
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/10 outline-none cursor-pointer hover:bg-slate-50 transition-all"
+                  >
+                    <option value="day">Aujourd'hui</option>
+                    <option value="week">Cette semaine</option>
+                    <option value="month">Ce mois</option>
+                    <option value="year">Cette année</option>
+                    <option value="custom">Personnalisé...</option>
+                  </select>
+                  
+                  {leadsDateRange.preset === 'custom' && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="date"
+                          value={leadsDateRange.from || ''}
+                          onChange={(e) => setLeadsDateRange(prev => ({ ...prev, from: e.target.value }))}
+                          onBlur={() => leadsDateRange.from && leadsDateRange.to && fetchStats(period, objTypeFilter)}
+                          className="bg-transparent outline-none text-sm text-slate-700 w-auto min-w-[140px]"
+                          placeholder="Date début"
+                        />
+                      </label>
+                      <span className="text-slate-400">à</span>
+                      <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="date"
+                          value={leadsDateRange.to || ''}
+                          onChange={(e) => setLeadsDateRange(prev => ({ ...prev, to: e.target.value }))}
+                          onBlur={() => leadsDateRange.from && leadsDateRange.to && fetchStats(period, objTypeFilter)}
+                          className="bg-transparent outline-none text-sm text-slate-700 w-auto min-w-[140px]"
+                          placeholder="Date fin"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
+              
               <ResponsiveContainer width="100%" height={260}>
                 <AreaChart data={data.leads_evolution?.length ? data.leads_evolution : []}>
                   <defs>
@@ -528,7 +525,7 @@ export default function Dashboard() {
               </ResponsiveContainer>
             </ChartCard>
 
-            <ChartCard title="Revenus vs Pertes" subtitle="Revenus et pertes mensuels (6 mois)">
+            <ChartCard title="Revenus vs Pertes" subtitle={`Revenus et pertes mensuels · ${period === "week" ? "cette semaine" : period === "month" ? "3 derniers mois" : "12 derniers mois"}`}>
               <div className="flex items-center gap-4 mb-3">
                 <div className="flex items-center gap-1.5">
                   <div className="w-3 h-3 rounded-sm bg-emerald-500"></div>
@@ -552,55 +549,67 @@ export default function Dashboard() {
             </ChartCard>
           </div>
 
-          {/* Charts Row 2: Leads by Status (Pie) + Top Sources + Pipeline Commercial */}
+          {/* Charts Row 2: Répartition + Top Sources + Top 3 Commerciaux */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <ChartCard title="Répartition des Leads" subtitle="Par statut">
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie
-                    data={data.leads_by_status?.length ? data.leads_by_status : []}
-                    dataKey="count"
-                    nameKey="status"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={3}
-                  >
-                    {data.leads_by_status?.map((entry) => (
-                      <Cell key={entry.status} fill={COLORS[entry.status] || "#94a3b8"} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="flex flex-wrap justify-center gap-4 mt-2">
-                {Object.entries(statusConfig).map(([key, cfg]) => (
-                  <div key={key} className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[key] }} />
-                    <span className="text-xs text-slate-500">{cfg.label}</span>
-                  </div>
-                ))}
-              </div>
-            </ChartCard>
+            {/* Donut - Répartition des Leads */}
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col">
+              {(() => {
+                const leadsData = data.leads_by_status || [];
+                const total = leadsData.reduce((a, b) => a + b.count, 0);
+                const pieData = leadsData.length > 0
+                  ? leadsData.map(s => ({ ...s, color: COLORS[s.status] || "#94a3b8", label: statusConfig[s.status]?.label || s.status }))
+                  : [{ status: "empty", count: 1, color: "#e2e8f0", label: "Aucun" }];
 
-            {/* Top Sources */}
+                return (
+                  <>
+                    <h3 className="text-sm font-semibold text-slate-800 mb-1">{total} Lead{total > 1 ? 's' : ''}</h3>
+                    <div className="flex flex-col items-center mb-2">
+                      <ResponsiveContainer width="100%" height={100}>
+                        <PieChart>
+                          <Pie data={pieData} dataKey="count" nameKey="label" cx="50%" cy="50%" innerRadius={25} outerRadius={42} paddingAngle={3}>
+                            {pieData.map((entry, idx) => (
+                              <Cell key={idx} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11 }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="space-y-1.5 flex-1">
+                      {leadsData.map(s => {
+                        const pct = total > 0 ? Math.round((s.count / total) * 100) : 0;
+                        return (
+                          <div key={s.status} className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-xs text-slate-600">
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[s.status] || "#94a3b8" }} />
+                              {statusConfig[s.status]?.label || s.status}
+                            </span>
+                            <span className="text-xs font-bold" style={{ color: COLORS[s.status] || "#94a3b8" }}>{s.count} <span className="font-normal text-slate-400">({pct}%)</span></span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+
             <ChartCard title="Top Sources" subtitle="D'où viennent vos leads">
               {data.top_sources?.length ? (
-                <div className="space-y-4">
+                <div className="space-y-2.5">
                   {data.top_sources.map((source, i) => {
                     const total = data.top_sources.reduce((s, x) => s + x.count, 0);
                     const pct = total > 0 ? (source.count / total) * 100 : 0;
                     return (
                       <div key={i}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-sm font-medium text-slate-700">{source.name}</span>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-medium text-slate-700">{source.name}</span>
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-semibold text-slate-500">{source.count}</span>
                             <span className="text-xs text-slate-400">({Math.round(pct)}%)</span>
                           </div>
                         </div>
-                        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500"
                             style={{ width: `${pct}%` }}
@@ -611,16 +620,57 @@ export default function Dashboard() {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400 text-center py-8">Aucune source de leads</p>
+                <p className="text-xs text-slate-400 text-center py-6">Aucune source de leads</p>
               )}
             </ChartCard>
 
-            <PipelineCommercial transitions={data.pipeline_transitions} />
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+              <h3 className="text-sm font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-500" />
+                Top 3 Commerciaux
+              </h3>
+              {data.top_performers?.length > 0 ? (
+                <div className="space-y-2">
+                  {data.top_performers.slice(0, 3).map((performer, index) => (
+                    <div key={performer.id} className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0 ${
+                        index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
+                        index === 1 ? 'bg-gradient-to-br from-slate-400 to-slate-500' :
+                        'bg-gradient-to-br from-amber-700 to-amber-800'
+                      }`}>
+                        {index + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-slate-800 truncate">{performer.name}</p>
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                          <span className="flex items-center gap-1">
+                            <Users className="w-3 h-3" />
+                            {performer.leads_count}
+                          </span>
+                          <span className="flex items-center gap-1 text-emerald-600 font-medium">
+                            <DollarSign className="w-3 h-3" />
+                            {formatCurrency(performer.revenue)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className={`flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+                        index === 0 ? 'bg-amber-100 text-amber-700' :
+                        index === 1 ? 'bg-slate-100 text-slate-700' :
+                        'bg-amber-100 text-amber-700'
+                      }`}>
+                        #{index + 1}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400 text-center py-8">Aucun commercial</p>
+              )}
+            </div>
           </div>
 
-          {/* Objectifs - Évolution + Donut */}
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            {/* Line chart - 3 cols */}
+          {/* Objectifs Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-semibold text-slate-800">Évolution des Objectifs</h3>
@@ -636,32 +686,98 @@ export default function Dashboard() {
                     ))}
                   </select>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-purple-500 inline-block" /> Cible</span>
-                    <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-emerald-500 inline-block" /> Réalisé</span>
+                    {objTypeFilter === "all" ? (
+                      <>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-purple-500 inline-block" /> Objectif</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Réalisé</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-purple-500 inline-block" /> Objectif</span>
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 bg-emerald-500 inline-block" /> Réalisé</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
               <ResponsiveContainer width="100%" height={150}>
-                <AreaChart data={data.objectives_evolution?.length ? data.objectives_evolution : []} margin={{ top: 0, right: 0, bottom: 0, left: -15 }}>
-                  <defs>
-                    <linearGradient id="objTargetGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="objCurrentGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11, padding: "6px 10px" }} formatter={(v) => formatCurrency(v)} />
-                  <Area type="monotone" dataKey="target" name="Cible" stroke="#8B5CF6" strokeWidth={1.5} fill="url(#objTargetGrad)" strokeDasharray="4 3" dot={false} />
-                  <Area type="monotone" dataKey="current" name="Réalisé" stroke="#10B981" strokeWidth={1.5} fill="url(#objCurrentGrad)" dot={false} />
-                </AreaChart>
+                {objTypeFilter === "all" ? (
+                  (() => {
+                    const list = data.objectives_list || [];
+                    const byType = {};
+                    list.forEach(o => {
+                      if (!byType[o.type]) byType[o.type] = { type: o.type, target: 0, current: 0, start_date: o.start_date, end_date: o.end_date };
+                      byType[o.type].target += o.target_amount || 0;
+                      byType[o.type].current += o.current_amount || 0;
+                      if (o.start_date && (!byType[o.type].start_date || o.start_date < byType[o.type].start_date)) byType[o.type].start_date = o.start_date;
+                      if (o.end_date && (!byType[o.type].end_date || o.end_date > byType[o.type].end_date)) byType[o.type].end_date = o.end_date;
+                    });
+                    const chartData = Object.values(byType).map(item => ({
+                      ...item,
+                      target_pct: 100,
+                      current_pct: item.target > 0 ? Math.min(Math.round((item.current / item.target) * 100), 100) : 0,
+                    }));
+                    const ObjTooltip = ({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      const d = payload[0]?.payload;
+                      const pct = d.target > 0 ? Math.round((d.current / d.target) * 100) : 0;
+                      return (
+                        <div className="bg-white rounded-lg border border-slate-200 shadow-lg p-3 text-xs">
+                          <p className="font-semibold text-slate-800 mb-1.5 capitalize">{d.type === 'calls' ? 'Appels' : d.type === 'meetings' ? 'Rendez-vous' : d.type === 'leads' ? 'Leads convertis' : d.type === 'revenue' ? "Chiffre d'affaires" : d.type}</p>
+                          {d.start_date && d.end_date && (
+                            <p className="text-slate-400 mb-1.5">{d.start_date} → {d.end_date}</p>
+                          )}
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-purple-500" /> Cible</span>
+                              <span className="font-semibold text-slate-700">{d.type === 'revenue' ? formatCurrency(d.target) : d.target}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-4">
+                              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-emerald-500" /> Réalisé</span>
+                              <span className="font-semibold text-slate-700">{d.type === 'revenue' ? formatCurrency(d.current) : d.current}</span>
+                            </div>
+                          </div>
+                          <div className="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between">
+                            <span className="text-slate-400">Progression</span>
+                            <span className="font-semibold" style={{ color: pct >= 80 ? "#10B981" : pct >= 50 ? "#3B82F6" : pct >= 25 ? "#F59E0B" : "#F43F5E" }}>{pct}%</span>
+                          </div>
+                        </div>
+                      );
+                    };
+                    return chartData.length > 0 ? (
+                      <BarChart data={chartData} margin={{ top: 5, right: 5, bottom: 5, left: -15 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                        <XAxis dataKey="type" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
+                        <Tooltip content={<ObjTooltip />} />
+                        <Bar dataKey="target_pct" name="Cible" fill="#8B5CF6" radius={[4, 4, 0, 0]} barSize={20} />
+                        <Bar dataKey="current_pct" name="Réalisé" fill="#10B981" radius={[4, 4, 0, 0]} barSize={20} />
+                      </BarChart>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-xs text-slate-400">Aucun objectif</div>
+                    );
+                  })()
+                ) : (
+                  <AreaChart data={data.objectives_evolution?.length ? data.objectives_evolution : []} margin={{ top: 0, right: 0, bottom: 0, left: -15 }}>
+                    <defs>
+                      <linearGradient id="objTargetGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="objCurrentGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10B981" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                    <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11, padding: "6px 10px" }} formatter={(v) => formatCurrency(v)} />
+                    <Area type="monotone" dataKey="target" name="Cible" stroke="#8B5CF6" strokeWidth={1.5} fill="url(#objTargetGrad)" strokeDasharray="4 3" dot={false} />
+                    <Area type="monotone" dataKey="current" name="Réalisé" stroke="#10B981" strokeWidth={1.5} fill="url(#objCurrentGrad)" dot={false} />
+                  </AreaChart>
+                )}
               </ResponsiveContainer>
-              {/* Liste des objectifs affichés */}
               {(data.objectives_list || []).length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-slate-100">
                   {(data.objectives_list || []).map(obj => (
@@ -674,40 +790,70 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Donut - 2 cols */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-              <h3 className="text-sm font-semibold text-slate-800 mb-2">Statut des Objectifs</h3>
-              <ResponsiveContainer width="100%" height={170}>
-                <PieChart>
-                  {(() => {
-                    const list = data.objectives_list || [];
-                    const achieved = list.filter(o => o.progress >= 100).length;
-                    const atRisk = list.filter(o => o.progress < 50).length;
-                    const inProgress = list.length - achieved - atRisk;
-                    const pieData = list.length === 0
-                      ? [{ name: "Aucun objectif", value: 1, color: "#e2e8f0" }]
-                      : [
-                          ...(achieved > 0 ? [{ name: "Atteints", value: achieved, color: "#10B981" }] : []),
-                          ...(inProgress > 0 ? [{ name: "En cours", value: inProgress, color: "#3B82F6" }] : []),
-                          ...(atRisk > 0 ? [{ name: "À risque", value: atRisk, color: "#F43F5E" }] : []),
-                        ];
-                    return (
-                      <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} paddingAngle={3} dataKey="value">
-                        {pieData.map((entry, idx) => (
-                          <Cell key={idx} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    );
-                  })()}
-                  <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
+            {/* Donut - Statut des Objectifs */}
+            <div className="lg:col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col">
+              {(() => {
+                const list = data.objectives_list || [];
+                const now = new Date();
+                const achieved = list.filter(o => o.progress >= 100);
+                const inProgress = list.filter(o => o.progress > 0 && o.progress < 100);
+                const overdue = list.filter(o => o.progress < 100 && o.end_date && new Date(o.end_date) < now);
+
+                const pieData = [
+                  ...(achieved.length > 0 ? [{ name: "Atteints", value: achieved.length, color: "#10B981" }] : []),
+                  ...(inProgress.length > 0 ? [{ name: "En cours", value: inProgress.length, color: "#3B82F6" }] : []),
+                  ...(overdue.length > 0 ? [{ name: "En retard", value: overdue.length, color: "#F43F5E" }] : []),
+                ];
+                if (pieData.length === 0) {
+                  pieData.push({ name: "Aucun", value: 1, color: "#e2e8f0" });
+                }
+
+                return (
+                  <>
+                    <h3 className="text-sm font-semibold text-slate-800 mb-1">{list.length} Objectif{list.length > 1 ? 's' : ''} actif{list.length > 1 ? 's' : ''}</h3>
+                    <div className="flex flex-col items-center mb-2">
+                      <ResponsiveContainer width="100%" height={100}>
+                        <PieChart>
+                          <Pie data={pieData} cx="50%" cy="50%" innerRadius={25} outerRadius={42} paddingAngle={3} dataKey="value">
+                            {pieData.map((entry, idx) => (
+                              <Cell key={idx} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 11 }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-xs text-slate-600">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                          Atteints
+                        </span>
+                        <span className="text-xs font-bold text-emerald-600">{achieved.length}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-xs text-slate-600">
+                          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                          En cours
+                        </span>
+                        <span className="text-xs font-bold text-blue-600">{inProgress.length}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-xs text-slate-600">
+                          <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                          En retard
+                        </span>
+                        <span className="text-xs font-bold text-rose-600">{overdue.length}</span>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
 
-          {/* Bottom Sections: Recent Leads + Activities with SCROLL */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            {/* Recent Leads */}
+          {/* Bottom Sections: Recent Leads + Activities + Today's Agenda */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
               <h3 className="text-sm font-semibold text-slate-800 mb-4">Derniers Leads</h3>
               {data.recent_leads?.length ? (
@@ -742,28 +888,86 @@ export default function Dashboard() {
               ) : (
                 <p className="text-sm text-slate-400 text-center py-8">Aucun lead récent</p>
               )}
-              <button className="w-full mt-3 text-sm text-blue-600 font-medium hover:text-blue-700 text-center py-2 rounded-lg hover:bg-blue-50 transition-colors">
-                Voir tous les leads →
-              </button>
             </div>
 
-            {/* Recent Activities WITH SCROLL - Composant spécial */}
-            <RecentActivities
-              activities={data.recent_activities}
-              onViewAll={handleViewAllActivities}
-            />
+            <RecentActivities activities={data.recent_activities} onViewAll={handleViewAllActivities} />
+
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                  <CalendarDays className="w-4 h-4 text-indigo-500" />
+                  Agenda du jour
+                </h3>
+              </div>
+              {todayEvents.length > 0 ? (
+                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                  {todayEvents.map((event) => {
+                    const startTime = event.start ? new Date(event.start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const typeColors = {
+                      call: 'bg-green-50 text-green-700',
+                      meeting: 'bg-purple-50 text-purple-700',
+                      task: 'bg-amber-50 text-amber-700',
+                      note: 'bg-slate-50 text-slate-700',
+                      email: 'bg-blue-50 text-blue-700',
+                    };
+                    const typeBg = typeColors[event.type] || 'bg-slate-50 text-slate-700';
+                    return (
+                      <div key={event.id} className="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors">
+                        <div className={`p-2 rounded-lg shrink-0 ${typeBg}`}>
+                          {event.type === 'call' ? <Phone className="w-4 h-4" /> :
+                           event.type === 'meeting' ? <Users className="w-4 h-4" /> :
+                           event.type === 'task' ? <FileText className="w-4 h-4" /> :
+                           <Clock className="w-4 h-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-slate-800">{event.title}</p>
+                          <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
+                            {event.user_name && (
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                {event.user_name}
+                              </span>
+                            )}
+                            {startTime && (
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                {startTime}
+                              </span>
+                            )}
+                            {event.lead_name && (
+                              <span className="flex items-center gap-1 text-indigo-500">
+                                <MapPin className="w-3 h-3" />
+                                {event.lead_name}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`text-xs font-medium px-2 py-1 rounded-lg shrink-0 ${
+                          event.status === 'completed' ? 'bg-emerald-50 text-emerald-700' :
+                          event.status === 'pending' ? 'bg-amber-50 text-amber-700' :
+                          'bg-slate-50 text-slate-600'
+                        }`}>
+                          {event.status === 'completed' ? 'Fait' : event.status === 'pending' ? 'En attente' : event.status}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400 text-center py-8">Aucun événement aujourd'hui</p>
+              )}
+            </div>
           </div>
         </>
       ) : (
         <>
-          {/* Team View - Professional Dashboard */}
+          {/* Team View */}
           {teamLoading ? (
             <div className="flex justify-center py-16">
               <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
             </div>
           ) : team.length > 0 ? (
             <div className="space-y-6">
-              {/* Stats Cards Row */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
                   <div className="flex items-center gap-2 text-blue-600 mb-1">
@@ -809,7 +1013,6 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* Charts Row */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 lg:col-span-2">
                   <div className="flex items-center gap-2 mb-4">
@@ -821,7 +1024,7 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                       <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }} />
+                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }} />
                       <Bar dataKey="leads" name="Leads" fill="#6366f1" radius={[4, 4, 0, 0]} barSize={24} />
                       <Bar dataKey="converts" name="Convertis" fill="#10b981" radius={[4, 4, 0, 0]} barSize={24} />
                     </BarChart>
@@ -838,12 +1041,14 @@ export default function Dashboard() {
                       <Pie
                         data={activityTeamData.length ? activityTeamData : [{ name: "Aucune", value: 1, color: "#e2e8f0" }]}
                         cx="50%" cy="50%" innerRadius={55} outerRadius={90} paddingAngle={3} dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        labelLine={false}
                       >
                         {(activityTeamData.length ? activityTeamData : [{ name: "Aucune", value: 1, color: "#e2e8f0" }]).map((entry, i) => (
                           <Cell key={i} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }} />
+                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }} />
                     </PieChart>
                   </ResponsiveContainer>
                   {activityTeamData.length > 0 && (
@@ -859,7 +1064,6 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* Revenue Chart */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
                 <div className="flex items-center gap-2 mb-4">
                   <BarChart3 className="w-4 h-4 text-amber-500" />
@@ -876,13 +1080,12 @@ export default function Dashboard() {
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                     <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} tickFormatter={(v) => v >= 1000 ? (v / 1000) + "k" : v} />
-                    <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }} />
+                    <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }} />
                     <Area type="monotone" dataKey="revenu" name="Revenu" stroke="#f59e0b" strokeWidth={2} fill="url(#revenueGradientTeam)" dot={{ r: 4, fill: "#f59e0b", stroke: "#fff", strokeWidth: 2 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
 
-              {/* Search & Filters */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -914,7 +1117,6 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* Members Grid/Table */}
               {filteredTeam.length === 0 ? (
                 <p className="text-sm text-slate-400 text-center py-8">Aucun membre trouvé</p>
               ) : teamViewMode === "table" ? (

@@ -170,18 +170,23 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities/calendar-events - �v�nements pour calendrier
+     * GET /api/activities/calendar-events - Événements pour calendrier
      */
-    public function calendarEvents()
+    public function calendarEvents(Request $request)
     {
-        $query = LeadActivity::with('lead')
+        $query = LeadActivity::with(['lead', 'user'])
             ->whereNotNull('due_date');
+
+        if ($request->boolean('today')) {
+            $today = now()->startOfDay();
+            $query->whereDate('due_date', $today);
+        }
 
         if (auth()->check() && auth()->user()->role === 'sales') {
             $query->where('user_id', auth()->id());
         }
 
-        $activities = $query->get();
+        $activities = $query->orderBy('due_date', 'asc')->get();
 
         $events = $activities->map(function ($activity) {
             return [
@@ -191,6 +196,7 @@ class ActivityController extends Controller
                 'type' => $activity->type,
                 'status' => $activity->status,
                 'lead_name' => $activity->lead?->name,
+                'user_name' => $activity->user?->name,
                 'backgroundColor' => $this->getEventColor($activity->type),
                 'borderColor' => $this->getEventColor($activity->type),
             ];

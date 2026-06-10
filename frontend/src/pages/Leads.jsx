@@ -71,7 +71,15 @@ export default function Leads() {
       
       const payload = response.data || {};
       const leadsData = Array.isArray(payload.data) ? payload.data : (Array.isArray(payload) ? payload : []);
-      const metaData = payload.meta || {};
+      // Laravel paginate returns meta at root level
+      const metaData = {
+        current_page: payload.current_page,
+        last_page: payload.last_page,
+        per_page: payload.per_page,
+        total: payload.total,
+        from: payload.from,
+        to: payload.to,
+      };
       
       setLeads(leadsData);
       setMeta(metaData);

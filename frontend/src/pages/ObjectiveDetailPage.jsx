@@ -9,13 +9,11 @@ import {
   Share2,
   MoreHorizontal,
   Clock,
-  TrendingUp,
   Target,
   CheckCircle2,
   AlertTriangle,
   Users,
-  Trophy,
-  Award
+  Trophy
 } from 'lucide-react';
 import {
   LineChart,
@@ -39,7 +37,6 @@ import {
   getObjectiveEvolution,
   getObjectiveStats,
   refreshSingleObjective,
-  updateObjective,
   deleteObjective
 } from '../services/objectiveService';
 import {
@@ -48,8 +45,8 @@ import {
   getObjectiveStatus,
   formatObjectiveValue,
 } from '../constants/objectiveConfig';
+import useObjectiveTypes from '../hooks/useObjectiveTypes';
 import ObjectiveStatusBadge from '../components/Objectives/ObjectiveStatusBadge';
-import ObjectiveProgressBar from '../components/Objectives/ObjectiveProgressBar';
 
 const CustomTooltip = ({ active, payload, label, unit }) => {
   if (active && payload && payload.length) {
@@ -86,72 +83,43 @@ export default function ObjectiveDetailPage() {
 
   const [objective, setObjective] = useState(null);
   const [evolutionData, setEvolutionData] = useState([]);
+  const [hasLinkedLeads, setHasLinkedLeads] = useState(true);
   const [topContributors, setTopContributors] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [dateRange, setDateRange] = useState('month');
   const [chartType, setChartType] = useState('line');
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
-  const typeConfig = objective ? OBJECTIVE_TYPES[objective.type] : null;
+  const { types: objectiveTypes } = useObjectiveTypes();
+
+  const typeConfig = objective ? (objectiveTypes[objective.type] || OBJECTIVE_TYPES[objective.type]) : null;
   const progress = objective ? calculateProgress(objective.current_amount, objective.target_amount) : 0;
   const status = objective ? getObjectiveStatus(objective) : null;
-
-  // Calculer les statistiques
-  const getStats = useCallback(() => {
-    if (!objective) return [];
-    
-    return [
-      {
-        label: 'Progression',
-        value: progress + '%',
-        icon: TrendingUp,
-        color: 'text-emerald-600',
-        bgColor: 'bg-emerald-50',
-      },
-      {
-        label: 'Réalisé',
-        value: formatObjectiveValue(objective.type, objective.current_amount),
-        icon: CheckCircle2,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-50',
-      },
-      {
-        label: 'Objectif',
-        value: formatObjectiveValue(objective.type, objective.target_amount),
-        icon: Target,
-        color: 'text-purple-600',
-        bgColor: 'bg-purple-50',
-      },
-      {
-        label: 'Restant',
-        value: formatObjectiveValue(objective.type, Math.max(objective.target_amount - objective.current_amount, 0)),
-        icon: AlertTriangle,
-        color: 'text-orange-600',
-        bgColor: 'bg-orange-50',
-      },
-    ];
-  }, [objective, progress]);
 
   const loadObjectiveData = useCallback(async () => {
     setLoading(true);
     try {
-      // Charger les détails
       const detailRes = await getObjectiveDetails(id);
-      setObjective(detailRes.data.data);
+      const obj = detailRes.data.data;
+      setObjective(obj);
 
-      // Charger l'évolution
       const evolutionRes = await getObjectiveEvolution({
         objective_id: id,
+        start_date: obj.start_date,
+        end_date: obj.end_date,
+        granularity: 'week',
       });
-      setEvolutionData((evolutionRes.data.data || []).map(item => ({
+      const evoData = evolutionRes.data.data;
+      const evoList = Array.isArray(evoData) ? evoData : (evoData?.evolution || []);
+      const linked = Array.isArray(evoData) ? true : (evoData?.has_linked_leads ?? true);
+      setHasLinkedLeads(linked);
+      setEvolutionData(evoList.map(item => ({
         period: item.period,
         target: item.target,
         realized: item.realized
       })));
 
-      // Charger les contributeurs
       const statsRes = await getObjectiveStats({ objective_id: id });
-      setTopContributors(statsRes.data.data?.top_contributors || []);
+      setTopContributors(statsRes.data.data?.top_clients || []);
     } catch (err) {
       console.error('Erreur chargement objectif:', err);
     } finally {
@@ -194,11 +162,8 @@ export default function ObjectiveDetailPage() {
         <div className="mx-auto max-w-7xl px-6 py-8">
           <div className="animate-pulse space-y-8">
             <div className="h-16 bg-gray-200 rounded-lg w-1/4"></div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-32 bg-gray-200 rounded-2xl"></div>
-              ))}
-            </div>
+            <div className="h-16 bg-gray-200 rounded-2xl mb-8"></div>
+            <div className="h-80 bg-gray-200 rounded-2xl"></div>
           </div>
         </div>
       </div>
@@ -224,7 +189,14 @@ export default function ObjectiveDetailPage() {
     );
   }
 
-  const stats = getStats();
+  const remaining = objective ? Math.max(objective.target_amount - objective.current_amount, 0) : 0;
+  const unitLabel = typeConfig?.unit || '';
+  const endDateFormatted = objective
+    ? new Date(objective.end_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+  const startDateFormatted = objective
+    ? new Date(objective.start_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
@@ -354,28 +326,95 @@ export default function ObjectiveDetailPage() {
           </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-slideUp">
-          {stats.map((stat, idx) => {
-            const Icon = stat.icon;
-            return (
-              <div key={idx} className="glass-card rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group cursor-pointer">
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`h-12 w-12 rounded-xl flex items-center justify-center ${stat.bgColor} group-hover:scale-110 transition-transform`}>
-                    <Icon className={`h-6 w-6 ${stat.color}`} />
-                  </div>
-                </div>
-                <p className="text-sm text-gray-500 mb-1">{stat.label}</p>
-                <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-              </div>
-            );
-          })}
-        </div>
+        {/* Progression globale — KPI principal */}
+        <div className="mb-8 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-slideUp">
+          <div className="flex flex-col lg:flex-row items-stretch">
 
-        {/* Barre de progression principale */}
-        <div className="mb-8 glass-card rounded-2xl p-8 animate-slideUp">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Progression globale</h2>
-          <ObjectiveProgressBar progress={progress} showLabel={true} size="lg" />
+            {/* Gauche — Progress Ring */}
+            <div className="flex items-center justify-center px-8 py-8 lg:py-0 lg:px-10 bg-gradient-to-br from-slate-50 to-white lg:border-r border-slate-100">
+              <div className="relative w-36 h-36 flex-shrink-0">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" strokeWidth="10" />
+                  <circle
+                    cx="60" cy="60" r="50" fill="none"
+                    stroke={typeConfig?.realizedColor || '#3B82F6'}
+                    strokeWidth="10" strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 50}
+                    strokeDashoffset={2 * Math.PI * 50 * (1 - Math.min(progress / 100, 1))}
+                    className="transition-all duration-700 ease-out"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-bold text-slate-900">{progress}%</span>
+                  <span className="text-[10px] font-medium text-slate-400 mt-0.5">réalisé</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Centre — Valeur principale */}
+            <div className="flex flex-col items-center justify-center px-8 py-8 lg:py-0 lg:px-10 lg:border-r border-slate-100">
+              <div className="text-center">
+                <div className="flex items-baseline gap-1.5 justify-center">
+                  <span className="text-4xl font-extrabold text-slate-900">{objective?.current_amount ?? 0}</span>
+                  <span className="text-xl font-semibold text-slate-300">/</span>
+                  <span className="text-4xl font-extrabold text-slate-900">{objective?.target_amount ?? 0}</span>
+                </div>
+                <p className="text-sm font-medium text-slate-500 mt-1">
+                  {unitLabel ? `${unitLabel.toLowerCase()} réalisés` : 'réalisés'}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">Objectif mensuel</p>
+              </div>
+            </div>
+
+            {/* Droite — Statistiques */}
+            <div className="flex flex-col justify-center gap-4 px-8 py-7 lg:py-0 lg:px-10 lg:border-r border-slate-100">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50">
+                  <Target className="h-4 w-4 text-orange-500" />
+                </span>
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Objectif</p>
+                  <p className="text-sm font-bold text-slate-800">{objective?.target_amount ?? 0} {unitLabel}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                </span>
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Réalisé</p>
+                  <p className="text-sm font-bold text-slate-800">{objective?.current_amount ?? 0} {unitLabel}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50">
+                  <AlertTriangle className="h-4 w-4 text-violet-500" />
+                </span>
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Reste à faire</p>
+                  <p className="text-sm font-bold text-slate-800">{remaining} {unitLabel}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Extrême droite — Info objectif */}
+            <div className="flex items-center gap-4 px-8 py-7 lg:py-0 lg:px-10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-lg shadow-indigo-500/25 flex-shrink-0">
+                <Target className="h-6 w-6 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Objectif du mois</p>
+                <p className="text-sm font-semibold text-slate-800 truncate">{objective?.title}</p>
+                {objective?.description && (
+                  <p className="text-xs text-slate-400 truncate mt-0.5">{objective.description}</p>
+                )}
+                <p className="text-[11px] text-slate-400 mt-1">
+                  {startDateFormatted} → {endDateFormatted}
+                </p>
+              </div>
+            </div>
+
+          </div>
         </div>
 
         {/* Graphiques */}
@@ -411,7 +450,29 @@ export default function ObjectiveDetailPage() {
             </div>
           </div>
           <div className="p-8">
-            {evolutionData.length === 0 ? (
+            {!hasLinkedLeads ? (
+              <div className="flex flex-col items-center justify-center py-10">
+                <div className="relative w-32 h-32 mb-6">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" strokeWidth="10" />
+                    <circle
+                      cx="60" cy="60" r="50" fill="none"
+                      stroke={typeConfig?.realizedColor || "#10B981"} strokeWidth="10" strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 50}
+                      strokeDashoffset={2 * Math.PI * 50 * (1 - Math.min((objective?.progress || 0) / 100, 1))}
+                      className="transition-all duration-700 ease-out"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-2xl font-bold text-gray-900">{objective?.progress || 0}%</span>
+                  </div>
+                </div>
+                <p className="text-sm font-medium text-gray-500 mb-1">
+                  {objective?.current_amount || 0} / {objective?.target_amount || 0} {typeConfig?.unit || ''}
+                </p>
+                <p className="text-xs text-gray-400">Ajoutez des leads à cet objectif pour suivre l'évolution</p>
+              </div>
+            ) : evolutionData.length === 0 ? (
               <div className="h-80 flex items-center justify-center text-gray-400">
                 Aucune donnée d'évolution
               </div>
@@ -449,13 +510,15 @@ export default function ObjectiveDetailPage() {
           </div>
         </div>
 
-        {/* Top Contributeurs */}
+        {/* Top Clients */}
         <div className="glass-card rounded-2xl overflow-hidden animate-slideUp">
           <div className="px-8 py-6 border-b border-white/10 bg-gradient-to-r from-gray-50/50 to-white">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">Top Leads Contributeurs</h3>
-                <p className="text-sm text-gray-500 mt-1">Meilleures performances pour cet objectif</p>
+                <h3 className="text-lg font-bold text-gray-900">Top Clients</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Clients les plus actifs · {objective?.type === 'calls' ? 'Appels' : objective?.type === 'meetings' ? 'Rendez-vous' : 'Activités'}
+                </p>
               </div>
               <Trophy className="h-6 w-6 text-amber-600" />
             </div>
@@ -464,39 +527,37 @@ export default function ObjectiveDetailPage() {
             {topContributors.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-500 font-medium">Aucun contributeur</p>
+                <p className="text-gray-500 font-medium">Aucun client associé</p>
+                <p className="text-sm text-gray-400 mt-1">Ajoutez des leads avec des clients à cet objectif</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {topContributors.slice(0, 5).map((contributor, idx) => {
+              <div className="space-y-3">
+                {topContributors.slice(0, 5).map((client, idx) => {
                   const medals = [
-                    { icon: Trophy, bg: 'from-amber-400 to-amber-500', text: 'text-white' },
-                    { icon: Award, bg: 'from-gray-400 to-gray-500', text: 'text-white' },
-                    { icon: Award, bg: 'from-orange-400 to-orange-500', text: 'text-white' },
+                    { bg: 'from-amber-400 to-amber-500', text: 'text-white' },
+                    { bg: 'from-gray-400 to-gray-500', text: 'text-white' },
+                    { bg: 'from-orange-400 to-orange-500', text: 'text-white' },
                   ];
                   const medalConfig = medals[idx] || { bg: 'from-gray-200 to-gray-300', text: 'text-gray-700' };
-                  const MedalIcon = medalConfig.icon || Award;
 
                   return (
-                    <div key={contributor.id || idx} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/50 transition-colors">
+                    <div key={client.id || idx} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/50 transition-colors">
                       <div className="flex items-center gap-4">
                         <div className={`h-10 w-10 rounded-full bg-gradient-to-br ${medalConfig.bg} flex items-center justify-center shadow-md`}>
-                          <MedalIcon className={`h-5 w-5 ${medalConfig.text}`} />
+                          <span className={`text-sm font-bold ${medalConfig.text}`}>{idx + 1}</span>
                         </div>
                         <div>
-                          <p className="font-semibold text-gray-900">{contributor.name}</p>
-                          <p className="text-sm text-gray-500">{contributor.lead_title || 'Lead'}</p>
+                          <p className="font-semibold text-gray-900">{client.name}</p>
+                          <p className="text-sm text-gray-500">
+                            {client.activities_count} {client.activities_count > 1 ? 'activités' : 'activité'}
+                          </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-bold text-emerald-600">
-                          {formatObjectiveValue(objective.type, contributor.revenue)}
+                        <p className="font-bold text-emerald-600">{client.activities_count}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {objective?.type === 'calls' ? 'appels' : objective?.type === 'meetings' ? 'rdv' : 'actions'}
                         </p>
-                        {contributor.converted_at && (
-                          <p className="text-xs text-gray-400 mt-1">
-                            {new Date(contributor.converted_at).toLocaleDateString('fr-FR')}
-                          </p>
-                        )}
                       </div>
                     </div>
                   );

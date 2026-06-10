@@ -92,8 +92,17 @@ export default function Clients() {
         ...(filters.priority && { priority: filters.priority }),
       };
       const response = await api.get("/clients", { params });
-      const clientsData = response.data.data || [];
-      const metaData = response.data.meta || {};
+      const payload = response.data || {};
+      const clientsData = payload.data || [];
+      // Laravel paginate returns meta at root level
+      const metaData = {
+        current_page: payload.current_page,
+        last_page: payload.last_page,
+        per_page: payload.per_page,
+        total: payload.total,
+        from: payload.from,
+        to: payload.to,
+      };
       setClients(clientsData);
       setMeta(metaData);
 

@@ -145,9 +145,17 @@ const formatValue = (type, value, types) => {
 
 const CustomTooltip = ({ active, payload, label, unit }) => {
   if (active && payload && payload.length) {
+    const item = payload[0]?.payload;
+    const formatDate = (d) => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : null;
+    const dateRange = item?.startDate && item?.endDate
+      ? `${formatDate(item.startDate)} → ${formatDate(item.endDate)}`
+      : null;
     return (
       <div className="bg-white dark:bg-slate-900 shadow-xl rounded-lg px-3.5 py-2.5 border border-slate-200 dark:border-slate-700/50" style={{ minWidth: 160 }}>
-        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-2">{label}</p>
+        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">{label}</p>
+        {dateRange && (
+          <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-2">{dateRange}</p>
+        )}
         {[...payload].reverse().map((entry, index) => (
           <div key={index} className="flex items-center justify-between gap-6 py-0.5">
             <div className="flex items-center gap-1.5">
@@ -219,7 +227,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
       setStep(2);
     } else if (step === 2) {
       if (!formData.target_amount || parseFloat(formData.target_amount) <= 0) {
-        setError('Le montant cible est requis');
+        setError('La valeur cible est requise');
         return;
       }
       setError('');
@@ -274,54 +282,55 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-xl flex items-center justify-center z-50 p-4 transition-all duration-300">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-amber-500/5 max-w-md w-full transform transition-all duration-300 scale-100 border border-gray-200 dark:border-slate-700/50 animate-slideUp">
-        <div className="p-6 border-b border-gray-200 dark:border-slate-300/50">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-amber-500/5 max-w-lg w-full transform transition-all duration-300 scale-100 border border-gray-200 dark:border-slate-700/50 animate-slideUp max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="px-6 pt-5 pb-4 border-b border-gray-200 dark:border-slate-700/50">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">
               {isEditMode ? 'Modifier l\'objectif' : 'Nouvel objectif'}
             </h2>
-            <button onClick={onClose} className="p-2 rounded-xl text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-all duration-200">
-              <X className="h-5 w-5" />
+            <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 dark:text-slate-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition-all duration-200">
+              <X className="h-4 w-4" />
             </button>
           </div>
           {!isEditMode && (
-            <div className="flex mt-6">
+            <div className="flex items-center mt-4 gap-2">
+              <span className="text-[10px] font-medium text-slate-400 mr-1">Étape {step} sur 3</span>
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center flex-1">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all duration-300 ${
-                    step >= i ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 shadow-lg shadow-amber-500/20' : 'bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500'
-                  }`}>
-                    {step > i ? <Check className="h-4 w-4" /> : i}
-                  </div>
-                  {i < 3 && <div className={`flex-1 h-0.5 mx-2 transition-all duration-300 ${step > i ? 'bg-gradient-to-r from-amber-400 to-yellow-500' : 'bg-slate-700'}`} />}
+                  <div className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${step >= i ? 'bg-gradient-to-r from-amber-400 to-yellow-500' : 'bg-gray-200 dark:bg-slate-700'}`} />
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="p-6">
+        {/* Body */}
+        <div className="px-6 py-5 overflow-y-auto flex-1">
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+            <div className="mb-3 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-xs">
               {error}
             </div>
           )}
 
           {step === 1 && (
-            <div className="space-y-5">
+            <div className="space-y-4">
+              {/* Titre */}
               <div>
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Titre</label>
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Titre</label>
                 <input
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all duration-200"
-                  placeholder="Ex: Objectif Mai 2024"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 transition-all duration-200"
+                  placeholder="Ex: Objectif Juin 2026"
                 />
               </div>
+
+              {/* Type */}
               <div>
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Type</label>
-                <div className="grid grid-cols-3 gap-3">
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Type</label>
+                <div className="grid grid-cols-3 gap-2">
                   {Object.entries(activeTypes).map(([type, config]) => {
                     const Icon = config.icon;
                     return (
@@ -329,45 +338,66 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
                         key={type}
                         type="button"
                         onClick={() => setFormData({ ...formData, type })}
-                        className={`p-3 rounded-xl border text-center transition-all duration-200 ${
-                          formData.type === type 
-                            ? 'border-amber-500/50 bg-amber-500/10 shadow-lg scale-105' 
-                            : 'border-gray-200 dark:border-slate-700/50 hover:border-gray-300 dark:hover:border-slate-600/50 hover:bg-gray-100 dark:hover:bg-gray-100 dark:hover:bg-gray-100 dark:bg-slate-800/50'
+                        className={`py-2.5 px-2 rounded-lg border text-center transition-all duration-200 ${
+                          formData.type === type
+                            ? 'border-amber-500/50 bg-amber-500/10 shadow-md'
+                            : 'border-gray-200 dark:border-slate-700/50 hover:border-gray-300 dark:hover:border-slate-600/50 bg-white dark:bg-slate-800/50'
                         }`}
                       >
-                        <Icon className={`h-5 w-5 mx-auto mb-2 transition-colors ${formData.type === type ? 'text-amber-400' : 'text-gray-400 dark:text-slate-500'}`} />
-                        <p className={`text-xs ${formData.type === type ? 'text-amber-400 font-semibold' : 'text-gray-500 dark:text-slate-400'}`}>{config.title}</p>
+                        <Icon className={`h-4 w-4 mx-auto mb-1 transition-colors ${formData.type === type ? 'text-amber-400' : 'text-gray-400 dark:text-slate-500'}`} />
+                        <p className={`text-[10px] leading-tight ${formData.type === type ? 'text-amber-500 font-semibold' : 'text-gray-500 dark:text-slate-400'}`}>{config.title}</p>
                       </button>
                     );
                   })}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              {/* Dates — same row */}
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-500 dark:text-slate-400 mb-2">Début</label>
-                  <input type="date" value={formData.start_date} onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all" />
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Début</label>
+                  <input type="date" value={formData.start_date} onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-500 dark:text-slate-400 mb-2">Fin</label>
-                  <input type="date" value={formData.end_date} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all" />
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Fin</label>
+                  <input type="date" value={formData.end_date} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all" />
                 </div>
               </div>
+
+              {/* Description */}
               <div>
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Description</label>
-                <textarea rows="2" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl resize-none text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="Description..." />
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Description</label>
+                <textarea rows="2" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg resize-none text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="Description..." />
               </div>
-              {/* Assignation d'un membre - select */}
-              <div className="pt-4 border-t border-gray-200 dark:border-slate-700/50">
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">
-                  <UserPlus className="w-4 h-4 inline mr-1.5" />
-                  Assigner à un membre
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              {/* Cible + Bonus — same row */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Cible ({currentConfig.unit})</label>
+                  <input type="number" value={formData.target_amount} onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="0" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Bonus (%)</label>
+                  <input type="number" value={formData.bonus_percent} onChange={(e) => setFormData({ ...formData, bonus_percent: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="10" />
+                </div>
+              </div>
+
+              {/* Membre assigné */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">
+                  <UserPlus className="w-3 h-3 inline mr-1" />
+                  Membre assigné
                 </label>
                 <select
                   value={formData.assigned_users[0] || ''}
                   onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
-                  className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
                 >
-                  <option value="">Sélectionner un membre...</option>
+                  <option value="">Sélectionner...</option>
                   {users.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.name || u.email}
@@ -378,51 +408,39 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
             </div>
           )}
 
-          {step === 2 && (
-            <div className="space-y-5">
-              <div>
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Objectif ({currentConfig.unit})</label>
-                <input type="number" value={formData.target_amount} onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="0" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-600 dark:text-slate-300 mb-2">Bonus (%)</label>
-                <input type="number" value={formData.bonus_percent} onChange={(e) => setFormData({ ...formData, bonus_percent: e.target.value })} className="w-full px-4 py-2.5 bg-gray-100 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-xl text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="10" />
-              </div>
-            </div>
-          )}
-
           {(step === 3) && (
-            <div className="bg-gray-100 dark:bg-slate-800/50 rounded-xl p-5 space-y-3 text-sm border border-gray-200 dark:border-slate-700/50">
-              <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Titre</span><span className="font-semibold text-gray-800 dark:text-slate-200">{formData.title}</span></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Type</span><span className="font-semibold text-gray-800 dark:text-slate-200">{currentConfig.title}</span></div>
-              <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
-              <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-slate-700/50"><span className="text-gray-500 dark:text-slate-400">Cible</span><span className="font-bold text-emerald-400 text-lg">{parseFloat(formData.target_amount || 0).toLocaleString('fr-FR')} {currentConfig.unit}</span></div>
-              {formData.bonus_percent && <div className="flex justify-between items-center"><span className="text-gray-500 dark:text-slate-400">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
+            <div className="space-y-2.5 text-sm">
+              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Titre</span><span className="font-semibold text-gray-800 dark:text-slate-200">{formData.title}</span></div>
+              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Type</span><span className="font-semibold text-gray-800 dark:text-slate-200">{currentConfig.title}</span></div>
+              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
+              <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2"><span className="text-slate-400 text-xs">Cible</span><span className="font-bold text-emerald-400 text-lg">{parseFloat(formData.target_amount || 0).toLocaleString('fr-FR')} {currentConfig.unit}</span></div>
+              {formData.bonus_percent && <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
               {formData.assigned_users.length > 0 && (
-                <div className="flex justify-between items-center pt-2 border-t border-gray-200 dark:border-slate-700/50">
-                  <span className="text-gray-500 dark:text-slate-400">Membres</span>
-                  <span className="font-semibold text-gray-800 dark:text-slate-200">{formData.assigned_users.length} assigné{formData.assigned_users.length > 1 ? 's' : ''}</span>
+                <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2">
+                  <span className="text-slate-400 text-xs">Assigné à</span>
+                  <span className="font-semibold text-gray-800 dark:text-slate-200">{users.find(u => u.id === formData.assigned_users[0])?.name || '—'}</span>
                 </div>
               )}
             </div>
           )}
+        </div>
 
-          <div className="flex gap-3 pt-6 mt-2 border-t border-gray-200 dark:border-slate-700/50">
-            {!isEditMode && step > 1 && (
-              <button onClick={() => { setStep(step - 1); setError(''); }} className="px-6 py-2.5 border border-gray-200 dark:border-slate-700/50 rounded-xl text-gray-600 dark:text-slate-300 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-slate-800 transition-all duration-200">
-                Précédent
-              </button>
-            )}
-            {!isEditMode && step < 3 ? (
-              <button onClick={handleNext} className="flex-1 px-6 py-2.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-amber-500/20 transition-all duration-200">
-                Suivant
-              </button>
-            ) : (
-              <button onClick={handleSubmit} disabled={loading} className="flex-1 px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-emerald-500/20 transition-all duration-200 disabled:opacity-50">
-                {loading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto" /> : (isEditMode ? 'Mettre à jour' : 'Créer l\'objectif')}
-              </button>
-            )}
-          </div>
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-gray-200 dark:border-slate-700/50 flex gap-3">
+          {!isEditMode && step > 1 && (
+            <button onClick={() => { setStep(step - 1); setError(''); }} className="px-4 py-2 border border-gray-200 dark:border-slate-700/50 rounded-lg text-gray-600 dark:text-slate-300 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-slate-800 transition-all duration-200">
+              Précédent
+            </button>
+          )}
+          {!isEditMode && step < 3 ? (
+            <button onClick={handleNext} className="flex-1 px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 rounded-lg text-sm font-bold hover:shadow-lg hover:shadow-amber-500/20 transition-all duration-200">
+              Suivant
+            </button>
+          ) : (
+            <button onClick={handleSubmit} disabled={loading} className="flex-1 px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-lg text-sm font-bold hover:shadow-lg hover:shadow-emerald-500/20 transition-all duration-200 disabled:opacity-50">
+              {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto" /> : (isEditMode ? 'Mettre à jour' : 'Créer l\'objectif')}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -1132,169 +1150,132 @@ const EvolutionChart = ({ data, type, loading, dateRange, selectedChartType, onC
 };
 
 // ==================== 3 CARTES OBJECTIFS ====================
-const ThreeObjectiveCards = ({ objectivesList, loading, selectedObjectiveId }) => {
-  
-  const getObjectiveData = (type) => {
-    if (selectedObjectiveId) {
-      const selected = objectivesList.find(obj => obj.id === selectedObjectiveId);
-      if (selected && selected.type === type) {
-        return {
-          target: selected.target_amount || 0,
-          current: selected.current_amount || 0,
-          progress: selected.target_amount > 0 ? Math.round((selected.current_amount / selected.target_amount) * 100) : 0
-        };
-      }
-    }
-    
-    const objective = objectivesList.find(obj => obj.type === type);
-    return {
-      target: objective?.target_amount || 0,
-      current: objective?.current_amount || 0,
-      progress: objective?.target_amount > 0 ? Math.round((objective.current_amount / objective.target_amount) * 100) : 0
-    };
-  };
-  
-  const revenueData = getObjectiveData('revenue');
-  const leadsData = getObjectiveData('leads');
-  const meetingsData = getObjectiveData('meetings');
+const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, objectiveDetails }) => {
+  const objective = objectivesList.find(obj => obj.id === selectedObjectiveId) || null;
+  const details = objectiveDetails || {};
+  const currentAmount = details.current_amount ?? objective?.current_amount ?? 0;
+  const targetAmount = details.target_amount ?? objective?.target_amount ?? 0;
+  const progress = targetAmount > 0 ? Math.min(Math.round((currentAmount / targetAmount) * 100), 100) : 0;
+  const remaining = Math.max(targetAmount - currentAmount, 0);
+  const config = objective ? typeConfig[objective.type] : null;
+  const unitLabel = config?.unit || '';
+  const Icon = config?.icon || Target;
+
+  const startDateFormatted = objective
+    ? new Date(objective.start_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+  const endDateFormatted = objective
+    ? new Date(objective.end_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-        {[1,2,3].map(i => (
-          <div key={i} className="bg-gray-100 dark:bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-gray-200 dark:border-slate-700/50 p-5 animate-pulse">
-            <div className="h-32 bg-gray-200 dark:bg-slate-700/50 rounded-xl"></div>
+      <div className="mb-8 bg-white dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm overflow-hidden animate-pulse">
+        <div className="flex flex-col lg:flex-row items-stretch">
+          <div className="flex items-center justify-center px-8 py-8 lg:py-0 lg:px-10">
+            <div className="w-36 h-36 rounded-full bg-gray-200 dark:bg-slate-700/50"></div>
           </div>
-        ))}
+          <div className="flex-1 px-8 py-8">
+            <div className="h-12 bg-gray-200 dark:bg-slate-700/50 rounded-lg w-48 mx-auto"></div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const cards = [
-    {
-      title: "Chiffre d'affaires",
-      type: "revenue",
-      icon: CircleDollarSign,
-      gradient: "from-emerald-400 to-emerald-500",
-      glow: "shadow-emerald-500/20",
-      borderColor: "border-emerald-500/20",
-      bgClass: "bg-emerald-500/10",
-      textColor: "text-emerald-400",
-      data: revenueData,
-      unit: "MAD",
-    },
-    {
-      title: "Leads convertis",
-      type: "leads",
-      icon: Users,
-      gradient: "from-blue-400 to-blue-500",
-      glow: "shadow-blue-500/20",
-      borderColor: "border-blue-500/20",
-      bgClass: "bg-blue-500/10",
-      textColor: "text-blue-400",
-      data: leadsData,
-      unit: "Leads",
-    },
-    {
-      title: "Rendez-vous",
-      type: "meetings",
-      icon: CalendarDays,
-      gradient: "from-purple-400 to-purple-500",
-      glow: "shadow-purple-500/20",
-      borderColor: "border-purple-500/20",
-      bgClass: "bg-purple-500/10",
-      textColor: "text-purple-400",
-      data: meetingsData,
-      unit: "Rendez-vous",
-    }
-  ];
+  if (!objective) {
+    return null;
+  }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-      {cards.map((card, idx) => {
-        const Icon = card.icon;
-        const data = card.data;
-        const remaining = Math.max(data.target - data.current, 0);
-        const hasData = data.target > 0;
-        
-        return (
-          <div key={idx} className={`group bg-white dark:bg-slate-800/40 backdrop-blur-xl rounded-2xl border ${card.borderColor} hover:border-opacity-50 transition-all duration-500 hover:-translate-y-1 overflow-hidden cursor-pointer shadow-lg hover:shadow-xl ${card.glow}`}>
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-amber-500/5 to-transparent rounded-full -mr-16 -mt-16 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div className="p-5 relative z-10">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${card.gradient} shadow-lg transition-transform group-hover:scale-110 duration-300`}>
-                    <Icon className="h-5 w-5 text-white" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-gray-800 dark:text-slate-200">{card.title}</span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <div className={`px-2 py-0.5 rounded-full ${card.bgClass}`}>
-                        <span className={`text-xs font-medium ${card.textColor}`}>
-                          {hasData ? `${data.target.toLocaleString()} ${card.unit}` : 'Aucun objectif'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <Sparkles className="h-3.5 w-3.5 text-amber-400/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              </div>
-              <div className="mb-3">
-                <p className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
-                  {hasData ? (
-                    card.unit === "MAD" ? data.current.toLocaleString() + " MAD" : data.current + " " + card.unit
-                  ) : (
-                    "0 " + card.unit
-                  )}
-                </p>
-                {hasData && (
-                  <div className="flex items-center gap-2 mt-1.5">
-                    <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${
-                      data.progress >= 80 ? 'bg-emerald-500/15 text-emerald-400' : 
-                      data.progress >= 50 ? 'bg-amber-500/15 text-amber-400' : 
-                      'bg-red-500/15 text-red-400'
-                    }`}>
-                      <ArrowUpRight className="h-3 w-3" />
-                      <span className="text-xs font-medium">{data.progress}%</span>
-                    </div>
-                    <span className="text-xs text-gray-400 dark:text-slate-500">
-                      Reste {remaining.toLocaleString()}
-                    </span>
-                  </div>
-                )}
-              </div>
-              {hasData && (
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-400 dark:text-slate-500">Progression</span>
-                    <span className="font-semibold text-gray-600 dark:text-slate-300">{data.progress}%</span>
-                  </div>
-                  <div className="h-2 bg-gray-200 dark:bg-slate-700/50 rounded-full overflow-hidden">
-                    <div 
-                      className={`h-full rounded-full bg-gradient-to-r ${card.gradient} transition-all duration-700 group-hover:opacity-90`} 
-                      style={{ width: `${Math.min(data.progress, 100)}%` }} 
-                    />
-                  </div>
-                </div>
-              )}
-              {!hasData && (
-                <div className="text-center py-3">
-                  <p className="text-xs text-gray-400 dark:text-slate-500">Aucun objectif</p>
-                  <button 
-                    onClick={() => {
-                      const event = new CustomEvent('openObjectiveModal', { detail: { type: card.type } });
-                      window.dispatchEvent(event);
-                    }}
-                    className="mt-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors"
-                  >
-                    + Créer
-                  </button>
-                </div>
-              )}
+    <div className="mb-8 bg-white dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm overflow-hidden animate-slideUp">
+      <div className="flex flex-col lg:flex-row items-stretch">
+
+        {/* Gauche — Progress Ring */}
+        <div className="flex items-center justify-center px-8 py-8 lg:py-0 lg:px-10 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 lg:border-r border-slate-100 dark:border-slate-700/50">
+          <div className="relative w-36 h-36 flex-shrink-0">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" strokeWidth="10" className="dark:stroke-slate-700" />
+              <circle
+                cx="60" cy="60" r="50" fill="none"
+                stroke={config?.realizedColor || '#3B82F6'}
+                strokeWidth="10" strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 50}
+                strokeDashoffset={2 * Math.PI * 50 * (1 - Math.min(progress / 100, 1))}
+                className="transition-all duration-700 ease-out"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-3xl font-bold text-slate-900 dark:text-white">{progress}%</span>
+              <span className="text-[10px] font-medium text-slate-400 mt-0.5">réalisé</span>
             </div>
           </div>
-        );
-      })}
+        </div>
+
+        {/* Centre — Valeur principale */}
+        <div className="flex flex-col items-center justify-center px-8 py-8 lg:py-0 lg:px-10 lg:border-r border-slate-100 dark:border-slate-700/50">
+          <div className="text-center">
+            <div className="flex items-baseline gap-1.5 justify-center">
+              <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{currentAmount}</span>
+              <span className="text-xl font-semibold text-slate-300">/</span>
+              <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{targetAmount}</span>
+            </div>
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
+              {unitLabel ? `${unitLabel.toLowerCase()} réalisés` : 'réalisés'}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Objectif mensuel</p>
+          </div>
+        </div>
+
+        {/* Droite — Statistiques */}
+        <div className="flex flex-col justify-center gap-4 px-8 py-7 lg:py-0 lg:px-10 lg:border-r border-slate-100 dark:border-slate-700/50">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50">
+              <Target className="h-4 w-4 text-orange-500" />
+            </span>
+            <div>
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Objectif</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{targetAmount} {unitLabel}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            </span>
+            <div>
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Réalisé</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{currentAmount} {unitLabel}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50">
+              <AlertTriangle className="h-4 w-4 text-violet-500" />
+            </span>
+            <div>
+              <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Reste à faire</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{remaining} {unitLabel}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Extrême droite — Info objectif */}
+        <div className="flex items-center gap-4 px-8 py-7 lg:py-0 lg:px-10">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-lg shadow-indigo-500/25 flex-shrink-0">
+            <Target className="h-6 w-6 text-white" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Objectif du mois</p>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{objective.title}</p>
+            {objective.description && (
+              <p className="text-xs text-slate-400 truncate mt-0.5">{objective.description}</p>
+            )}
+            <p className="text-[11px] text-slate-400 mt-1">
+              {startDateFormatted} → {endDateFormatted}
+            </p>
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 };
@@ -1454,25 +1435,33 @@ export default function Objectives() {
     setLoadingObjectiveData(true);
     try {
       const detailResponse = await getObjectiveDetails(activeObjective.id);
-      setActiveObjectiveDetails(detailResponse.data.data);
+      const details = detailResponse.data.data;
+      setActiveObjectiveDetails(details);
       
+      const objStart = details.start_date || activeObjective.start_date;
+      const objEnd = details.end_date || activeObjective.end_date;
       const granularity = dateFilter === 'week' ? 'day' : dateFilter === 'year' ? 'month' : 'week';
       const evolutionResponse = await getObjectiveEvolution({
         objective_id: activeObjective.id,
-        start_date: currentDateRange.start_date,
-        end_date: currentDateRange.end_date,
+        start_date: objStart,
+        end_date: objEnd,
         granularity,
       });
-      setEvolutionData((evolutionResponse.data.data || []).map(item => ({
+      const evoData = evolutionResponse.data.data;
+      const evoList = Array.isArray(evoData) ? evoData : (evoData?.evolution || []);
+      setEvolutionData(evoList.map(item => ({
         period: item.period,
         target: item.target,
-        realized: item.realized
+        realized: item.realized,
+        startDate: item.start_date,
+        endDate: item.end_date,
       })));
       
       const statsResponse = await getObjectiveStats({
         objective_id: activeObjective.id,
-        start_date: currentDateRange.start_date,
-        end_date: currentDateRange.end_date
+        type: activeObjective.type,
+        start_date: objStart,
+        end_date: objEnd,
       });
       
       setTopContributors(statsResponse.data.data?.top_contributors || []);
@@ -1482,7 +1471,7 @@ export default function Objectives() {
     } finally {
       setLoadingObjectiveData(false);
     }
-  }, [activeObjective, currentDateRange, dateFilter]);
+  }, [activeObjective, dateFilter]);
 
   const refreshActiveObjective = useCallback(async () => {
     if (!activeObjective?.id) return;
@@ -1554,10 +1543,10 @@ export default function Objectives() {
   }, [loadObjectivesList]);
 
   useEffect(() => {
-    if (activeObjective && currentDateRange.start_date) {
+    if (activeObjective) {
       loadActiveObjectiveData();
     }
-  }, [activeObjective, currentDateRange, loadActiveObjectiveData]);
+  }, [activeObjective, loadActiveObjectiveData]);
 
   useEffect(() => {
     const handleOpenModal = () => {
@@ -1668,10 +1657,11 @@ export default function Objectives() {
               </button>
             </div>
 
-            <ThreeObjectiveCards 
+            <ProgressionGlobale 
               objectivesList={objectivesList}
               loading={loadingObjectivesList}
               selectedObjectiveId={activeObjective?.id}
+              objectiveDetails={activeObjectiveDetails}
             />
 
             <div className="grid gap-5 lg:grid-cols-2">
