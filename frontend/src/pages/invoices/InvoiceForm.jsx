@@ -33,7 +33,7 @@ export default function InvoiceForm({ invoice, onClose, onRefresh }) {
         status: invoice.status,
         items: invoice.items.map(it => ({ product_id: it.product_id, quantity: it.quantity, price: it.price }))
       });
-      setTotal(invoice.total_amount);
+      setTotal(invoice.amount);
     }
   }, [invoice]);
 
@@ -80,7 +80,7 @@ export default function InvoiceForm({ invoice, onClose, onRefresh }) {
     }
     setLoading(true);
     try {
-      const data = { ...form, total_amount: total };
+      const data = { ...form, amount: total };
       if (invoice) {
         await updateInvoice(invoice.id, data);
       } else {

@@ -92,7 +92,7 @@ class BillingService
                 'client_id' => $subscription->client_id,
                 'subscription_id' => $subscription->id,
                 'invoice_number' => $this->generateInvoiceNumber(),
-                'total_amount' => $totalAmount,
+                'amount' => $totalAmount,
                 'status' => InvoiceStatus::Pending->value,
                 'issued_date' => now()->toDateString(),
                 'due_date' => now()->addDays(30)->toDateString(),
@@ -142,13 +142,13 @@ class BillingService
 
             $this->logActivity($payment, 'created', 'Payment recorded');
 
-            $totalPaid = $invoice->payments()->where('status', 'paid')->sum('amount') + (float) $data['amount'];
+            $totalPaid = $invoice->payments()->where('status', 'confirmed')->sum('amount') + (float) $data['amount'];
 
-            if ($totalPaid >= (float) $invoice->total_amount) {
-                $payment->update(['status' => PaymentStatus::Paid->value]);
+            if ($totalPaid >= (float) $invoice->amount) {
+                $payment->update(['status' => PaymentStatus::Confirmed->value]);
 
                 $this->markInvoicePaid($invoice);
-                $this->logActivity($payment, 'updated', 'Payment marked as paid - full amount covered');
+                $this->logActivity($payment, 'updated', 'Payment confirmed - full amount covered');
 
                 if ($invoice->subscription) {
                     $invoice->subscription->update(['payment_status' => 'paid']);
@@ -179,15 +179,39 @@ class BillingService
         return $invoice->fresh();
     }
 
+    public function renewSubscription(Subscription $subscription): Invoice
+    {
+        return DB::transaction(function () use ($subscription) {
+            $dates = $this->calculateDates(
+                $subscription->end_date->toDateString(),
+                $subscription->billing_cycle ?? $subscription->type ?? 'monthly'
+            );
+
+            $invoice = $this->generateInvoiceFromSubscription($subscription);
+
+            $subscription->update([
+                'start_date' => $subscription->end_date,
+                'end_date' => $dates['end_date'],
+                'renewal_date' => $dates['renewal_date'],
+                'next_invoice_date' => $dates['end_date'],
+                'status' => 'active',
+            ]);
+
+            $this->logActivity($subscription, 'renewed', "Subscription renewed, new end date: {$dates['end_date']}");
+
+            return $invoice->fresh('items.product', 'subscriptions');
+        });
+    }
+
     /**
      * Refresh invoice status based on payments and due date.
      */
     public function refreshInvoiceStatus(Invoice $invoice): Invoice
     {
         $invoice->load('payments');
-        $totalPaid = $invoice->payments->where('status', 'paid')->sum('amount');
+        $totalPaid = $invoice->payments->where('status', 'confirmed')->sum('amount');
 
-        if ($totalPaid >= (float) $invoice->total_amount) {
+        if ($totalPaid >= (float) $invoice->amount) {
             $invoice->status = InvoiceStatus::Paid->value;
         } elseif ($invoice->status !== InvoiceStatus::Cancelled->value
             && $invoice->due_date
@@ -221,7 +245,7 @@ class BillingService
                 'client_id' => $data['client_id'],
                 'subscription_id' => $data['subscription_id'] ?? null,
                 'invoice_number' => $this->generateInvoiceNumber(),
-                'total_amount' => $data['total_amount'],
+                'amount' => $data['amount'],
                 'status' => $data['status'],
                 'issued_date' => $data['issued_date'] ?? now()->toDateString(),
                 'due_date' => $data['due_date'],

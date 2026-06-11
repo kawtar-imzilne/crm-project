@@ -48,14 +48,14 @@ export default function DashboardLayout() {
     <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
       <Sidebar 
         onLogout={handleLogout}
-        userName={user?.nom || user?.name || "Utilisateur"}
+        userName={user?.nom || user?.name || t('common.user')}
         userRole={user?.role || "Administrateur"}
         userAvatar={user?.avatar_path || null}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <Navbar 
-          userName={user?.nom || user?.name || "Utilisateur"} 
+          userName={user?.nom || user?.name || t('common.user')} 
           userRole={user?.role || "Administrateur"}
           onLogout={handleLogout}
         />

@@ -278,10 +278,10 @@ export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
                     : 'text-gray-600 hover:bg-indigo-50 dark:text-slate-300 dark:hover:bg-slate-800'
                   }
                 `}
-                title={isCollapsed ? "Utilisateurs" : ""}
+                title={isCollapsed ? t('nav.users') : ""}
               >
                 <UserCog size={18} />
-                {!isCollapsed && <span>Utilisateurs</span>}
+                {!isCollapsed && <span>{t('nav.users')}</span>}
               </NavLink>
 
               <NavLink

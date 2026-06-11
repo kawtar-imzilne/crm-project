@@ -179,6 +179,15 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
                   {statusLabels[sub.status] || sub.status}
                 </span>
               </Card>
+              <Card icon={Tag} color="bg-sky-50" label={t('subscriptions.source')}>
+                <p className="text-sm font-medium text-gray-900 dark:text-white">{sub.source || 'manual'}</p>
+              </Card>
+              <Card icon={Tag} color="bg-slate-50" label={t('subscriptions.origin')}>
+                <p className="text-sm font-medium text-gray-900 dark:text-white">{sub.origin || 'manual'}</p>
+              </Card>
+              <Card icon={CheckCircle} color="bg-teal-50" label={t('subscriptions.auto_renew')}>
+                <p className="text-sm font-medium text-gray-900 dark:text-white">{sub.auto_renew ? 'Yes' : 'No'}</p>
+              </Card>
             </div>
           </div>
 
@@ -230,7 +239,7 @@ export default function SubscriptionDetail({ subscription, onClose, onRefresh })
                     {invoices.map(inv => (
                       <tr key={inv.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition">
                         <td className="px-4 py-3 dark:text-slate-300">{inv.invoice_number || `#${inv.id}`}</td>
-                        <td className="px-4 py-3 font-medium dark:text-slate-200">{formatCurrency(inv.total_amount)}</td>
+                        <td className="px-4 py-3 font-medium dark:text-slate-200">{formatCurrency(inv.amount)}</td>
                         <td className="px-4 py-3 dark:text-slate-300">{formatDate(inv.issued_date)}</td>
                         <td className="px-4 py-3 dark:text-slate-300">{formatDate(inv.due_date)}</td>
                         <td className="px-4 py-3">{getInvoiceStatusBadge(inv.status)}</td>

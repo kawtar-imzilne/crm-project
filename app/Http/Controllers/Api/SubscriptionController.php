@@ -16,6 +16,7 @@ use App\Models\SubscriptionHistory;
 use App\Models\SubscriptionItem;
 use App\Services\BillingService;
 use App\Services\NotificationService;
+use App\Services\SubscriptionStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -25,6 +26,7 @@ class SubscriptionController extends Controller
     public function __construct(
         protected BillingService $billingService,
         protected NotificationService $notifications,
+        protected SubscriptionStatusService $statusService,
     ) {}
 
     public function index(Request $request)
@@ -127,7 +129,7 @@ class SubscriptionController extends Controller
     public function show(Subscription $subscription)
     {
         return new SubscriptionResource($subscription->load([
-            'client', 'product', 'invoices', 'histories',
+            'client', 'product', 'plan', 'invoices', 'histories',
         ]));
     }
 
@@ -184,20 +186,42 @@ class SubscriptionController extends Controller
 
     public function cancel(Request $request, Subscription $subscription)
     {
-        $subscription->update([
-            'status' => SubscriptionStatus::Cancelled->value,
-            'next_invoice_date' => null,
+        $this->statusService->transition($subscription, SubscriptionStatus::Cancelled->value, $request->reason);
+
+        $this->billingService->logActivity($subscription, 'cancelled', $request->reason ?? 'Subscription cancelled manually');
+
+        return new SubscriptionResource($subscription->load(['client', 'product', 'plan', 'invoices']));
+    }
+
+    public function suspend(Request $request, Subscription $subscription)
+    {
+        $this->statusService->transition($subscription, SubscriptionStatus::Suspended->value, $request->reason);
+
+        $this->billingService->logActivity($subscription, 'suspended', $request->reason ?? 'Subscription suspended');
+
+        return new SubscriptionResource($subscription->load(['client', 'product', 'plan', 'invoices']));
+    }
+
+    public function resume(Request $request, Subscription $subscription)
+    {
+        $this->statusService->transition($subscription, SubscriptionStatus::Active->value, $request->reason);
+
+        $this->billingService->logActivity($subscription, 'resumed', $request->reason ?? 'Subscription resumed');
+
+        return new SubscriptionResource($subscription->load(['client', 'product', 'plan', 'invoices']));
+    }
+
+    public function renew(Request $request, Subscription $subscription)
+    {
+        if ($subscription->status === SubscriptionStatus::Cancelled->value) {
+            return response()->json(['error' => 'Cannot renew a cancelled subscription.'], 422);
+        }
+
+        $invoice = $this->billingService->renewSubscription($subscription);
+
+        return response()->json([
+            'subscription' => new SubscriptionResource($subscription->fresh()->load(['client', 'product', 'plan', 'invoices'])),
+            'invoice' => new InvoiceResource($invoice),
         ]);
-
-        SubscriptionHistory::create([
-            'subscription_id' => $subscription->id,
-            'old_status' => $subscription->status,
-            'new_status' => SubscriptionStatus::Cancelled->value,
-            'changed_at' => now(),
-        ]);
-
-        $this->billingService->logActivity($subscription, 'cancelled', 'Subscription cancelled manually');
-
-        return new SubscriptionResource($subscription->load(['client', 'product', 'invoices']));
     }
 }

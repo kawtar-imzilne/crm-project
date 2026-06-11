@@ -202,7 +202,7 @@ class DashboardController extends Controller
             $conversionRate = $totalLeads > 0 ? round(($convertedLeads / $totalLeads) * 100) : 0;
 
             // ==================== KPI CARD 2: Revenue ====================
-            $totalRevenue = Invoice::where('status', 'paid')->sum('total_amount');
+            $totalRevenue = Invoice::where('status', 'paid')->sum('amount');
             $potentialRevenue = Lead::where('status', 'converted')->sum('potential_value');
 
             // ==================== GENERAL STATS ====================
@@ -223,7 +223,7 @@ class DashboardController extends Controller
                 ->get();
 
             // ==================== REVENUE EVOLUTION (last 6 months) ====================
-            $invoiceRevenue = Invoice::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total_amount) as total")
+            $invoiceRevenue = Invoice::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(amount) as total")
                 ->where('status', 'paid')
                 ->where('created_at', '>=', now()->subMonths(6))
                 ->groupBy('month')

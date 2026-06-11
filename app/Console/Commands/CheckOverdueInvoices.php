@@ -33,7 +33,7 @@ class CheckOverdueInvoices extends Command
             $invoice->save();
 
             $totalPaid = $invoice->payments()->sum('amount');
-            $remaining = max(0, $invoice->total_amount - $totalPaid);
+            $remaining = max(0, $invoice->amount - $totalPaid);
 
             $notifications->sendUnique(
                 $adminId,

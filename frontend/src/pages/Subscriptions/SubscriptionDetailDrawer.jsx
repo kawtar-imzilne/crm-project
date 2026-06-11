@@ -147,7 +147,7 @@ export default function SubscriptionDetailDrawer({ subscription, invoices, onClo
                       <p className="text-xs text-gray-500">{t('invoices.due_date')}: {formatDate(invoice.due_date, formatDate)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-semibold text-gray-900">{formatCurrency(invoice.total_amount)}</p>
+                      <p className="text-sm font-semibold text-gray-900">{formatCurrency(invoice.amount)}</p>
                       {invoice.status === 'paid' ? (
                         <span className="text-xs text-emerald-600 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> {t('status.paid')}</span>
                       ) : (

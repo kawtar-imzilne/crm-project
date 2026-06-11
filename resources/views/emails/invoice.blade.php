@@ -42,7 +42,7 @@
                                             </tr>
                                             <tr>
                                                 <td style="padding:6px 0; font-size:13px; color:#64748b;">Montant</td>
-                                                <td style="padding:6px 0; font-size:14px; color:#0f172a; font-weight:600;">{{ number_format($invoice->total_amount, 2) }} {{ $currency ?? 'EUR' }}</td>
+                                                <td style="padding:6px 0; font-size:14px; color:#0f172a; font-weight:600;">{{ number_format($invoice->amount, 2) }} {{ $currency ?? 'EUR' }}</td>
                                             </tr>
                                             <tr>
                                                 <td style="padding:6px 0; font-size:13px; color:#64748b;">Échéance</td>

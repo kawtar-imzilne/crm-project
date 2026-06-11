@@ -92,6 +92,7 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
               <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.type')}</th>
               <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('subscriptions.period_label')}</th>
               <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.status')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('subscriptions.source')}</th>
               <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 text-right">{t('common.actions')}</th>
             </tr>
           </thead>
@@ -152,6 +153,9 @@ export default function SubscriptionTable({ subscriptions, loading, onView, onEd
                         <span className={`w-2 h-2 rounded-full ${status.dot} ${status.darkDot || ''}`} />
                         {status.label}
                       </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-xs text-gray-500">{sub.source || 'manual'}</span>
                     </td>
                     <td className="px-6 py-4 text-right space-x-1">
                       <button onClick={() => onView(sub)} className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-all" title={t('subscriptions.view_details')}>

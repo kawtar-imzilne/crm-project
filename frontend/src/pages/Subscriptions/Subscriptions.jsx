@@ -87,12 +87,10 @@ export default function Subscriptions() {
       const expiredSubscriptions = subscriptionsData.filter((sub) => sub.status === 'expired').length;
       const suspendedSubscriptions = subscriptionsData.filter((sub) => sub.status === 'suspended').length;
 
-      // Total Revenue = Sum of Paid Invoices only
       const totalRevenue = invoicesData
         .filter((inv) => inv.status === 'paid')
-        .reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
+        .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
 
-      // MRR = monthly recurring subscriptions (active monthly subs + yearly/12)
       const monthlyRevenue = subscriptionsData.reduce((sum, sub) => {
         if (sub.status !== 'active') return sum;
         const amount = Number(sub.total_amount || sub.product?.price || 0);
@@ -101,13 +99,11 @@ export default function Subscriptions() {
         return sum + (cycle === 'yearly' ? amount / 12 : amount);
       }, 0);
 
-      // ARR = MRR * 12
       const annualRevenue = monthlyRevenue * 12;
 
-      // Pending Revenue = Sum of Pending Invoices
       const pendingRevenue = invoicesData
         .filter((inv) => inv.status === 'pending')
-        .reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
+        .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
 
       const overdueCount = invoicesData.filter((invoice) => invoice.status === 'overdue').length;
 
@@ -252,7 +248,7 @@ export default function Subscriptions() {
               </div>
             </div>
 
-            {/* Primary KPIs: Subscriptions monitoring */}
+            {/* Primary KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
@@ -266,7 +262,7 @@ export default function Subscriptions() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
@@ -282,7 +278,7 @@ export default function Subscriptions() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>
@@ -316,7 +312,7 @@ export default function Subscriptions() {
               </div>
             </div>
 
-            {/* Secondary KPIs: Revenue overview */}
+            {/* Secondary KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
@@ -329,7 +325,7 @@ export default function Subscriptions() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                 <div className="flex items-center justify-between">
                   <div>

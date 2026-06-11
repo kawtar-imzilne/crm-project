@@ -48,7 +48,7 @@ export default function Invoices() {
 
       // Calcul des stats
       const total = metaData.total || data.length;
-      const totalAmount = data.reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
+      const totalAmount = data.reduce((sum, inv) => sum + (inv.amount || 0), 0);
       const pending = data.filter(inv => inv.status === 'pending').length;
       const today = new Date().toISOString().split('T')[0];
       const overdue = data.filter(inv => inv.status === 'pending' && inv.due_date && inv.due_date < today).length;
@@ -76,7 +76,7 @@ export default function Invoices() {
     const exportData = invoices.map(inv => ({
       [t('invoices.number_column')]: `#${inv.id}`,
       [t('invoices.client_column')]: inv.client?.name ?? '—',
-      [t('invoices.amount_column')]: formatCurrency(inv.total_amount),
+      [t('invoices.amount_column')]: formatCurrency(inv.amount),
       [t('invoices.issue_date')]: formatDate(inv.issued_date),
       [t('invoices.due_date')]: formatDate(inv.due_date),
       [t('invoices.status_column')]: t(`invoices.${inv.status}`) || inv.status,
@@ -312,7 +312,7 @@ export default function Invoices() {
                               <span className="text-sm font-medium text-gray-700 dark:text-slate-300">{inv.client?.name}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-4 font-semibold text-gray-800 dark:text-slate-200">{formatCurrency(inv.total_amount)}</td>
+                          <td className="px-6 py-4 font-semibold text-gray-800 dark:text-slate-200">{formatCurrency(inv.amount)}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">{formatDate(inv.issued_date)}</td>
                           <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">
                             <span className={isOverdue ? 'text-rose-600 font-medium' : ''}>{formatDate(inv.due_date)}</span>

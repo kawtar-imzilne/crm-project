@@ -90,7 +90,7 @@ class PaymentController extends Controller
         $invoice = $payment->invoice;
 
         $request->validate([
-            'status' => ['required', 'string', 'in:paid,failed,refunded'],
+            'status' => ['required', 'string', 'in:confirmed,failed,refunded'],
         ]);
 
         $newStatus = $request->status;
@@ -114,10 +114,10 @@ class PaymentController extends Controller
 
             $this->billingService->logActivity($payment, 'status_changed', "Payment status changed to {$newStatus}");
 
-            if ($newStatus === PaymentStatus::Paid->value) {
+            if ($newStatus === PaymentStatus::Confirmed->value) {
                 $invoice = $payment->invoice;
                 $this->billingService->markInvoicePaid($invoice);
-                $this->billingService->logActivity($payment, 'updated', 'Payment completed - invoice and subscription updated');
+                $this->billingService->logActivity($payment, 'updated', 'Payment confirmed - invoice and subscription updated');
 
                 if ($invoice->subscription) {
                     $invoice->subscription->update(['payment_status' => 'paid']);

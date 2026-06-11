@@ -26,12 +26,12 @@ class AnalyticsService
 
         $monthly = (clone $query)->select(
             DB::raw("DATE_FORMAT(issued_date, '%Y-%m') as period"),
-            DB::raw('SUM(total_amount) as revenue')
+            DB::raw('SUM(amount) as revenue')
         )->groupBy('period')->orderBy('period')->get();
 
         $yearly = (clone $query)->select(
             DB::raw("DATE_FORMAT(issued_date, '%Y') as period"),
-            DB::raw('SUM(total_amount) as revenue')
+            DB::raw('SUM(amount) as revenue')
         )->groupBy('period')->orderBy('period')->get();
 
         return [
@@ -151,7 +151,7 @@ class AnalyticsService
         $invoices = (clone $query)->select(
             'client_id',
             DB::raw('COUNT(*) as paid_invoices'),
-            DB::raw('SUM(total_amount) as total_revenue')
+            DB::raw('SUM(amount) as total_revenue')
         )->groupBy('client_id')->get();
 
         $clientIds = $invoices->pluck('client_id');
@@ -164,7 +164,7 @@ class AnalyticsService
 
         $outstanding = Invoice::whereIn('client_id', $clientIds)
             ->whereIn('status', ['pending', 'overdue'])
-            ->select('client_id', DB::raw('SUM(total_amount) as outstanding_amount'))
+            ->select('client_id', DB::raw('SUM(amount) as outstanding_amount'))
             ->groupBy('client_id')
             ->pluck('outstanding_amount', 'client_id');
 
@@ -206,8 +206,8 @@ class AnalyticsService
         $expiredSubscriptions = (clone $subQuery)->where('status', 'expired')->count();
         $suspendedSubscriptions = (clone $subQuery)->where('status', 'suspended')->count();
 
-        $totalRevenue = (clone $invQuery)->where('status', 'paid')->sum('total_amount');
-        $pendingRevenue = (clone $invQuery)->whereIn('status', ['pending', 'overdue'])->sum('total_amount');
+        $totalRevenue = (clone $invQuery)->where('status', 'paid')->sum('amount');
+        $pendingRevenue = (clone $invQuery)->whereIn('status', ['pending', 'overdue'])->sum('amount');
 
         $monthlySubs = (clone $subQuery)->where('billing_cycle', 'monthly')->where('status', 'active')->get();
         $annualSubs = (clone $subQuery)->where('billing_cycle', 'yearly')->where('status', 'active')->get();

@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   AreaChart, Area
 } from 'recharts';
 import {
-  TrendingUp, Users, DollarSign, Clock, FileText, Download,
+  TrendingUp, Download,
   Filter, RefreshCw, FileSpreadsheet, Calendar, CreditCard, Percent
 } from 'lucide-react';
 import { useSettings } from "../../context/SettingsContext";
@@ -32,6 +32,8 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [clients, setClients] = useState([]);
+
+  const hasData = (invoices?.length > 0) || (subscriptions?.length > 0) || (payments?.length > 0);
 
   const [filters, setFilters] = useState({
     date_from: '', date_to: '', client_id: '',
@@ -183,22 +185,18 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      {kpi && (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          <KpiCard title="Total Subscriptions" value={formatNumber(kpi.total_subscriptions)} icon={Users} color="blue" />
-          <KpiCard title="Active" value={formatNumber(kpi.active_subscriptions)} icon={TrendingUp} color="emerald" />
-          <KpiCard title="Pending" value={formatNumber(kpi.pending_subscriptions)} icon={Clock} color="amber" />
-          <KpiCard title="Expired" value={formatNumber(kpi.expired_subscriptions)} icon={Clock} color="rose" />
-          <KpiCard title="Suspended" value={formatNumber(kpi.suspended_subscriptions)} icon={Users} color="orange" />
-          <KpiCard title="Total Revenue" value={formatCurrency(kpi.total_revenue)} icon={DollarSign} color="indigo" />
-          <KpiCard title="MRR" value={formatCurrency(kpi.mrr)} icon={TrendingUp} color="emerald" />
-          <KpiCard title="ARR" value={formatCurrency(kpi.arr)} icon={DollarSign} color="purple" />
-          <KpiCard title="Pending Revenue" value={formatCurrency(kpi.pending_revenue)} icon={Clock} color="amber" />
-          <KpiCard title="Overdue Invoices" value={formatNumber(kpi.overdue_count)} icon={FileText} color="rose" />
+      {!hasData ? (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-12 text-center dark:bg-slate-800/40 dark:border-slate-700/50">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-slate-700 flex items-center justify-center">
+            <TrendingUp className="w-8 h-8 text-gray-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No Analytics Data Yet</h3>
+          <p className="text-sm text-gray-500 dark:text-slate-400 max-w-md mx-auto">
+            Analytics will appear here once you start creating subscriptions, invoices, and recording payments. Start by adding your first subscription.
+          </p>
         </div>
-      )}
-
+      ) : (
+        <>
       {/* Export buttons */}
       <div className="flex gap-3">
         <button onClick={exportPdf} className="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition flex items-center gap-2 text-sm font-medium">
@@ -371,31 +369,8 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
           </table>
         </div>
       </div>
-    </div>
-  );
-}
-
-function KpiCard({ title, value, icon: Icon, color }) {
-  const colorMap = {
-    blue: 'bg-blue-100 text-blue-600',
-    emerald: 'bg-emerald-100 text-emerald-600',
-    amber: 'bg-amber-100 text-amber-600',
-    rose: 'bg-rose-100 text-rose-600',
-    indigo: 'bg-indigo-100 text-indigo-600',
-    purple: 'bg-purple-100 text-purple-600',
-    orange: 'bg-orange-100 text-orange-600',
-  };
-  return (
-    <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm hover:shadow-md transition dark:bg-slate-800/40 dark:border-slate-700/50">
-      <div className="flex items-center justify-between">
-        <div className="min-w-0">
-          <p className="text-gray-500 dark:text-slate-400 text-xs font-medium truncate">{title}</p>
-          <p className="text-xl font-bold text-gray-800 dark:text-slate-200 mt-1">{value}</p>
-        </div>
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${colorMap[color] || colorMap.blue}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

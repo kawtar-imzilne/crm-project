@@ -4,7 +4,7 @@ import { useSettings } from "../../context/SettingsContext";
 
 export default function PaymentForm({ invoice, onClose, onSuccess }) {
   const { t } = useSettings();
-  const [amount, setAmount] = useState(invoice.total_amount);
+  const [amount, setAmount] = useState(invoice.amount);
   const [method, setMethod] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);

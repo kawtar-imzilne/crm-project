@@ -13,7 +13,7 @@ class Invoice extends Model
         'client_id',
         'subscription_id',
         'invoice_number',
-        'total_amount',
+        'amount',
         'status',
         'issued_date',
         'due_date',
@@ -22,7 +22,7 @@ class Invoice extends Model
     protected $casts = [
         'client_id' => 'integer',
         'subscription_id' => 'integer',
-        'total_amount' => 'decimal:2',
+        'amount' => 'decimal:2',
         'issued_date' => 'date',
         'due_date' => 'date',
         'status' => 'string',
@@ -91,11 +91,11 @@ class Invoice extends Model
 
     public function getPaidAmountAttribute()
     {
-        return $this->payments()->where('status', 'paid')->sum('amount');
+        return $this->payments()->where('status', 'confirmed')->sum('amount');
     }
 
     public function getDueAmountAttribute()
     {
-        return max(0, $this->total_amount - $this->paid_amount);
+        return max(0, $this->amount - $this->paid_amount);
     }
 }

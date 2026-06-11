@@ -129,7 +129,7 @@ export default function PaymentDetail({ payment, onClose, onRefresh }) {
                   <p className="text-sm font-medium text-gray-900">{inv.invoice_number || `#${inv.id}`}</p>
                 </Card>
                 <Card icon={DollarSign} color="bg-amber-50" label={t('invoices.total_amount')}>
-                  <p className="text-sm font-medium text-gray-900">{formatCurrency(inv.total_amount)}</p>
+                  <p className="text-sm font-medium text-gray-900">{formatCurrency(inv.amount)}</p>
                 </Card>
                 <Card icon={CheckCircle} color="bg-blue-50" label={t('invoices.status_column')}>
                   <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${

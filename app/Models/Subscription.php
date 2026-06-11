@@ -63,6 +63,7 @@ class Subscription extends Model
     protected $fillable = [
         'client_id',
         'product_id',
+        'plan_id',
         'subscription_number',
         'plan_name',
         'type',
@@ -72,6 +73,8 @@ class Subscription extends Model
         'renewal_date',
         'next_invoice_date',
         'status',
+        'source',
+        'origin',
         'auto_renew',
         'notes',
         'currency',
@@ -90,6 +93,8 @@ class Subscription extends Model
         'next_invoice_date' => 'date',
         'type' => 'string',
         'status' => 'string',
+        'source' => 'string',
+        'origin' => 'string',
         'auto_renew' => 'boolean',
         'currency' => 'string',
         'discount' => 'decimal:2',
@@ -110,6 +115,16 @@ class Subscription extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function plan()
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
+
+    public function demoRequest()
+    {
+        return $this->hasOne(DemoRequest::class);
     }
 
     public function items()

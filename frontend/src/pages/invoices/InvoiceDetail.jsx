@@ -42,7 +42,7 @@ export default function InvoiceDetail({ invoice, onClose, onRefresh }) {
   if (!detailedInvoice) return null;
 
   const totalPaid = detailedInvoice.payments?.reduce((sum, p) => sum + parseFloat(p.amount), 0) || 0;
-  const remaining = detailedInvoice.total_amount - totalPaid;
+  const remaining = detailedInvoice.amount - totalPaid;
   const isOverdue = detailedInvoice.status === 'pending' && detailedInvoice.due_date && new Date(detailedInvoice.due_date) < new Date();
   const sub = detailedInvoice.subscription || {};
   const client = detailedInvoice.client || {};
@@ -189,13 +189,13 @@ export default function InvoiceDetail({ invoice, onClose, onRefresh }) {
                 <p className="text-sm font-medium text-gray-900">{sub.plan_name ? t('plans.' + sub.plan_name) : '\u2014'}</p>
               </Card>
               <Card icon={DollarSign} color="bg-amber-50" label={t('invoices.amount_before_tax')}>
-                <p className="text-sm font-medium text-gray-900">{formatCurrency(detailedInvoice.total_amount)}</p>
+                <p className="text-sm font-medium text-gray-900">{formatCurrency(detailedInvoice.amount)}</p>
               </Card>
               <Card icon={DollarSign} color="bg-rose-50" label={t('subscriptions.tax')}>
                 <p className="text-sm font-medium text-gray-900">{sub.tax ? formatCurrency(sub.tax) : '\u2014'}</p>
               </Card>
               <Card icon={DollarSign} color="bg-emerald-50" label={t('invoices.total_amount')}>
-                <p className="text-sm font-semibold text-gray-900">{formatCurrency(detailedInvoice.total_amount)}</p>
+                <p className="text-sm font-semibold text-gray-900">{formatCurrency(detailedInvoice.amount)}</p>
               </Card>
               <Card icon={Calendar} color="bg-green-50" label={t('invoices.issue_date')}>
                 <p className="text-sm font-medium text-gray-900">{formatDate(detailedInvoice.issued_date)}</p>
@@ -236,7 +236,7 @@ export default function InvoiceDetail({ invoice, onClose, onRefresh }) {
                   ))}
                   <tr className="bg-gray-50 font-semibold">
                     <td colSpan="3" className="px-4 py-3 text-sm text-gray-700 text-right">{t('common.total')}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900 text-right">{formatCurrency(detailedInvoice.total_amount)}</td>
+                    <td className="px-4 py-3 text-sm text-gray-900 text-right">{formatCurrency(detailedInvoice.amount)}</td>
                   </tr>
                 </tbody>
               </table>

@@ -5,7 +5,7 @@ namespace App\Enums;
 enum PaymentStatus: string
 {
     case Pending = 'pending';
-    case Paid = 'paid';
+    case Confirmed = 'confirmed';
     case Failed = 'failed';
     case Refunded = 'refunded';
 
@@ -17,8 +17,8 @@ enum PaymentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Paid => 'Payé',
             self::Pending => 'En attente',
+            self::Confirmed => 'Confirmé',
             self::Failed => 'Échoué',
             self::Refunded => 'Remboursé',
         };
@@ -30,7 +30,7 @@ enum PaymentStatus: string
     public static function manualTransitions(): array
     {
         return [
-            self::Pending->value => [self::Paid->value, self::Failed->value],
+            self::Pending->value => [self::Confirmed->value, self::Failed->value],
         ];
     }
 }

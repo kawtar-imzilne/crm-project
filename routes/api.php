@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DemoRequestController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\MessageController;
@@ -142,6 +143,9 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     // Opérations spéciales sur abonnements
     Route::post('subscriptions/{subscription}/generate-invoice', [SubscriptionController::class, 'generateInvoice']);
     Route::post('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel']);
+    Route::post('subscriptions/{subscription}/suspend', [SubscriptionController::class, 'suspend']);
+    Route::post('subscriptions/{subscription}/resume', [SubscriptionController::class, 'resume']);
+    Route::post('subscriptions/{subscription}/renew', [SubscriptionController::class, 'renew']);
 
     // Factures
     Route::apiResource('invoices', InvoiceController::class);
@@ -152,6 +156,14 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     // Optionnel : liste globale et détail des paiements
     Route::apiResource('payments', PaymentController::class)->only(['index', 'show', 'destroy']);
     Route::patch('payments/{payment}/status', [PaymentController::class, 'updateStatus']);
+    // Plans d'abonnement
+    Route::get('subscription-plans', function () {
+        return \App\Models\SubscriptionPlan::active()->get();
+    });
+
+    // Demandes de démo
+    Route::apiResource('demo-requests', \App\Http\Controllers\Api\DemoRequestController::class);
+
     // Produits
     Route::apiResource('products', ProductController::class);
     // Check overdue invoices (for testing)

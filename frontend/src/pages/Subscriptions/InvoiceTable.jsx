@@ -93,7 +93,7 @@ export default function InvoiceTable({ invoices, loading, onView, onExport, onRe
                     <td className="px-6 py-4 text-sm text-gray-600">
                       {invoice.subscription?.subscription_number || invoice.subscription_id ? `#${invoice.subscription_id}` : '—'}
                     </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(invoice.total_amount)}</td>
+                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(invoice.amount)}</td>
                     <td className="px-6 py-4 text-sm text-gray-600">{formatDate(invoice.issued_date)}</td>
                     <td className="px-6 py-4 text-sm text-gray-600">{formatDate(invoice.due_date)}</td>
                     <td className="px-6 py-4">

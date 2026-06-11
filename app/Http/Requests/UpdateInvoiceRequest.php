@@ -20,7 +20,7 @@ class UpdateInvoiceRequest extends FormRequest
             'status'         => ['sometimes', Rule::in(InvoiceStatus::values())],
             'issued_date'    => ['sometimes', 'date'],
             'due_date'       => ['sometimes', 'date'],
-            'total_amount'   => ['sometimes', 'numeric', 'min:0'],
+            'amount'         => ['sometimes', 'numeric', 'min:0'],
         ];
     }
 }

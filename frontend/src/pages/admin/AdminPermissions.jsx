@@ -30,27 +30,47 @@ const MODULE_LABELS = {
 };
 
 const ACTION_LABELS = {
-  view: "Voir",
-  view_team: "Voir Équipe",
-  view_pipeline: "Voir Pipeline",
-  view_report: "Voir Rapport",
-  create: "Créer",
-  edit: "Modifier",
-  delete: "Supprimer",
-  export: "Exporter",
-  import: "Importer",
-  move: "Déplacer",
-  cancel: "Annuler",
-  generate_invoice: "Générer Facture",
-  reply: "Répondre",
-  edit_status: "Modifier Statut",
-  assign: "Assigner",
-  export_pdf: "Exporter PDF",
-  send: "Envoyer",
-  conversation_create: "Créer Conversation",
-  mark_read: "Marquer Lu",
-  manage_roles: "Gérer Rôles",
-  send_email: "Envoyer Email",
+  view: "View",
+  view_team: "View Team",
+  view_pipeline: "View Pipeline",
+  view_report: "View Report",
+  create: "Create",
+  edit: "Edit",
+  delete: "Delete",
+  export: "Export",
+  import: "Import",
+  move: "Move",
+  cancel: "Cancel",
+  generate_invoice: "Generate Invoice",
+  reply: "Reply",
+  edit_status: "Edit Status",
+  assign: "Assign",
+  export_pdf: "Export PDF",
+  send: "Send",
+  conversation_create: "Create Conversation",
+  mark_read: "Mark Read",
+  manage_roles: "Manage Roles",
+  send_email: "Send Email",
+};
+
+const MODULE_KEYS = {
+  dashboard: 'nav.dashboard',
+  leads: 'nav.leads',
+  clients: 'nav.clients',
+  pipeline: 'nav.pipeline',
+  objectives: 'nav.objectives',
+  team: 'nav.team',
+  subscriptions: 'nav.subscriptions',
+  payments: 'nav.payments',
+  invoices: 'page_title.invoices',
+  products: 'nav.products',
+  tickets: 'nav.tickets',
+  messaging: 'nav.messaging',
+  notifications: 'page_title.notifications',
+  activities: 'page_title.activities',
+  calendar: 'page_title.calendar',
+  reports: 'nav.reports',
+  users: 'nav.users',
 };
 
 const ROLE_GRADIENTS = {
@@ -125,10 +145,10 @@ export default function AdminPermissions() {
           </div>
           <div>
             <h1 className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-              Permissions des Rôles
+              {t('permissions.page_title')}
             </h1>
             <p className="text-sm text-slate-400 mt-1">
-              Matrice complète des accès par rôle — Vue synthétique
+              {t('permissions.page_desc')}
             </p>
           </div>
         </div>
@@ -151,14 +171,14 @@ export default function AdminPermissions() {
                 <div className="flex items-center justify-between mb-3">
                   <RoleBadge role={roleName} size="md" />
                   <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-full">
-                    {totalPerms} permissions
+                    {totalPerms} {t('permissions.permissions_count')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  {roleName === "admin" && "Accès complet à tous les modules"}
-                  {roleName === "sales" && "Accès aux modules commerciaux"}
-                  {roleName === "support" && "Accès aux modules de support"}
-                  {roleName === "viewer" && "Accès en lecture seule"}
+                  {roleName === "admin" && t('permissions.role_admin')}
+                  {roleName === "sales" && t('permissions.role_sales')}
+                  {roleName === "support" && t('permissions.role_support')}
+                  {roleName === "viewer" && t('permissions.role_viewer')}
                 </p>
               </button>
             );
@@ -169,7 +189,7 @@ export default function AdminPermissions() {
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="p-5 border-b border-slate-100">
             <h3 className="text-sm font-semibold text-slate-800">
-              Matrice Détaillée — {ROLE_NAMES.find((r) => r === expandedRole) && (
+              {t('permissions.detailed_matrix')} — {ROLE_NAMES.find((r) => r === expandedRole) && (
                 <RoleBadge role={expandedRole} size="sm" />
               )}
             </h3>
@@ -178,8 +198,8 @@ export default function AdminPermissions() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-48">Module</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Permissions</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-48">{t('permissions.module_header')}</th>
+                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">{t('permissions.permissions_header')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -193,7 +213,7 @@ export default function AdminPermissions() {
                             perms.length > 0 ? "bg-emerald-500" : "bg-slate-200"
                           }`} />
                           <span className="font-medium text-slate-700">
-                            {MODULE_LABELS[module] || module}
+                            {t(MODULE_KEYS[module]) || module}
                           </span>
                         </div>
                       </td>
@@ -212,7 +232,7 @@ export default function AdminPermissions() {
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-50 text-slate-400 ring-1 ring-slate-200">
                               <XIcon className="w-3 h-3" />
-                              Aucun accès
+                              {t('permissions.no_access')}
                             </span>
                           )}
                         </div>
@@ -229,7 +249,7 @@ export default function AdminPermissions() {
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-4">
             <Info className="w-4 h-4 text-indigo-500" />
-            <h3 className="text-sm font-semibold text-slate-800">Légende des permissions</h3>
+            <h3 className="text-sm font-semibold text-slate-800">{t('permissions.legend_title')}</h3>
           </div>
           <div className="flex flex-wrap gap-3">
             {Object.entries(ACTION_LABELS).map(([action, label]) => (

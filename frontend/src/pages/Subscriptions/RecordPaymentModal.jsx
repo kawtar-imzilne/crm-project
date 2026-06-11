@@ -14,7 +14,7 @@ const PAYMENT_METHODS = (t) => [
 
 export default function RecordPaymentModal({ invoice, onClose, onSaved }) {
   const { t, formatDate, formatCurrency } = useSettings();
-  const amountDefault = Number(invoice?.total_amount || 0);
+  const amountDefault = Number(invoice?.amount || 0);
   const [amount, setAmount] = useState(amountDefault);
   const [method, setMethod] = useState('cash');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
@@ -53,7 +53,7 @@ export default function RecordPaymentModal({ invoice, onClose, onSaved }) {
   };
 
   const selectedMethod = methods.find(m => m.value === method);
-  const isFullPayment = parseFloat(amount) >= parseFloat(invoice?.total_amount || 0);
+  const isFullPayment = parseFloat(amount) >= parseFloat(invoice?.amount || 0);
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -144,7 +144,7 @@ export default function RecordPaymentModal({ invoice, onClose, onSaved }) {
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm text-gray-500">{t('invoices.total_amount')}</p>
-                <p className="text-xl font-bold text-gray-900">{formatCurrency(invoice.total_amount)}</p>
+                <p className="text-xl font-bold text-gray-900">{formatCurrency(invoice.amount)}</p>
                 {isFullPayment && (
                   <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" /> Full payment - subscription will be activated
