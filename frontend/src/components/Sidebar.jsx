@@ -25,7 +25,8 @@ import {
   MessageSquare,
   Shield,
   UserCog,
-  Package
+  Package,
+  KeyRound
 } from "lucide-react";
 import { useSettings } from "../context/SettingsContext";
 import { getUnreadCount } from "../services/messageService";
@@ -292,6 +293,22 @@ export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
               >
                 <Shield size={18} />
                 {!isCollapsed && <span>Permissions</span>}
+              </NavLink>
+
+              <NavLink
+                to="/admin/password-resets"
+                className={({ isActive }) => `
+                  flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200
+                  ${isCollapsed ? 'justify-center' : ''}
+                  ${isActive
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
+                    : 'text-gray-600 hover:bg-indigo-50 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }
+                `}
+                title={isCollapsed ? "Demandes de réinitialisation" : ""}
+              >
+                <KeyRound size={18} />
+                {!isCollapsed && <span>Demandes de réinitialisation</span>}
               </NavLink>
             </>
           )}

@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Pipeline;
 use App\Models\PipelineStage;
 use App\Models\User;
+use Database\Seeders\TestDataSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -87,21 +88,8 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        // ─── Données de test (idempotent) ─────────────────────────────
-        Client::firstOrCreate(
-            ['id' => 1],
-            Client::factory()->make()->toArray()
-        );
-        Invoice::firstOrCreate(
-            ['invoice_number' => 'INV-000001'],
-            [
-                'client_id' => 1,
-                'total_amount' => 100.00,
-                'status' => 'pending',
-                'issued_date' => now()->subDays(30),
-                'due_date' => now()->subDays(5), // Échue
-            ]
-        );
+        // ─── Données de test riches ──────────────────────────────────
+        $this->call(TestDataSeeder::class);
 
     }
 }

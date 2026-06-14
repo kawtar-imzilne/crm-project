@@ -31,6 +31,7 @@ import Messaging from '../pages/Messaging/Messaging';
 import UserManagement from '../pages/admin/UserManagement';
 import AdminPermissions from '../pages/admin/AdminPermissions';
 import AdminGuide from '../pages/admin/AdminGuide';
+import AdminPasswordResets from '../pages/admin/AdminPasswordResets';
 
 import RouteGuard from "../components/RouteGuard";
 
@@ -99,6 +100,7 @@ export default function AppRoutes() {
           <Route path="admin/users" element={<RouteGuard module="admin"><UserManagement /></RouteGuard>} />
           <Route path="admin/permissions" element={<RouteGuard module="admin"><AdminPermissions /></RouteGuard>} />
           <Route path="admin/guide" element={<RouteGuard module="admin"><AdminGuide /></RouteGuard>} />
+          <Route path="admin/password-resets" element={<RouteGuard module="admin"><AdminPasswordResets /></RouteGuard>} />
         </Route>
 
         {/* Standalone help page — no sidebar, no navbar */}

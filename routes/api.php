@@ -41,6 +41,8 @@ Route::post('/auth/google', [AuthController::class, 'googleAuth']);
 // Password reset endpoints (public)
 Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot']);
 Route::post('/auth/reset-password', [PasswordResetController::class, 'reset']);
+Route::post('/auth/verify-code', [PasswordResetController::class, 'verifyCode']);
+Route::post('/auth/reset-password-with-code', [PasswordResetController::class, 'verifyCodeAndReset']);
 // Email verification (public)
 Route::post('/auth/verify-email', [EmailVerificationController::class, 'verify']);
 Route::post('/auth/resend-verification', [EmailVerificationController::class, 'resend']);
@@ -95,6 +97,10 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     Route::put('/users/{id}', [UserController::class, 'update'])->middleware('permission:users.edit');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->middleware('permission:users.delete');
     Route::put('/users/{id}/role', [UserController::class, 'updateRole'])->middleware('permission:users.manage_roles');
+
+    // Password reset requests (admin)
+    Route::get('/auth/password-reset-requests', [PasswordResetController::class, 'getRequests']);
+    Route::post('/auth/admin-change-password', [PasswordResetController::class, 'adminChangePassword']);
 
     // Rôles et permissions (for admin UI)
     Route::get('/roles', [UserController::class, 'roles']);

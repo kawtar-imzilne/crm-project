@@ -12,33 +12,23 @@ class ResetPasswordMail extends Mailable
 
     public $token;
     public $email;
+    public $requestOnly;
 
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
-    public function __construct(string $token, string $email)
+    public function __construct(string $token, string $email, bool $requestOnly = false)
     {
         $this->token = $token;
         $this->email = $email;
+        $this->requestOnly = $requestOnly;
     }
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
     public function build()
     {
-        $frontend = env('FRONTEND_URL', config('app.url'));
-        $url = rtrim($frontend, '/') . '/reset-password?token=' . urlencode($this->token) . '&email=' . urlencode($this->email);
-
         return $this->subject('Réinitialisation de mot de passe')
                     ->view('emails.reset_password')
                     ->with([
-                        'url' => $url,
+                        'url' => '',
                         'expires' => config('auth.passwords.users.expire', 60),
+                        'requestOnly' => $this->requestOnly,
                     ]);
     }
 }
