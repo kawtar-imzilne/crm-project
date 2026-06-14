@@ -5,7 +5,6 @@ const ROLE_CONFIG = {
     bg: "bg-indigo-100",
     text: "text-indigo-800",
     ring: "ring-indigo-300",
-    icon: "🛡️",
   },
   sales: {
     label: "Commercial",
@@ -13,7 +12,6 @@ const ROLE_CONFIG = {
     bg: "bg-blue-100",
     text: "text-blue-800",
     ring: "ring-blue-300",
-    icon: "💼",
   },
   support: {
     label: "Agent Support",
@@ -21,7 +19,6 @@ const ROLE_CONFIG = {
     bg: "bg-teal-100",
     text: "text-teal-800",
     ring: "ring-teal-300",
-    icon: "🎧",
   },
   viewer: {
     label: "Viewer",
@@ -29,11 +26,10 @@ const ROLE_CONFIG = {
     bg: "bg-gray-100",
     text: "text-gray-700",
     ring: "ring-gray-300",
-    icon: "👁️",
   },
 };
 
-export default function RoleBadge({ role, size = "sm", showIcon = true, showLabel = true }) {
+export default function RoleBadge({ role, size = "sm", showLabel = true }) {
   const config = ROLE_CONFIG[role];
 
   if (!config) {
@@ -55,7 +51,6 @@ export default function RoleBadge({ role, size = "sm", showIcon = true, showLabe
       className={`inline-flex items-center gap-1.5 font-semibold rounded-full ring-1 ${config.bg} ${config.text} ${config.ring} ${sizeClasses[size] || sizeClasses.sm}`}
       title={config.label}
     >
-      {showIcon && <span>{config.icon}</span>}
       {showLabel && <span>{config.label}</span>}
     </span>
   );

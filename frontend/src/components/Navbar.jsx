@@ -205,15 +205,11 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
                     </button>
                     <button
                       onClick={() => {
-                        setIsSettingsOpen(true);
+                        window.open('/help', '_blank');
                         setIsProfileOpen(false);
                       }}
                       className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-300 dark:hover:bg-sky-500/10 dark:hover:text-sky-400 transition-colors"
                     >
-                      <Settings className="h-4 w-4" />
-                      {t('nav.settings')}
-                    </button>
-                    <button className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-sky-50 hover:text-sky-600 dark:text-slate-300 dark:hover:bg-sky-500/10 dark:hover:text-sky-400 transition-colors">
                       <HelpCircle className="h-4 w-4" />
                       {t('profile.help')}
                     </button>
@@ -246,6 +242,7 @@ export default function Navbar({ userName, userAvatar, userRole, onLogout }) {
         isOpen={isSettingsOpen} 
         onClose={() => setIsSettingsOpen(false)} 
       />
+
     </header>
   );
 }

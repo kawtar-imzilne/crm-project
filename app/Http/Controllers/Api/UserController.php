@@ -173,6 +173,20 @@ class UserController extends Controller
         return response()->json(['success' => true, 'data' => $permissions]);
     }
 
+    public function updateRolePermissions(Request $request, string $roleName)
+    {
+        $role = Role::where('name', $roleName)->firstOrFail();
+
+        $request->validate([
+            'permissions' => 'required|array',
+            'permissions.*' => 'exists:permissions,name',
+        ]);
+
+        $role->syncPermissions($request->permissions);
+
+        return response()->json(['success' => true, 'message' => 'Permissions mises à jour avec succès']);
+    }
+
     public function allPermissions()
     {
         $permissions = Permission::select('id', 'name', 'module', 'action', 'label')

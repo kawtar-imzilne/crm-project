@@ -99,6 +99,7 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     // Rôles et permissions (for admin UI)
     Route::get('/roles', [UserController::class, 'roles']);
     Route::get('/roles/{roleName}/permissions', [UserController::class, 'rolePermissions']);
+    Route::put('/roles/{roleName}/permissions', [UserController::class, 'updateRolePermissions'])->middleware('permission:users.manage_roles');
     Route::get('/permissions/all', [UserController::class, 'allPermissions']);
 
     // Routes Pipeline

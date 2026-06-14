@@ -7,15 +7,15 @@ import {
 import RoleBadge from "../../components/RoleBadge";
 import {
   Users, Plus, Search, X, Edit2, Trash2, RefreshCw,
-  Mail, User as UserIcon, Loader2, Shield, ChevronDown, Check,
+  Mail, User as UserIcon, Loader2, Shield, Check,
   AlertCircle
 } from "lucide-react";
 
 const ROLE_OPTIONS = [
-  { value: "admin", label: "Admin", icon: "🛡️", gradient: "from-indigo-600 to-purple-600" },
-  { value: "sales", label: "Commercial", icon: "💼", gradient: "from-blue-600 to-cyan-600" },
-  { value: "support", label: "Agent Support", icon: "🎧", gradient: "from-teal-500 to-emerald-500" },
-  { value: "viewer", label: "Viewer", icon: "👁️", gradient: "from-gray-500 to-slate-500" },
+  { value: "admin", label: "Admin", gradient: "from-indigo-600 to-purple-600" },
+  { value: "sales", label: "Commercial", gradient: "from-blue-600 to-cyan-600" },
+  { value: "support", label: "Agent Support", gradient: "from-teal-500 to-emerald-500" },
+  { value: "viewer", label: "Viewer", gradient: "from-gray-500 to-slate-500" },
 ];
 
 export default function UserManagement() {
@@ -181,50 +181,59 @@ export default function UserManagement() {
 
         {/* Users Table */}
         {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
+          <div className="flex justify-center py-24">
+            <div className="flex flex-col items-center gap-3">
+              <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
+              <span className="text-sm text-slate-400">Chargement des utilisateurs...</span>
+            </div>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
-            <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <div className="text-center py-20 bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-4">
+              <Users className="w-8 h-8 text-slate-300" />
+            </div>
             <p className="text-slate-500 font-medium">Aucun utilisateur trouvé</p>
+            <p className="text-slate-400 text-sm mt-1">Essayez de modifier votre recherche</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <table className="w-full text-sm">
+            <table className="w-full">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Utilisateur</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Email</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Rôle</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Créé le</th>
-                  <th className="text-right py-3 px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                <tr className="bg-gradient-to-r from-slate-50 to-indigo-50/30 border-b border-slate-100">
+                  <th className="text-left py-4 px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Utilisateur</th>
+                  <th className="text-left py-4 px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Email</th>
+                  <th className="text-left py-4 px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Rôle</th>
+                  <th className="text-left py-4 px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Créé le</th>
+                  <th className="text-right py-4 px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {filteredUsers.map((user) => (
-                  <tr key={user.id} className="border-b border-slate-50 hover:bg-indigo-50/30 transition-colors">
-                    <td className="py-3 px-4">
+              <tbody className="divide-y divide-slate-50">
+                {filteredUsers.map((user, idx) => (
+                  <tr key={user.id} className="group hover:bg-indigo-50/20 transition-all duration-150">
+                    <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold shrink-0 overflow-hidden">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold shadow-sm shrink-0">
                           {user.name?.charAt(0)?.toUpperCase() || "U"}
                         </div>
-                        <span className="font-medium text-slate-700">{user.name || "Sans nom"}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">{user.name || "Sans nom"}</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">ID #{user.id}</p>
+                        </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2 text-slate-500">
-                        <Mail className="w-3.5 h-3.5" />
-                        <span>{user.email}</span>
+                    <td className="py-4 px-5">
+                      <div className="flex items-center gap-2 text-slate-500 group-hover:text-slate-700 transition-colors">
+                        <Mail className="w-3.5 h-3.5 text-slate-300" />
+                        <span className="text-sm">{user.email}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-4 px-5">
                       {roleChangeUserId === user.id ? (
                         <div className="flex items-center gap-1">
                           <select
                             value={user.role}
                             onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                            className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white outline-none focus:ring-2 focus:ring-indigo-200"
+                            className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-200"
                             autoFocus
                           >
                             {ROLE_OPTIONS.map((r) => (
@@ -239,10 +248,13 @@ export default function UserManagement() {
                         <RoleBadge role={user.role} />
                       )}
                     </td>
-                    <td className="py-3 px-4 text-slate-400 text-xs">
-                      {user.created_at ? formatDateTime?.(user.created_at) || user.created_at : "—"}
+                    <td className="py-4 px-5">
+                      <div className="flex items-center gap-2 text-slate-400">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+                        <span className="text-sm">{user.created_at ? formatDateTime?.(user.created_at) || user.created_at : "—"}</span>
+                      </div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-4 px-5">
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => setRoleChangeUserId(user.id)}
@@ -271,6 +283,13 @@ export default function UserManagement() {
                 ))}
               </tbody>
             </table>
+            {/* Table footer with count */}
+            <div className="px-5 py-3 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xs text-slate-400">
+                {filteredUsers.length} utilisateur{filteredUsers.length > 1 ? "s" : ""} au total
+              </span>
+              <span className="text-xs text-slate-300">Luxpure CRM v2.0</span>
+            </div>
           </div>
         )}
 
@@ -356,7 +375,6 @@ export default function UserManagement() {
                             : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
                         }`}
                       >
-                        <span>{r.icon}</span>
                         <span>{r.label}</span>
                         {form.role === r.value && <Check className="w-3.5 h-3.5 ml-auto" />}
                       </button>

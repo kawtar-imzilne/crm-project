@@ -17,4 +17,6 @@ export const getRoles = () => api.get("/roles");
 
 export const getRolePermissions = (roleName) => api.get(`/roles/${roleName}/permissions`);
 
+export const updateRolePermissions = (roleName, permissions) => api.put(`/roles/${roleName}/permissions`, { permissions });
+
 export const getAllPermissions = () => api.get("/permissions/all");

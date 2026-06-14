@@ -16,36 +16,31 @@ import {
   MessageCircle,
   HelpCircle,
   Zap,
-  BarChart3,
   FileText,
   Menu,
   X,
   CreditCard,
   Settings,
   Target,
-  UserCheck,
   MessageSquare,
-  Moon,
-  Sun,
   Shield,
   UserCog,
   Package
 } from "lucide-react";
-import { useTheme } from "../context/ThemeContext";
 import { useSettings } from "../context/SettingsContext";
 import { getUnreadCount } from "../services/messageService";
 
 // Module-access map per role
 const ROLE_MODULES = {
   admin: [
-    "nav.dashboard", "nav.leads", "nav.objectives", "nav.team", "nav.clients",
+    "nav.dashboard", "nav.leads", "nav.objectives", "nav.clients",
     "nav.pipeline", "nav.products", "nav.subscriptions", "nav.messaging",
-    "nav.tickets", "nav.reports",
+    "nav.tickets",
   ],
   sales: [
-    "nav.dashboard", "nav.leads", "nav.objectives", "nav.team", "nav.clients",
+    "nav.dashboard", "nav.leads", "nav.objectives", "nav.clients",
     "nav.pipeline", "nav.products", "nav.subscriptions", "nav.messaging",
-    "nav.tickets", "nav.reports",
+    "nav.tickets",
   ],
   support: [
     "nav.dashboard", "nav.clients", "nav.messaging", "nav.tickets",
@@ -60,14 +55,14 @@ const navItems = [
   { key: "nav.dashboard", path: "/dashboard", icon: LayoutDashboard, badge: null, color: "indigo", module: "nav.dashboard" },
   { key: "nav.leads", path: "/leads", icon: Users, badge: null, color: "blue", module: "nav.leads" },
   { key: "nav.objectives", path: "/objectives", icon: Target, badge: null, color: "fuchsia", module: "nav.objectives" },
-  { key: "nav.team", path: "/team", icon: UserCheck, badge: null, color: "teal", module: "nav.team" },
+
   { key: "nav.clients", path: "/clients", icon: Briefcase, badge: null, color: "emerald", module: "nav.clients" },
   { key: "nav.pipeline", path: "/kanban", icon: Layers, badge: null, color: "purple", module: "nav.pipeline" },
   { key: "nav.products", path: "/products", icon: Package, badge: null, color: "blue", module: "nav.products" },
   { key: "nav.subscriptions", path: "/subscriptions", icon: Calendar, badge: null, color: "orange", module: "nav.subscriptions" },
   { key: "nav.messaging", path: "/messaging", icon: MessageSquare, badge: null, color: "blue", module: "nav.messaging" },
   { key: "nav.tickets", path: "/tickets", icon: MessageCircle, badge: "", color: "red", module: "nav.tickets" },
-  { key: "nav.reports", path: "/reports", icon: BarChart3, badge: null, color: "cyan", module: "nav.reports" },
+
 ];
 
 export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
@@ -75,7 +70,6 @@ export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const { isDark, toggle: toggleTheme } = useTheme();
   const { t } = useSettings();
   const location = useLocation();
 
@@ -318,36 +312,7 @@ export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
             {!isCollapsed && <span>{t('nav.settings')}</span>}
           </NavLink>
 
-          <button
-            onClick={toggleTheme}
-            className={`flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-all duration-200 ${isCollapsed ? 'justify-center' : ''}`}
-            title={isCollapsed ? (isDark ? t('nav.light_mode') : t('nav.dark_mode')) : ""}
-          >
-            {isDark ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-gray-400 dark:text-slate-400" />}
-            {!isCollapsed && <span>{isDark ? t('nav.light_mode') : t('nav.dark_mode')}</span>}
-          </button>
-
-          <NavLink
-            to="/help"
-            className={({ isActive }) => `
-              flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200
-              ${isCollapsed ? 'justify-center' : ''}
-              ${isActive
-                ? 'bg-gradient-to-r from-gray-600 to-gray-700 text-white shadow-md'
-                : 'text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800'
-              }
-            `}
-            title={isCollapsed ? t('nav.help') : ""}
-          >
-            <HelpCircle size={18} />
-            {!isCollapsed && <span>{t('nav.help')}</span>}
-          </NavLink>
          
-          {!isCollapsed && (
-            <p className="text-center text-xs text-gray-400 dark:text-slate-500 mt-4">
-              {t('nav.version')}
-            </p>
-          )}
         </div>
       </aside>
     </>

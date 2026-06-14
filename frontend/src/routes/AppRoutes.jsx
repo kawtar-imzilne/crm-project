@@ -91,7 +91,6 @@ export default function AppRoutes() {
           <Route path="tickets" element={<RouteGuard module="tickets"><Tickets /></RouteGuard>} />
           <Route path="settings" element={<RouteGuard module="settings"><Settings /></RouteGuard>} />
           <Route path="messaging" element={<RouteGuard module="messaging"><Messaging /></RouteGuard>} />
-          <Route path="help" element={<RouteGuard module="help"><HelpPage /></RouteGuard>} />
           <Route path="activities" element={<RouteGuard module="activities"><ActivitiesPage /></RouteGuard>} />
           <Route path="activities/pending" element={<RouteGuard module="activities"><PendingTasks /></RouteGuard>} />
           <Route path="activities/calendar" element={<RouteGuard module="activities"><Calendar /></RouteGuard>} />
@@ -101,6 +100,9 @@ export default function AppRoutes() {
           <Route path="admin/permissions" element={<RouteGuard module="admin"><AdminPermissions /></RouteGuard>} />
           <Route path="admin/guide" element={<RouteGuard module="admin"><AdminGuide /></RouteGuard>} />
         </Route>
+
+        {/* Standalone help page — no sidebar, no navbar */}
+        <Route path="help" element={<HelpPage />} />
 
         {/* 404 - redirect to dashboard if logged in, login otherwise */}
         <Route path="*" element={<NotFoundRedirect />} />
