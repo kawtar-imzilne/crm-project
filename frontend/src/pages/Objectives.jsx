@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   PlusCircle,
   CalendarDays,
@@ -136,11 +137,10 @@ let typeConfig = { ...typeConfigFallback };
 
 const formatValue = (type, value, types) => {
   const parsed = Number(value) || 0;
-  const cfg = (types || typeConfig)[type];
-  if (cfg) {
-    return `${parsed.toLocaleString('fr-FR')} ${cfg.unit}`;
+  if (type === 'revenue') {
+    return `${parsed.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
   }
-  return `${parsed}`;
+  return `${Math.round(parsed)}`;
 };
 
 const CustomTooltip = ({ active, payload, label, unit }) => {
@@ -163,8 +163,7 @@ const CustomTooltip = ({ active, payload, label, unit }) => {
               <span className="text-xs text-slate-600 dark:text-slate-300">{entry.name}</span>
             </div>
             <span className="text-xs font-semibold text-slate-900 dark:text-white font-mono">
-              {typeof entry.value === 'number' ? entry.value.toLocaleString('fr-FR') : entry.value}
-              {unit === 'MAD' ? ' MAD' : ''}
+              {formatValue(unit === 'MAD' ? 'revenue' : null, entry.value)}
             </span>
           </div>
         ))}
@@ -380,22 +379,16 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
                   <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Cible ({currentConfig.unit})</label>
                   <input type="number" value={formData.target_amount} onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="0" />
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Bonus (%)</label>
-                  <input type="number" value={formData.bonus_percent} onChange={(e) => setFormData({ ...formData, bonus_percent: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="10" />
-                </div>
+                
               </div>
 
               {/* Membre assigné */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">
-                  <UserPlus className="w-3 h-3 inline mr-1" />
-                  Membre assigné
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Membre assigné</label>
                 <select
                   value={formData.assigned_users[0] || ''}
                   onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
+                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
                 >
                   <option value="">Sélectionner...</option>
                   {users.map((u) => (
@@ -413,7 +406,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
               <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Titre</span><span className="font-semibold text-gray-800 dark:text-slate-200">{formData.title}</span></div>
               <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Type</span><span className="font-semibold text-gray-800 dark:text-slate-200">{currentConfig.title}</span></div>
               <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
-              <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2"><span className="text-slate-400 text-xs">Cible</span><span className="font-bold text-emerald-400 text-lg">{parseFloat(formData.target_amount || 0).toLocaleString('fr-FR')} {currentConfig.unit}</span></div>
+              <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2"><span className="text-slate-400 text-xs">Cible</span><span className="font-bold text-emerald-400 text-lg">{formData.type === 'revenue' ? `${parseFloat(formData.target_amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : Math.round(parseFloat(formData.target_amount || 0))} {formData.type !== 'revenue' && currentConfig.unit}</span></div>
               {formData.bonus_percent && <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
               {formData.assigned_users.length > 0 && (
                 <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2">
@@ -553,18 +546,24 @@ const ObjectivesTable = ({
 
   const getStatusColor = (status) => {
     switch(status) {
+      case 'achieved': return 'bg-emerald-500/15 text-emerald-400';
       case 'completed': return 'bg-emerald-500/15 text-emerald-400';
       case 'in_progress': return 'bg-blue-500/15 text-blue-400';
       case 'pending': return 'bg-amber-500/15 text-amber-400';
+      case 'at_risk': return 'bg-orange-500/15 text-orange-400';
+      case 'late': return 'bg-red-500/15 text-red-400';
       default: return 'bg-slate-500/15 text-gray-500 dark:text-slate-400';
     }
   };
 
   const getStatusText = (status) => {
     switch(status) {
+      case 'achieved': return 'Atteint';
       case 'completed': return 'Terminé';
       case 'in_progress': return 'En cours';
       case 'pending': return 'En attente';
+      case 'at_risk': return 'À risque';
+      case 'late': return 'En retard';
       default: return status;
     }
   };
@@ -615,6 +614,7 @@ const ObjectivesTable = ({
                 <option value="revenue">Chiffre d'affaires</option>
                 <option value="leads">Leads convertis</option>
                 <option value="meetings">Rendez-vous</option>
+                <option value="calls">Appels</option>
               </select>
               
               <select
@@ -625,7 +625,8 @@ const ObjectivesTable = ({
                 <option value="all">Tous statuts</option>
                 <option value="pending">En attente</option>
                 <option value="in_progress">En cours</option>
-                <option value="completed">Terminé</option>
+                <option value="achieved">Atteint</option>
+                <option value="at_risk">À risque</option>
               </select>
             </div>
           </div>
@@ -980,7 +981,7 @@ const BarChartComponent = ({ data, config }) => {
   );
 };
 
-const DonutChartComponent = ({ realized, target, config }) => {
+const DonutChartComponent = ({ realized, target, config, objectiveType }) => {
   const progressPercent = target > 0 ? Math.min((realized / target) * 100, 100) : 0;
   const remainingPercent = 100 - progressPercent;
   
@@ -990,12 +991,12 @@ const DonutChartComponent = ({ realized, target, config }) => {
   ].filter(item => item.value > 0);
 
   const formatValueForDonut = (value) => {
-    if (config.unit === 'MAD') {
-      if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
-      if (value >= 1000) return (value / 1000).toFixed(0) + 'K';
-      return value;
+    if (objectiveType === 'revenue') {
+      if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M MAD';
+      if (value >= 1000) return (value / 1000).toFixed(0) + 'K MAD';
+      return `${Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
     }
-    return value;
+    return Math.round(Number(value));
   };
 
   return (
@@ -1038,7 +1039,8 @@ const DonutChartComponent = ({ realized, target, config }) => {
   );
 };
 
-const EvolutionChart = ({ data, type, loading, dateRange, selectedChartType, onChartTypeChange, realizedTotal, targetTotal }) => {
+const EvolutionChart = ({ data, type, loading, dateRange, selectedChartType, onChartTypeChange, realizedTotal, targetTotal, objectiveId }) => {
+  const navigate = useNavigate();
   const config = typeConfig[type || 'revenue'];
   const [localChartType, setLocalChartType] = useState(selectedChartType || 'line');
 
@@ -1067,6 +1069,7 @@ const EvolutionChart = ({ data, type, loading, dateRange, selectedChartType, onC
             realized={realizedTotal || 0} 
             target={targetTotal || 100} 
             config={config}
+            objectiveType={type}
           />
         </div>
       );
@@ -1139,6 +1142,13 @@ const EvolutionChart = ({ data, type, loading, dateRange, selectedChartType, onC
               Synthèse
             </button>
           </div>
+          <button
+            onClick={() => navigate(`/objectifs/${objectiveId}/evolution`)}
+            className="p-2 rounded-lg text-gray-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-all duration-200"
+            title="Voir en détail"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
         </div>
       </div>
       
@@ -1160,6 +1170,17 @@ const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, obje
   const config = objective ? typeConfig[objective.type] : null;
   const unitLabel = config?.unit || '';
   const Icon = config?.icon || Target;
+
+  const formatAmount = (type, val) => {
+    if (type === 'revenue') return `${Number(val || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD`;
+    return Math.round(Number(val || 0));
+  };
+
+  const displayCurrent = objective?.type === 'calls'
+    ? `${Math.round(Number(currentAmount))}/${Math.round(Number(targetAmount))}`
+    : formatAmount(objective?.type, currentAmount);
+  const displayTarget = formatAmount(objective?.type, targetAmount);
+  const displayRemaining = formatAmount(objective?.type, remaining);
 
   const startDateFormatted = objective
     ? new Date(objective.start_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -1235,7 +1256,7 @@ const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, obje
             </span>
             <div>
               <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Objectif</p>
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{targetAmount} {unitLabel}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{formatAmount(objective.type, targetAmount)} {objective.type !== 'revenue' && unitLabel}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -1244,7 +1265,7 @@ const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, obje
             </span>
             <div>
               <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Réalisé</p>
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{currentAmount} {unitLabel}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{displayCurrent} {objective.type !== 'revenue' && objective.type !== 'calls' && unitLabel}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -1253,7 +1274,7 @@ const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, obje
             </span>
             <div>
               <p className="text-[11px] text-slate-400 font-medium uppercase tracking-wide">Reste à faire</p>
-              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{remaining} {unitLabel}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{displayRemaining} {objective.type !== 'revenue' && objective.type !== 'calls' && unitLabel}</p>
             </div>
           </div>
         </div>
@@ -1453,6 +1474,7 @@ export default function Objectives() {
         period: item.period,
         target: item.target,
         realized: item.realized,
+        overflow: item.overflow || 0,
         startDate: item.start_date,
         endDate: item.end_date,
       })));
@@ -1674,6 +1696,7 @@ export default function Objectives() {
                 onChartTypeChange={setChartType}
                 realizedTotal={realizedTotal}
                 targetTotal={targetTotal}
+                objectiveId={activeObjective?.id}
               />
 
               <div className="space-y-5">

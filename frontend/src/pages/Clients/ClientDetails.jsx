@@ -3,12 +3,54 @@ import {
   Building2, Briefcase, X, Edit3, Trash2, Calendar, Clock,
   Award, HelpCircle, StickyNote, FileText, Flag
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import api from "../../services/api";
+import { getClientActivities, updateActivityStatus, deleteActivity } from "../../services/activityService";
 import ClientForm from "./ClientForm";
+import ActivityTimeline from "../../components/Activities/ActivityTimeline";
 
 export default function ClientDetail({ client, onClose, onRefresh }) {
   const [showEditForm, setShowEditForm] = useState(false);
+  const [activities, setActivities] = useState([]);
+  const [loadingActivities, setLoadingActivities] = useState(true);
+
+  const fetchActivities = useCallback(async () => {
+    if (!client?.id) return;
+    setLoadingActivities(true);
+    try {
+      const res = await getClientActivities(client.id);
+      const data = Array.isArray(res) ? res : res.data || [];
+      setActivities(data);
+    } catch (err) {
+      console.error("Erreur chargement activités:", err);
+      setActivities([]);
+    } finally {
+      setLoadingActivities(false);
+    }
+  }, [client?.id]);
+
+  useEffect(() => {
+    fetchActivities();
+  }, [fetchActivities]);
+
+  const handleActivityStatusChange = async (activityId, newStatus) => {
+    try {
+      await updateActivityStatus(activityId, newStatus);
+      await fetchActivities();
+    } catch (err) {
+      console.error("Erreur mise à jour activité:", err);
+    }
+  };
+
+  const handleActivityDelete = async (activityId) => {
+    if (!window.confirm("Supprimer cette activité ?")) return;
+    try {
+      await deleteActivity(activityId);
+      await fetchActivities();
+    } catch (err) {
+      console.error("Erreur suppression activité:", err);
+    }
+  };
 
   if (!client) return null;
 
@@ -192,17 +234,26 @@ export default function ClientDetail({ client, onClose, onRefresh }) {
                   <Clock className="w-5 h-5 text-purple-500" />
                 </div>
                 <h3 className="text-lg font-semibold text-gray-800">Activité</h3>
+                <div className="flex-1" />
+                <span className="text-xs text-gray-400">{activities.length} activité{activities.length !== 1 ? 's' : ''}</span>
               </div>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-all">
-                  <Calendar className="w-4 h-4 text-blue-500" />
-                  <span className="text-sm">Créé le {formatDate(client.created_at)}</span>
+              {loadingActivities ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="w-8 h-8 border-3 border-gray-200 rounded-full border-t-purple-500 animate-spin" />
                 </div>
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-all">
-                  <Clock className="w-4 h-4 text-green-500" />
-                  <span className="text-sm">Dernière modification le {formatDate(client.updated_at)}</span>
+              ) : activities.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl">
+                  <Clock className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-500 font-medium">Aucune activité</p>
+                  <p className="text-sm text-gray-400 mt-1">Les activités du lead associé apparaîtront ici</p>
                 </div>
-              </div>
+              ) : (
+                <ActivityTimeline
+                  activities={activities}
+                  onStatusChange={handleActivityStatusChange}
+                  onDelete={handleActivityDelete}
+                />
+              )}
             </div>
           </div>
 

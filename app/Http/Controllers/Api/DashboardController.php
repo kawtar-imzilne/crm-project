@@ -286,7 +286,7 @@ class DashboardController extends Controller
         }
         $revenueEvolution = $months;
 
-        // ==================== OBJECTIVES EVOLUTION ====================
+        // ==================== OBJECTIVES EVOLUTION (distributed targets) ====================
         $objectivesEvolution = collect();
         for ($i = $monthsToShow - 1; $i >= 0; $i--) {
             $month = now()->subMonths($i)->format('Y-m');
@@ -298,7 +298,24 @@ class DashboardController extends Controller
                 $activeObjectivesQuery->where('type', $type);
             }
             $activeObjectives = $activeObjectivesQuery->get();
-            $target = $activeObjectives->sum('target_amount');
+
+            $target = 0;
+            foreach ($activeObjectives as $activeObj) {
+                $objStart = \Carbon\Carbon::parse($activeObj->start_date);
+                $objEnd = \Carbon\Carbon::parse($activeObj->end_date);
+                $totalDays = max($objStart->diffInDays($objEnd) + 1, 1);
+                $overlapStart = $monthStart->gt($objStart) ? $monthStart : $objStart;
+                $overlapEnd = $monthEnd->lt($objEnd) ? $monthEnd : $objEnd;
+                if ($overlapStart->lte($overlapEnd)) {
+                    $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+                    if ($activeObj->type === 'conversion') {
+                        $target += (float) $activeObj->target_amount;
+                    } else {
+                        $target += ($overlapDays / $totalDays) * (float) $activeObj->target_amount;
+                    }
+                }
+            }
+
             $current = $activeObjectives->sum('current_amount');
             $objectivesEvolution->push([
                 'month' => $month,

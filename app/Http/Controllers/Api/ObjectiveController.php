@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Objective;
+use App\Models\LeadActivity;
+use App\Models\Lead;
+use App\Models\Client;
 use App\Services\ObjectiveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -306,6 +309,152 @@ class ObjectiveController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors du recalcule: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function data(Request $request, $id)
+    {
+        try {
+            $objective = Objective::with(['leads', 'users'])->findOrFail($id);
+
+            // Period filtering: use provided dates or fall back to objective's full range
+            $periodStart = $request->input('start_date')
+                ? Carbon::parse($request->input('start_date'))->startOfDay()
+                : Carbon::parse($objective->start_date)->startOfDay();
+            $periodEnd = $request->input('end_date')
+                ? Carbon::parse($request->input('end_date'))->endOfDay()
+                : Carbon::parse($objective->end_date)->endOfDay();
+
+            $leadIds = $objective->leads()->pluck('leads.id');
+            $hasLinkedLeads = $leadIds->isNotEmpty();
+
+            $records = collect();
+
+            switch ($objective->type) {
+                case 'calls':
+                    $query = LeadActivity::with(['lead.client', 'user', 'assignedTo'])
+                        ->where('type', 'call')
+                        ->whereBetween('created_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('lead_id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('created_at')->get()->map(function ($activity) {
+                        return [
+                            'id' => $activity->id,
+                            'date' => $activity->created_at->toISOString(),
+                            'lead_name' => $activity->lead ? $activity->lead->name : '—',
+                            'client_name' => $activity->lead && $activity->lead->client
+                                ? $activity->lead->client->name
+                                : '—',
+                            'commercial' => $activity->user ? $activity->user->name : '—',
+                            'status' => $activity->status,
+                            'duration' => $activity->duration_minutes,
+                            'subject' => $activity->subject,
+                        ];
+                    });
+                    break;
+
+                case 'meetings':
+                    $query = LeadActivity::with(['lead.client', 'user', 'assignedTo'])
+                        ->where('type', 'meeting')
+                        ->whereBetween('created_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('lead_id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('created_at')->get()->map(function ($activity) {
+                        return [
+                            'id' => $activity->id,
+                            'date' => $activity->created_at->toISOString(),
+                            'lead_name' => $activity->lead ? $activity->lead->name : '—',
+                            'client_name' => $activity->lead && $activity->lead->client
+                                ? $activity->lead->client->name
+                                : '—',
+                            'commercial' => $activity->user ? $activity->user->name : '—',
+                            'status' => $activity->status,
+                            'duration' => $activity->duration_minutes,
+                            'subject' => $activity->subject,
+                        ];
+                    });
+                    break;
+
+                case 'leads':
+                    $query = Lead::with(['client', 'assignedTo'])
+                        ->where('status', 'converted')
+                        ->whereBetween('updated_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('updated_at')->get()->map(function ($lead) {
+                        return [
+                            'id' => $lead->id,
+                            'date' => $lead->updated_at->toISOString(),
+                            'lead_name' => $lead->name,
+                            'client_name' => $lead->client ? $lead->client->name : '—',
+                            'commercial' => $lead->assignedTo ? $lead->assignedTo->name : '—',
+                            'status' => $lead->status,
+                            'value' => $lead->potential_value,
+                        ];
+                    });
+                    break;
+
+                case 'new_clients':
+                    $query = Client::with(['lead', 'lead.assignedTo'])
+                        ->whereBetween('created_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('lead_id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('created_at')->get()->map(function ($client) {
+                        return [
+                            'id' => $client->id,
+                            'date' => $client->created_at->toISOString(),
+                            'lead_name' => $client->lead ? $client->lead->name : '—',
+                            'client_name' => $client->name,
+                            'commercial' => $client->lead && $client->lead->assignedTo
+                                ? $client->lead->assignedTo->name
+                                : '—',
+                            'status' => 'converted',
+                        ];
+                    });
+                    break;
+
+                case 'revenue':
+                    $query = Lead::with(['client', 'assignedTo'])
+                        ->where('status', 'converted')
+                        ->whereBetween('updated_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('updated_at')->get()->map(function ($lead) {
+                        return [
+                            'id' => $lead->id,
+                            'date' => $lead->updated_at->toISOString(),
+                            'lead_name' => $lead->name,
+                            'client_name' => $lead->client ? $lead->client->name : '—',
+                            'commercial' => $lead->assignedTo ? $lead->assignedTo->name : '—',
+                            'status' => $lead->status,
+                            'value' => $lead->potential_value,
+                        ];
+                    });
+                    break;
+
+                default:
+                    break;
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'type' => $objective->type,
+                    'records' => $records,
+                    'count' => $records->count(),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error in data: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des données: ' . $e->getMessage()
             ], 500);
         }
     }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import ClientDetail from "./ClientDetails";
+import { useNavigate } from "react-router-dom";
 import ClientForm from "./ClientForm";
 import api from "../../services/api";
 import {
@@ -12,13 +12,13 @@ import {
 } from "lucide-react";
 
 export default function Clients() {
+  const navigate = useNavigate();
   const [clients, setClients] = useState([]);
   const [filters, setFilters] = useState({ city: "", category_id: "", status: "", priority: "" });
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
-  const [selectedClient, setSelectedClient] = useState(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({});
   const [stats, setStats] = useState({ total: 0, converted: 0, inProgress: 0, highPriority: 0 });
@@ -525,7 +525,7 @@ export default function Clients() {
                       const CategoryIcon = categoryStyle.icon;
                       
                       return (
-                        <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedClient(client)}>
+                        <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => navigate(`/clients/${client.id}`)}>
                           {/* Colonne Client avec icône colorée */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
@@ -634,7 +634,7 @@ export default function Clients() {
                           <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={(e) => { e.stopPropagation(); setSelectedClient(client); }}
+                                onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}`); }}
                                 className="p-2 rounded-xl text-gray-400 dark:text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200 group/btn"
                                 title="Voir détails"
                               >
@@ -704,13 +704,6 @@ export default function Clients() {
           client={editingClient}
           onCancel={() => setShowForm(false)}
           onSuccess={fetchClients}
-        />
-      )}
-      {selectedClient && (
-        <ClientDetail
-          client={selectedClient}
-          onClose={() => setSelectedClient(null)}
-          onRefresh={fetchClients}
         />
       )}
       

@@ -318,22 +318,23 @@ class ObjectiveService
 
         $type = $type ?? 'revenue';
         $periods = $this->buildPeriods($startDate, $endDate, $granularity);
-        $evolution = [];
 
-        foreach ($periods as $period) {
+        // === PRE-COMPUTE distributed targets using largest-remainder method ===
+        // This ensures sum(period targets) === global target exactly
+        $computedTargets = $this->computePeriodTargets($periods, $objective, $type, $filters);
+
+        $evolution = [];
+        foreach ($periods as $idx => $period) {
             $periodStart = $period['start'];
             $periodEnd = $period['end'];
-            
+            $target = $computedTargets[$idx];
+
             if ($objective) {
-                // ISOLATED SCOPE: استخدام فقط بيانات الـ objective نفسه
-                // بدون خلط مع global stats من باقي النظام
-                $target = (float) $objective->target_amount;
+                // ISOLATED SCOPE: single objective
                 $objectiveLeadCount = $objective->leads()->count();
                 $leadQuery = $objective->leads()->whereBetween('leads.updated_at', [$periodStart, $periodEnd]);
                 $hasLinkedLeads = $objectiveLeadCount > 0;
 
-                // إذا كان الـ objective عنده linked leads، استخدمهم فقط
-                // وإلا، استخدم الـ current_amount المحفوظ في الـ objective (أو 0)
                 if ($hasLinkedLeads) {
                     switch ($objective->type) {
                         case 'leads':
@@ -403,17 +404,14 @@ class ObjectiveService
                                 ->whereBetween('updated_at', [$periodStart, $periodEnd])->sum('potential_value');
                             break;
                     }
-                    // Use target_amount per period (spread across periods)
-                    $target = (float) $objective->target_amount;
                 }
             } else {
-                // Global view: حساب من جميع objectives من نفس النوع
-                $objectives = Objective::where('type', $type)
+                // Global view: sum distributed targets of all active objectives of same type
+                $activeObjectives = Objective::where('type', $type)
                     ->where(function ($query) use ($periodStart, $periodEnd) {
                         $query->where('start_date', '<=', $periodEnd)
                             ->where('end_date', '>=', $periodStart);
                     })->get();
-                $target = $objectives->sum('target_amount');
 
                 switch ($type) {
                     case 'leads':
@@ -449,13 +447,25 @@ class ObjectiveService
                 }
             }
 
+            // Progress: cap at 100%, track overflow
+            $overflow = 0;
+            if ($target > 0 && $realized > $target) {
+                $overflow = round($realized - $target, 2);
+                $progress = 100.0;
+            } elseif ($target > 0) {
+                $progress = min(round(($realized / $target) * 100, 2), 100);
+            } else {
+                $progress = 0;
+            }
+
             $evolution[] = [
                 'period' => $period['label'],
                 'start_date' => $periodStart->toDateString(),
                 'end_date' => $periodEnd->toDateString(),
                 'target' => (float) $target,
                 'realized' => (float) $realized,
-                'progress' => $target > 0 ? min(round(($realized / $target) * 100, 2), 100) : 0,
+                'progress' => (float) $progress,
+                'overflow' => (float) $overflow,
             ];
         }
 
@@ -512,6 +522,112 @@ class ObjectiveService
         }
 
         return $periods;
+    }
+
+    private function computePeriodTargets(
+        array $periods,
+        ?Objective $objective,
+        string $type,
+        array $filters = []
+    ): array {
+        $n = count($periods);
+        $targets = array_fill(0, $n, 0.0);
+
+        if ($type === 'conversion') {
+            // Conversion rate targets are percentages, not distributable
+            if ($objective) {
+                $targets = array_fill(0, $n, (float) $objective->target_amount);
+            }
+            return $targets;
+        }
+
+        if ($objective) {
+            // ISOLATED: distribute single objective's target
+            $objStart = Carbon::parse($objective->start_date);
+            $objEnd = Carbon::parse($objective->end_date);
+            $targets = $this->distributeTargetLargestRemainder(
+                (float) $objective->target_amount,
+                $objStart, $objEnd,
+                $periods
+            );
+        } else {
+            // GLOBAL: distribute sum of all active objectives of same type
+            $globalTarget = 0;
+            $allObjectives = Objective::where('type', $type)->get();
+            if ($allObjectives->isEmpty()) {
+                return $targets;
+            }
+            // Use the combined date range of all objectives
+            $earliestStart = $allObjectives->min('start_date');
+            $latestEnd = $allObjectives->max('end_date');
+            $globalTarget = (float) $allObjectives->sum('target_amount');
+            $targets = $this->distributeTargetLargestRemainder(
+                $globalTarget,
+                Carbon::parse($earliestStart),
+                Carbon::parse($latestEnd),
+                $periods
+            );
+        }
+
+        return $targets;
+    }
+
+    private function distributeTargetLargestRemainder(
+        float $totalTarget,
+        Carbon $objStart,
+        Carbon $objEnd,
+        array $periods
+    ): array {
+        $n = count($periods);
+        $targets = [];
+        $totalDays = max($objStart->diffInDays($objEnd) + 1, 1);
+
+        // Step 1: compute exact fractional targets
+        $exactTargets = [];
+        for ($i = 0; $i < $n; $i++) {
+            $pStart = $periods[$i]['start'];
+            $pEnd = $periods[$i]['end'];
+            $overlapStart = $pStart->gt($objStart) ? $pStart : $objStart;
+            $overlapEnd = $pEnd->lt($objEnd) ? $pEnd : $objEnd;
+
+            if ($overlapStart->gt($overlapEnd)) {
+                $exactTargets[] = 0.0;
+            } else {
+                $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+                $exactTargets[] = ($overlapDays / $totalDays) * $totalTarget;
+            }
+        }
+
+        // Step 2: largest-remainder method — ensures sum of rounded === totalTarget
+        $floors = [];
+        $remainders = [];
+        $floorSum = 0;
+
+        for ($i = 0; $i < $n; $i++) {
+            $floors[$i] = (int) floor($exactTargets[$i]);
+            $remainders[$i] = $exactTargets[$i] - $floors[$i];
+            $floorSum += $floors[$i];
+        }
+
+        // Initialize targets with floor values
+        for ($i = 0; $i < $n; $i++) {
+            $targets[$i] = (float) $floors[$i];
+        }
+
+        // Step 3: distribute remaining units to periods with largest fractional parts
+        $remaining = (int) round($totalTarget) - $floorSum;
+        $indices = range(0, $n - 1);
+        // Sort by descending remainder (largest fractional part gets +1 first)
+        usort($indices, function ($a, $b) use ($remainders) {
+            if ($remainders[$a] == $remainders[$b]) return 0;
+            return $remainders[$a] > $remainders[$b] ? -1 : 1;
+        });
+
+        for ($i = 0; $i < $remaining && $i < $n; $i++) {
+            $targets[$indices[$i]] += 1.0;
+        }
+
+        return $targets;
     }
 
     private function buildTopContributors(array $filters = [], int $limit = 5): array

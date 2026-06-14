@@ -1,4 +1,4 @@
-import { CircleDollarSign, Users, CalendarDays, Phone, Target, UserPlus } from 'lucide-react';
+import { CircleDollarSign, Users, CalendarDays, Phone } from 'lucide-react';
 
 export const OBJECTIVE_TYPES = {
   revenue: {
@@ -69,40 +69,6 @@ export const OBJECTIVE_TYPES = {
     shadow: 'shadow-amber-200',
     bgGradient: 'from-amber-50 to-amber-100/30',
   },
-  conversion: {
-    id: 'conversion',
-    title: 'Taux de conversion',
-    color: '#EC4899',
-    bgColor: 'rgba(236, 72, 153, 0.12)',
-    textColor: '#BE185D',
-    icon: Target,
-    unit: '%',
-    targetColor: '#F59E0B',
-    realizedColor: '#EC4899',
-    gradientFrom: '#EC4899',
-    gradientTo: '#F472B6',
-    glowColor: 'rgba(236, 72, 153, 0.25)',
-    gradient: 'from-pink-400 to-pink-500',
-    shadow: 'shadow-pink-200',
-    bgGradient: 'from-pink-50 to-pink-100/30',
-  },
-  new_clients: {
-    id: 'new_clients',
-    title: 'Nouveaux clients',
-    color: '#06B6D4',
-    bgColor: 'rgba(6, 182, 212, 0.12)',
-    textColor: '#0E7490',
-    icon: UserPlus,
-    unit: 'Clients',
-    targetColor: '#F59E0B',
-    realizedColor: '#06B6D4',
-    gradientFrom: '#06B6D4',
-    gradientTo: '#22D3EE',
-    glowColor: 'rgba(6, 182, 212, 0.25)',
-    gradient: 'from-cyan-400 to-cyan-500',
-    shadow: 'shadow-cyan-200',
-    bgGradient: 'from-cyan-50 to-cyan-100/30',
-  },
 };
 
 export const OBJECTIVE_STATUSES = {
@@ -172,15 +138,12 @@ export const getObjectiveStatus = (objective) => {
 // Formatter pour afficher les valeurs
 export const formatObjectiveValue = (type, value) => {
   const parsed = Number(value) || 0;
-  const typeConfig = OBJECTIVE_TYPES[type];
-  
-  if (!typeConfig) return String(parsed);
   
   if (type === 'revenue') {
-    return new Intl.NumberFormat('fr-FR').format(parsed) + ' ' + typeConfig.unit;
+    return parsed.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MAD';
   }
   
-  return `${parsed} ${typeConfig.unit}`;
+  return `${Math.round(parsed)}`;
 };
 
 // Calculer le pourcentage de progression

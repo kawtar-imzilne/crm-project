@@ -51,6 +51,11 @@ export const getLeadActivities = async (leadId) => {
   return response.data;
 };
 
+export const getClientActivities = async (clientId) => {
+  const response = await api.get(`/clients/${clientId}/activities`);
+  return response.data;
+};
+
 export const getPendingTasks = async (filter = 'all') => {
   try {
     const response = await api.get('/activities/pending', { params: { filter } });

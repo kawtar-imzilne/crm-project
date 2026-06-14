@@ -113,8 +113,8 @@ export default function TeamMemberReport() {
               <Activity className="w-4 h-4" />
               <span className="text-xs font-medium">Activités</span>
             </div>
-            <p className="text-3xl font-bold text-slate-800">{report.kpis.completed_activities}</p>
-            <p className="text-xs text-slate-400 mt-1">{report.kpis.pending_activities} en attente</p>
+            <p className="text-3xl font-bold text-slate-800">{report.kpis.total_activities}</p>
+            <p className="text-xs text-slate-400 mt-1">{report.kpis.completed_activities} terminées · {report.kpis.pending_activities} en attente</p>
           </div>
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <div className="flex items-center gap-2 text-amber-600 mb-2">

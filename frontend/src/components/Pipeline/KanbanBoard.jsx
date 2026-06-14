@@ -432,8 +432,10 @@ const KanbanBoard = () => {
     };
 
     const conversionRate = statsData.conversion_rate || 0;
-    const targetRate = Math.round(conversionRate * 1.5);
-    const progressWidth = Math.min(100, (conversionRate / targetRate) * 100);
+    const totalLeads = statsData.total || 0;
+    const convertedLeads = statsData.by_stage?.Converti || 0;
+    const lostLeads = statsData.lost || 0;
+    const inProgressLeads = totalLeads - convertedLeads - lostLeads;
 
     if (loading) {
         return (
@@ -681,7 +683,7 @@ const KanbanBoard = () => {
 
                     {/* Quick Insights Row - Carte URGENT */}
                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-    {/* Carte Performance globale - SANS PADDING */}
+    {/* Carte Performance du Pipeline */}
     <div className="lg:col-span-2 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300">
         <div className="flex items-start justify-between p-6">
             <div className="space-y-2">
@@ -689,15 +691,15 @@ const KanbanBoard = () => {
                     <div className="bg-white/20 rounded-lg p-1.5">
                         <TrendingUp size={16} />
                     </div>
-                    <p className="text-indigo-200 text-sm font-medium">Performance globale</p>
+                    <p className="text-indigo-200 text-sm font-medium">Performance du Pipeline</p>
                 </div>
-                <p className="text-3xl font-bold mt-2">Objectif {targetRate}%</p>
+                <p className="text-3xl font-bold mt-2">{conversionRate}% de conversion</p>
                 <p className="text-indigo-200 text-sm flex items-center gap-2">
                     <BarChart3 size={14} />
-                    Taux actuel : {conversionRate}% de conversion
+                    {convertedLeads} lead{convertedLeads > 1 ? 's' : ''} converti{convertedLeads > 1 ? 's' : ''} sur {totalLeads} traité{totalLeads > 1 ? 's' : ''}
                 </p>
                 <p className="text-indigo-100 text-xs">
-                    {statsData.total} leads traités sur cette période
+                    {lostLeads} perdu{lostLeads > 1 ? 's' : ''} · {inProgressLeads} en cours
                 </p>
             </div>
             <div className="bg-white/20 rounded-2xl p-3 backdrop-blur-sm">
@@ -707,12 +709,12 @@ const KanbanBoard = () => {
         <div className="mt-2 space-y-2 px-6 pb-6">
             <div className="flex justify-between text-xs text-indigo-200">
                 <span>Progression</span>
-                <span>{Math.round(progressWidth)}%</span>
+                <span>{conversionRate}%</span>
             </div>
             <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-                <div 
+                <div
                     className="h-full bg-gradient-to-r from-white to-indigo-200 rounded-full transition-all duration-700 ease-out"
-                    style={{ width: `${progressWidth}%` }} 
+                    style={{ width: `${Math.min(conversionRate, 100)}%` }}
                 />
             </div>
         </div>

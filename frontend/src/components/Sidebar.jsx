@@ -35,14 +35,11 @@ const navItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, badge: null, color: "indigo" },
   { label: "Leads", path: "/leads", icon: Users, badge: null, color: "blue" },
   { label: "Objectifs", path: "/objectives", icon: Target, badge: null, color: "fuchsia" },
-  { label: "Équipe", path: "/team", icon: UserCheck, badge: null, color: "teal" },
   { label: "Clients", path: "/clients", icon: Briefcase, badge: null, color: "emerald" },
   { label: "Pipeline", path: "/kanban", icon: Layers, badge: null, color: "purple" },
   { label: "Paiements", path: "/payments", icon: CreditCard, badge: null, color: "green" },
   { label: "Abonnements", path: "/subscriptions", icon: Calendar, badge: null, color: "orange" },
-  { label: "Messagerie", path: "/messaging", icon: MessageSquare, badge: null, color: "blue" },
   { label: "Tickets", path: "/tickets", icon: MessageCircle, badge: "", color: "red" },
-  { label: "Rapports", path: "/reports", icon: BarChart3, badge: null, color: "cyan" },
   { label: "Paramètres", path: "/settings", icon: Settings, badge: null, color: "gray" },
 ];
 
@@ -232,30 +229,7 @@ export default function Sidebar({ onLogout, userName, userRole, userAvatar }) {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-gray-200 dark:border-slate-700/50 space-y-2">
-          <button
-            onClick={toggleTheme}
-            className={`flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-all duration-200 ${isCollapsed ? 'justify-center' : ''}`}
-            title={isCollapsed ? (isDark ? "Mode clair" : "Mode sombre") : ""}
-          >
-            {isDark ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-gray-400 dark:text-slate-400" />}
-            {!isCollapsed && <span>{isDark ? "Mode clair" : "Mode sombre"}</span>}
-          </button>
-
-          <button
-            className={`flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-all duration-200 ${isCollapsed ? 'justify-center' : ''}`}
-            title={isCollapsed ? "Aide" : ""}
-          >
-            <HelpCircle size={18} />
-            {!isCollapsed && <span>Aide & Support</span>}
-          </button>
-         
-          {!isCollapsed && (
-            <p className="text-center text-xs text-gray-400 dark:text-slate-500 mt-4">
-              Version 2.0.0
-            </p>
-          )}
-        </div>
+       
       </aside>
     </>
   );

@@ -58,7 +58,7 @@ class ClientController extends Controller
 
     public function show(Client $client)
     {
-        return response()->json($client->load('category'));
+        return response()->json($client->load('category', 'lead'));
     }
 
     public function update(Request $request, Client $client)

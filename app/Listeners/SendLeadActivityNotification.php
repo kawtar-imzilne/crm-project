@@ -3,7 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\LeadActivityCreated;
-use App\Mail\LeadActivityNotificationMail;
+use App\Mail\LeadActivityCustomerMail;
 use Illuminate\Support\Facades\Mail;
 
 class SendLeadActivityNotification
@@ -27,7 +27,7 @@ class SendLeadActivityNotification
 
         try {
             Mail::to($recipient)
-                ->queue(new LeadActivityNotificationMail($activity));
+                ->queue(new LeadActivityCustomerMail($activity));
         } catch (\Throwable $exception) {
             logger()->error('Lead activity email failed', [
                 'activity_id' => $activity->id,

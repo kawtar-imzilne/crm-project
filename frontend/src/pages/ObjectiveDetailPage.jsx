@@ -13,7 +13,17 @@ import {
   CheckCircle2,
   AlertTriangle,
   Users,
-  Trophy
+  Trophy,
+  Phone,
+  Calendar,
+  User,
+  Eye,
+  X,
+  PhoneCall,
+  MapPin,
+  Briefcase,
+  TrendingUp,
+  FileText
 } from 'lucide-react';
 import {
   LineChart,
@@ -36,6 +46,7 @@ import {
   getObjectiveDetails,
   getObjectiveEvolution,
   getObjectiveStats,
+  getObjectiveData,
   refreshSingleObjective,
   deleteObjective
 } from '../services/objectiveService';
@@ -88,6 +99,10 @@ export default function ObjectiveDetailPage() {
   const [loading, setLoading] = useState(true);
   const [chartType, setChartType] = useState('line');
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showDataModal, setShowDataModal] = useState(false);
+  const [associatedData, setAssociatedData] = useState([]);
+  const [associatedDataLoading, setAssociatedDataLoading] = useState(false);
+  const [associatedDataCount, setAssociatedDataCount] = useState(0);
 
   const { types: objectiveTypes } = useObjectiveTypes();
 
@@ -156,6 +171,22 @@ export default function ObjectiveDetailPage() {
     }
   };
 
+  const handleShowData = async () => {
+    setShowDataModal(true);
+    setAssociatedDataLoading(true);
+    try {
+      const res = await getObjectiveData(id);
+      const data = res.data.data;
+      setAssociatedData(data.records || []);
+      setAssociatedDataCount(data.count || 0);
+    } catch (err) {
+      console.error('Erreur chargement données associées:', err);
+      setAssociatedData([]);
+    } finally {
+      setAssociatedDataLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
@@ -191,6 +222,15 @@ export default function ObjectiveDetailPage() {
 
   const remaining = objective ? Math.max(objective.target_amount - objective.current_amount, 0) : 0;
   const unitLabel = typeConfig?.unit || '';
+  const typeLabels = {
+    calls: 'Voir les appels',
+    meetings: 'Voir les rendez-vous',
+    leads: 'Voir les leads',
+    new_clients: 'Voir les clients',
+    revenue: 'Voir les revenus',
+    conversion: 'Voir les leads',
+  };
+  const dataTypeLabel = typeLabels[objective?.type] || 'Voir les données';
   const endDateFormatted = objective
     ? new Date(objective.end_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
@@ -217,6 +257,13 @@ export default function ObjectiveDetailPage() {
             Retour
           </button>
           <div className="flex items-center gap-3">
+            <button
+              onClick={handleShowData}
+              className="flex items-center gap-2 px-5 py-2.5 glass-card rounded-xl text-sm font-semibold text-emerald-600 hover:shadow-xl transition-all"
+            >
+              <Eye className="h-4 w-4" />
+              {dataTypeLabel}
+            </button>
             <button
               onClick={handleRefresh}
               className="flex items-center gap-2 px-5 py-2.5 glass-card rounded-xl text-sm font-semibold text-gray-700 hover:shadow-xl transition-all"
@@ -417,99 +464,6 @@ export default function ObjectiveDetailPage() {
           </div>
         </div>
 
-        {/* Graphiques */}
-        <div className="mb-8 glass-card rounded-2xl overflow-hidden animate-slideUp">
-          <div className="px-8 py-6 border-b border-white/10 bg-gradient-to-r from-gray-50/50 to-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Évolution</h3>
-                <p className="text-sm text-gray-500 mt-1">Suivi de la progression dans le temps</p>
-              </div>
-              <div className="flex gap-1 bg-gray-100/80 rounded-xl p-1">
-                <button
-                  onClick={() => setChartType('line')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                    chartType === 'line'
-                      ? 'bg-white text-gray-800 shadow-md'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  Lignes
-                </button>
-                <button
-                  onClick={() => setChartType('bar')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                    chartType === 'bar'
-                      ? 'bg-white text-gray-800 shadow-md'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  Barres
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="p-8">
-            {!hasLinkedLeads ? (
-              <div className="flex flex-col items-center justify-center py-10">
-                <div className="relative w-32 h-32 mb-6">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" strokeWidth="10" />
-                    <circle
-                      cx="60" cy="60" r="50" fill="none"
-                      stroke={typeConfig?.realizedColor || "#10B981"} strokeWidth="10" strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 50}
-                      strokeDashoffset={2 * Math.PI * 50 * (1 - Math.min((objective?.progress || 0) / 100, 1))}
-                      className="transition-all duration-700 ease-out"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-2xl font-bold text-gray-900">{objective?.progress || 0}%</span>
-                  </div>
-                </div>
-                <p className="text-sm font-medium text-gray-500 mb-1">
-                  {objective?.current_amount || 0} / {objective?.target_amount || 0} {typeConfig?.unit || ''}
-                </p>
-                <p className="text-xs text-gray-400">Ajoutez des leads à cet objectif pour suivre l'évolution</p>
-              </div>
-            ) : evolutionData.length === 0 ? (
-              <div className="h-80 flex items-center justify-center text-gray-400">
-                Aucune donnée d'évolution
-              </div>
-            ) : chartType === 'line' ? (
-              <ResponsiveContainer width="100%" height={380}>
-                <LineChart data={evolutionData}>
-                  <defs>
-                    <linearGradient id="colorRealized" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={typeConfig?.realizedColor} stopOpacity={0.3} />
-                      <stop offset="95%" stopColor={typeConfig?.realizedColor} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="#F1F5F9" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="period" tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                  <Tooltip content={<CustomTooltip unit={typeConfig?.unit} />} />
-                  <Legend />
-                  <Area type="monotone" dataKey="realized" name="Réalisé" stroke={typeConfig?.realizedColor} fill="url(#colorRealized)" />
-                  <Line type="monotone" dataKey="target" name="Objectif" stroke={typeConfig?.targetColor} strokeDasharray="5 5" />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <ResponsiveContainer width="100%" height={380}>
-                <BarChart data={evolutionData}>
-                  <CartesianGrid stroke="#F1F5F9" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="period" tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                  <Tooltip content={<CustomTooltip unit={typeConfig?.unit} />} />
-                  <Legend />
-                  <Bar dataKey="realized" name="Réalisé" fill={typeConfig?.realizedColor} radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="target" name="Objectif" fill={typeConfig?.targetColor} radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
         {/* Top Clients */}
         <div className="glass-card rounded-2xl overflow-hidden animate-slideUp">
           <div className="px-8 py-6 border-b border-white/10 bg-gradient-to-r from-gray-50/50 to-white">
@@ -567,6 +521,197 @@ export default function ObjectiveDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Associated Data Modal */}
+      {showDataModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowDataModal(false)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-[95vw] max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: typeConfig?.bgColor }}>
+                  {typeConfig?.icon && <typeConfig.icon className="h-5 w-5" style={{ color: typeConfig?.textColor }} />}
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">{dataTypeLabel}</h3>
+                  <p className="text-xs text-slate-500">
+                    {objective?.title} · {associatedDataCount} résultat{associatedDataCount !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowDataModal(false)}
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {associatedDataLoading ? (
+                <div className="flex flex-col items-center justify-center py-20">
+                  <div className="w-10 h-10 border-3 border-slate-200 rounded-full mb-4">
+                    <div className="w-10 h-10 border-3 border-blue-500 rounded-full border-t-transparent animate-spin" />
+                  </div>
+                  <p className="text-sm text-slate-500">Chargement des données...</p>
+                </div>
+              ) : associatedData.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20">
+                  <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                    <FileText className="h-8 w-8 text-slate-400" />
+                  </div>
+                  <p className="text-slate-600 font-medium">Aucune donnée associée</p>
+                  <p className="text-sm text-slate-400 mt-1">Aucun élément trouvé pour cette période</p>
+                </div>
+              ) : objective?.type === 'calls' || objective?.type === 'meetings' ? (
+                /* Activities table */
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-slate-200">
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Lead / Client</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Commercial</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Durée</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {associatedData.map((item, idx) => (
+                        <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-4 py-3 text-sm text-slate-900">
+                            {new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            <br />
+                            <span className="text-xs text-slate-400">
+                              {new Date(item.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-sm font-medium text-slate-900">{item.lead_name}</p>
+                            {item.client_name !== '—' && (
+                              <p className="text-xs text-slate-500">{item.client_name}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700">{item.commercial}</td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                              item.status === 'completed' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                              : item.status === 'pending' ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                              : item.status === 'cancelled' ? 'bg-slate-100 text-slate-500 ring-1 ring-slate-200'
+                              : 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                            }`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700">
+                            {item.duration != null ? `${item.duration} min` : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : objective?.type === 'leads' || objective?.type === 'revenue' ? (
+                /* Leads table */
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-slate-200">
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Lead / Client</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Commercial</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                        {objective?.type === 'revenue' && (
+                          <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Valeur</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {associatedData.map((item, idx) => (
+                        <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-4 py-3 text-sm text-slate-900">
+                            {new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-sm font-medium text-slate-900">{item.lead_name}</p>
+                            {item.client_name !== '—' && (
+                              <p className="text-xs text-slate-500">{item.client_name}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700">{item.commercial}</td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                              converti
+                            </span>
+                          </td>
+                          {objective?.type === 'revenue' && (
+                            <td className="px-4 py-3 text-sm font-semibold text-emerald-600 text-right">
+                              {item.value != null ? `${Number(item.value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : '—'}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                /* Generic table for new_clients, conversion */
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-slate-200">
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Lead / Client</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Commercial</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {associatedData.map((item, idx) => (
+                        <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-4 py-3 text-sm text-slate-900">
+                            {new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="text-sm font-medium text-slate-900">{item.lead_name}</p>
+                            {item.client_name !== '—' && (
+                              <p className="text-xs text-slate-500">{item.client_name}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-slate-700">{item.commercial}</td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
+                              item.status === 'converted' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                              : 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                            }`}>
+                              {item.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+              <p className="text-xs text-slate-500">
+                Données basées sur la période du {startDateFormatted} au {endDateFormatted}
+              </p>
+              <button
+                onClick={() => setShowDataModal(false)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition-colors"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

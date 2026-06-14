@@ -88,6 +88,7 @@ Route::middleware('auth:api')->group(function () {
     // Objectifs commerciaux
     Route::get('/objectives/evolution', [ObjectiveController::class, 'evolution']);
     Route::get('/objectives/stats', [ObjectiveController::class, 'stats']);
+    Route::get('/objectives/{id}/data', [ObjectiveController::class, 'data']);
     Route::apiResource('/objectives', ObjectiveController::class);
 
     // Types d'objectifs (admin)
@@ -110,6 +111,9 @@ Route::middleware('auth:api')->group(function () {
     
     // Lead specific activities
     Route::get('/leads/{lead}/activities', [ActivityController::class, 'leadActivities']);
+
+    // Client specific activities
+    Route::get('/clients/{client}/activities', [ActivityController::class, 'clientActivities']);
 
     // Dashboard aggregator
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);

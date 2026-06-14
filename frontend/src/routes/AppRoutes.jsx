@@ -15,11 +15,13 @@ import Team from "../pages/Team/Team";
 import TeamMemberReport from "../pages/TeamMemberReport";
 import Objectives from "../pages/Objectives";
 import ObjectiveDetailPage from "../pages/ObjectiveDetailPage";
+import ObjectiveEvolutionPage from "../pages/ObjectiveEvolutionPage";
 import Kanban from "../pages/kanban";
 import ActivitiesPage from "../pages/Activities";
 import PendingTasks from "../pages/Activities/PendingTasks";
 import Calendar from "../pages/Activities/Calendar";
 import Clients from "../pages/clients/Clients";
+import ClientDetailPage from "../pages/clients/ClientDetailPage";
 import Subscriptions from '../pages/subscriptions/Subscriptions';
 import Invoices from '../pages/invoices/Invoices';
 import Payments from '../pages/payments/Payments';
@@ -75,6 +77,7 @@ export default function AppRoutes() {
           <Route path="team-member/:id" element={<TeamMemberReport />} />
           <Route path="objectives" element={<Objectives />} />
           <Route path="objectives/:id" element={<ObjectiveDetailPage />} />
+          <Route path="objectifs/:id/evolution" element={<ObjectiveEvolutionPage />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="leads" element={<Leads />} />
@@ -83,6 +86,7 @@ export default function AppRoutes() {
 
 
           <Route path="clients" element={<Clients />} />
+          <Route path="clients/:id" element={<ClientDetailPage />} />
           <Route path="subscriptions" element={<Subscriptions />} />
           <Route path="payments" element={<Payments />} />
           <Route path="invoices" element={<Invoices />} />
