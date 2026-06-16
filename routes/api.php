@@ -89,6 +89,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/objectives/evolution', [ObjectiveController::class, 'evolution']);
     Route::get('/objectives/stats', [ObjectiveController::class, 'stats']);
     Route::get('/objectives/{id}/data', [ObjectiveController::class, 'data']);
+    Route::get('/objectives/{id}/contributions', [ObjectiveController::class, 'contributions']);
     Route::apiResource('/objectives', ObjectiveController::class);
 
     // Types d'objectifs (admin)

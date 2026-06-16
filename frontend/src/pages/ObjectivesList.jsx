@@ -15,7 +15,7 @@ import {
   CircleDollarSign,
   ChevronDown,
   Clock,
-  AlerTriangle,
+  AlertCircle,
   RefreshCw,
   Sparkles,
   Activity,
@@ -417,6 +417,12 @@ export default function ObjectivesList() {
                                 <h3 className="font-semibold text-slate-800 line-clamp-1 flex items-center gap-2">
                                   {objective.title}
                                   {objective.is_priority && <Sparkles className="h-4 w-4 text-amber-500" />}
+                                  {objective.mode === 'team' && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-semibold border border-purple-200">
+                                      <Users className="h-2.5 w-2.5" />
+                                      Équipe
+                                    </span>
+                                  )}
                                 </h3>
                                 <div className="flex items-center gap-2 mt-1">
                                   <span className="text-xs text-slate-500 flex items-center gap-1">
@@ -427,6 +433,12 @@ export default function ObjectivesList() {
                                     <StatusIcon className="h-2.5 w-2.5" />
                                     {statusConfig[objective.status]?.text || objective.status}
                                   </span>
+                                  {objective.mode === 'team' && objective.users?.length > 0 && (
+                                    <span className="text-xs text-slate-400 flex items-center gap-1">
+                                      <Users className="h-2.5 w-2.5" />
+                                      {objective.users.length}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </div>

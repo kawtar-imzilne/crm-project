@@ -340,6 +340,7 @@ class DashboardController extends Controller
                     'id' => $obj->id,
                     'title' => $obj->title,
                     'type' => $obj->type,
+                    'status' => $obj->status,
                     'target_amount' => (float) $obj->target_amount,
                     'current_amount' => (float) $obj->current_amount,
                     'remaining' => max((float) $obj->target_amount - (float) $obj->current_amount, 0),

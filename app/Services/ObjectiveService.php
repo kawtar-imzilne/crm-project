@@ -184,6 +184,113 @@ class ObjectiveService
         }
     }
 
+    public function computeMemberContributions(Objective $objective): array
+    {
+        $users = $objective->users;
+        if ($users->isEmpty()) {
+            return [];
+        }
+
+        $startDate = Carbon::parse($objective->start_date)->startOfDay();
+        $endDate = Carbon::parse($objective->end_date)->endOfDay();
+        $targetPerUser = $users->count() > 0
+            ? round((float) $objective->target_amount / $users->count(), 2)
+            : 0;
+
+        $contributions = [];
+
+        foreach ($users as $user) {
+            $currentAmount = $this->computeAmountForUser($objective, $user, $startDate, $endDate);
+            $progress = $targetPerUser > 0
+                ? min(round(($currentAmount / $targetPerUser) * 100, 2), 100)
+                : 0;
+
+            $contributions[] = [
+                'user_id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar_path' => $user->avatar_path,
+                'current_amount' => (float) $currentAmount,
+                'target_amount' => (float) $targetPerUser,
+                'progress' => (float) $progress,
+            ];
+        }
+
+        usort($contributions, fn($a, $b) => $b['current_amount'] <=> $a['current_amount']);
+
+        return $contributions;
+    }
+
+    private function computeAmountForUser(Objective $objective, $user, Carbon $startDate, Carbon $endDate): float
+    {
+        $leadIds = $objective->leads()->pluck('leads.id');
+        $hasLinkedLeads = $leadIds->isNotEmpty();
+
+        switch ($objective->type) {
+            case 'leads':
+                $query = Lead::where('assigned_to', $user->id)
+                    ->where('status', 'converted')
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'meetings':
+                $query = LeadActivity::where('type', 'meeting')
+                    ->where('assigned_to', $user->id)
+                    ->whereBetween('created_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('lead_id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'calls':
+                $query = LeadActivity::where('type', 'call')
+                    ->where('assigned_to', $user->id)
+                    ->whereBetween('created_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('lead_id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'new_clients':
+                $query = Client::whereHas('lead', function ($q) use ($user) {
+                    $q->where('assigned_to', $user->id);
+                })->whereBetween('created_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('lead_id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'conversion':
+                $totalLeads = Lead::where('assigned_to', $user->id)
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $totalLeads->whereIn('id', $leadIds);
+                }
+                $total = $totalLeads->count();
+                if ($total === 0) return 0;
+                $converted = Lead::where('assigned_to', $user->id)
+                    ->where('status', 'converted')
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $converted->whereIn('id', $leadIds);
+                }
+                return round(($converted->count() / $total) * 100, 2);
+
+            case 'revenue':
+            default:
+                $query = Lead::where('assigned_to', $user->id)
+                    ->where('status', 'converted')
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('id', $leadIds);
+                }
+                return (float) $query->sum('potential_value');
+        }
+    }
+
     public function refreshObjectivesForLead(Lead $lead): void
     {
         try {

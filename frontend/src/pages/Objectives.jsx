@@ -42,7 +42,8 @@ import {
   Trash2,
   AlertTriangle,
   ArrowLeft,
-  Search
+  Search,
+  User
 } from "lucide-react";
 import { 
   getObjectiveStats, 
@@ -52,6 +53,7 @@ import {
   deleteObjective,
   getObjectives, 
   getObjectiveDetails,
+  getObjectiveContributions,
   refreshSingleObjective
 } from "../services/objectiveService";
 import {
@@ -179,12 +181,14 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [users, setUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
   const isEditMode = !!objectiveToEdit;
   const activeTypes = propTypes || typeConfig;
   
   const [formData, setFormData] = useState({
     title: '',
     type: 'revenue',
+    mode: 'individual',
     start_date: new Date().toISOString().split('T')[0],
     end_date: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
     description: '',
@@ -200,6 +204,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
         setFormData({
           title: objectiveToEdit.title || '',
           type: objectiveToEdit.type || 'revenue',
+          mode: objectiveToEdit.mode || 'individual',
           start_date: objectiveToEdit.start_date?.split('T')[0] || new Date().toISOString().split('T')[0],
           end_date: objectiveToEdit.end_date?.split('T')[0] || new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
           description: objectiveToEdit.description || '',
@@ -222,6 +227,14 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
         setError('Les dates sont requises');
         return;
       }
+      if (formData.mode === 'individual' && formData.assigned_users.length !== 1) {
+        setError('Sélectionnez exactement un membre pour un objectif individuel');
+        return;
+      }
+      if (formData.mode === 'team' && formData.assigned_users.length < 1) {
+        setError('Sélectionnez au moins un membre pour un objectif d\'équipe');
+        return;
+      }
       setError('');
       setStep(2);
     } else if (step === 2) {
@@ -234,6 +247,34 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
     }
   };
 
+  const toggleUser = (userId) => {
+    setFormData(prev => {
+      const exists = prev.assigned_users.includes(userId);
+      return {
+        ...prev,
+        assigned_users: exists
+          ? prev.assigned_users.filter(id => id !== userId)
+          : [...prev.assigned_users, userId]
+      };
+    });
+  };
+
+  const getSelectedUserNames = () => {
+    return formData.assigned_users
+      .map(id => users.find(u => u.id === id))
+      .filter(Boolean)
+      .map(u => u.name || u.email);
+  };
+
+  const getMemberSummary = () => {
+    if (formData.mode === 'individual') {
+      const name = getSelectedUserNames()[0];
+      return name ? `Objectif individuel pour ${name}` : 'Objectif individuel';
+    }
+    const count = formData.assigned_users.length;
+    return `Objectif d'équipe pour ${count} membre${count > 1 ? 's' : ''}`;
+  };
+
   const handleSubmit = async () => {
     setLoading(true);
     setError('');
@@ -242,6 +283,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
         title: formData.title,
         description: formData.description,
         type: formData.type,
+        mode: formData.mode,
         target_amount: parseFloat(formData.target_amount),
         start_date: formData.start_date,
         end_date: formData.end_date,
@@ -261,6 +303,7 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
       setFormData({
         title: '',
         type: 'revenue',
+        mode: 'individual',
         start_date: new Date().toISOString().split('T')[0],
         end_date: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
         description: '',
@@ -351,6 +394,49 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
                 </div>
               </div>
 
+              {/* Mode de l'objectif */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Mode de l'objectif</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, mode: 'individual', assigned_users: formData.assigned_users.slice(0, 1) })}
+                    className={`group relative py-3 px-2 rounded-lg border text-center transition-all duration-200 ${
+                      formData.mode === 'individual'
+                        ? 'border-blue-500/50 bg-blue-500/10 shadow-md'
+                        : 'border-gray-200 dark:border-slate-700/50 hover:border-blue-300 dark:hover:border-blue-600/50 bg-white dark:bg-slate-800/50'
+                    }`}
+                  >
+                    {formData.mode === 'individual' && (
+                      <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                        <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                      </div>
+                    )}
+                    <User className={`h-5 w-5 mx-auto mb-1 transition-colors ${formData.mode === 'individual' ? 'text-blue-400' : 'text-gray-400 dark:text-slate-500 group-hover:text-blue-400'}`} />
+                    <p className={`text-[10px] leading-tight font-semibold ${formData.mode === 'individual' ? 'text-blue-500' : 'text-gray-500 dark:text-slate-400'}`}>Individuel</p>
+                    <p className="text-[9px] text-gray-400 dark:text-slate-500 mt-0.5">1 membre</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, mode: 'team' })}
+                    className={`group relative py-3 px-2 rounded-lg border text-center transition-all duration-200 ${
+                      formData.mode === 'team'
+                        ? 'border-purple-500/50 bg-purple-500/10 shadow-md'
+                        : 'border-gray-200 dark:border-slate-700/50 hover:border-purple-300 dark:hover:border-purple-600/50 bg-white dark:bg-slate-800/50'
+                    }`}
+                  >
+                    {formData.mode === 'team' && (
+                      <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-purple-500 rounded-full flex items-center justify-center">
+                        <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                      </div>
+                    )}
+                    <Users className={`h-5 w-5 mx-auto mb-1 transition-colors ${formData.mode === 'team' ? 'text-purple-400' : 'text-gray-400 dark:text-slate-500 group-hover:text-purple-400'}`} />
+                    <p className={`text-[10px] leading-tight font-semibold ${formData.mode === 'team' ? 'text-purple-500' : 'text-gray-500 dark:text-slate-400'}`}>Équipe</p>
+                    <p className="text-[9px] text-gray-400 dark:text-slate-500 mt-0.5">Plusieurs membres</p>
+                  </button>
+                </div>
+              </div>
+
               {/* Dates — same row */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -368,52 +454,190 @@ const ObjectiveModal = ({ isOpen, onClose, onSuccess, objectiveToEdit = null, ty
                 <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Description</label>
                 <textarea rows="2" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg resize-none text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="Description..." />
               </div>
+
+              {/* Sélection des membres */}
+              <div className="pt-3 border-t border-gray-200 dark:border-slate-700/50">
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-2">
+                  {formData.mode === 'team' ? (
+                    <span className="flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-purple-400" />
+                      Membres de l'équipe
+                      {formData.assigned_users.length > 0 && (
+                        <span className="px-1.5 py-0.5 bg-purple-500/15 text-purple-400 rounded-full text-[9px] font-bold">
+                          {formData.assigned_users.length}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-blue-400" />
+                      Membre assigné
+                    </span>
+                  )}
+                </label>
+
+                {/* Mode Individuel : select dropdown */}
+                {formData.mode === 'individual' && (
+                  <select
+                    value={formData.assigned_users[0] || ''}
+                    onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
+                    className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
+                  >
+                    <option value="">Sélectionner un membre...</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name || u.email}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {/* Mode Équipe : cards multi-select avec recherche */}
+                {formData.mode === 'team' && (
+                  <>
+                    <div className="relative mb-2">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                      <input
+                        type="text"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Rechercher un membre..."
+                        className="w-full pl-9 pr-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-purple-500/50 focus:ring-1 focus:ring-purple-500/20 transition-all"
+                      />
+                    </div>
+
+                    <div className="max-h-44 overflow-y-auto space-y-1.5 custom-scrollbar">
+                      {users.filter(u => (u.name || u.email || '').toLowerCase().includes(userSearch.toLowerCase())).length === 0 ? (
+                        <p className="text-center text-xs text-gray-400 dark:text-slate-500 py-3">Aucun membre trouvé</p>
+                      ) : (
+                        users.filter(u => (u.name || u.email || '').toLowerCase().includes(userSearch.toLowerCase())).map((u) => {
+                          const isSelected = formData.assigned_users.includes(u.id);
+                          return (
+                            <button
+                              key={u.id}
+                              type="button"
+                              onClick={() => toggleUser(u.id)}
+                              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border text-left transition-all duration-200 ${
+                                isSelected
+                                  ? 'border-purple-500/50 bg-purple-500/10 shadow-sm'
+                                  : 'border-gray-200 dark:border-slate-700/50 hover:border-purple-300 dark:hover:border-purple-600/50 bg-white dark:bg-slate-800/50'
+                              }`}
+                            >
+                              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 transition-all ${
+                                isSelected
+                                  ? 'bg-gradient-to-br from-purple-500 to-indigo-600 text-white'
+                                  : 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-slate-400'
+                              }`}>
+                                {(u.name || u.email || "U").charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className={`font-medium truncate text-xs ${isSelected ? 'text-purple-300 dark:text-purple-300' : 'text-gray-700 dark:text-slate-300'}`}>
+                                  {u.name || u.email}
+                                </p>
+                                {u.name && <p className="text-[10px] text-gray-400 dark:text-slate-500 truncate">{u.email}</p>}
+                              </div>
+                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                                isSelected ? 'border-purple-500 bg-purple-500' : 'border-gray-300 dark:border-slate-600'
+                              }`}>
+                                {isSelected && <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />}
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {formData.assigned_users.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-gray-200 dark:border-slate-700/50 flex items-center gap-1.5 flex-wrap">
+                        {formData.assigned_users.map(id => {
+                          const u = users.find(user => user.id === id);
+                          return u ? (
+                            <span key={id} className="inline-flex items-center gap-1 px-2 py-1 bg-purple-500/10 text-purple-400 rounded-full text-[10px] font-semibold border border-purple-500/20">
+                              {u.name || u.email}
+                              <button type="button" onClick={() => toggleUser(u.id)} className="hover:text-purple-200 transition-colors">
+                                <X className="h-2.5 w-2.5" />
+                              </button>
+                            </span>
+                          ) : null;
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           )}
 
           {step === 2 && (
             <div className="space-y-4">
-              {/* Cible + Bonus — same row */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Cible ({currentConfig.unit})</label>
-                  <input type="number" value={formData.target_amount} onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="0" />
-                </div>
-                
+              {/* Cible */}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Cible ({currentConfig.unit})</label>
+                <input type="number" value={formData.target_amount} onChange={(e) => setFormData({ ...formData, target_amount: e.target.value })} className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all" placeholder="0" />
+                {formData.mode === 'team' && formData.assigned_users.length > 0 && formData.target_amount && (
+                  <div className="mt-2 p-2.5 bg-purple-500/5 border border-purple-500/20 rounded-lg">
+                    <p className="text-[10px] text-purple-400 font-semibold mb-0.5">Répartition par membre</p>
+                    <p className="text-xs text-purple-300 dark:text-purple-300 font-bold">
+                      {parseFloat(formData.target_amount / formData.assigned_users.length).toLocaleString('fr-FR')} {currentConfig.unit}
+                      <span className="text-purple-400/60 font-normal ml-1">/ membre ({formData.assigned_users.length} membres)</span>
+                    </p>
+                  </div>
+                )}
               </div>
 
-              {/* Membre assigné */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Membre assigné</label>
-                <select
-                  value={formData.assigned_users[0] || ''}
-                  onChange={(e) => setFormData({ ...formData, assigned_users: e.target.value ? [parseInt(e.target.value)] : [] })}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700/50 rounded-lg text-sm text-gray-800 dark:text-slate-200 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-all appearance-none cursor-pointer"
-                >
-                  <option value="">Sélectionner...</option>
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name || u.email}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Bonus */}
+             
             </div>
           )}
 
           {(step === 3) && (
-            <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Titre</span><span className="font-semibold text-gray-800 dark:text-slate-200">{formData.title}</span></div>
-              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Type</span><span className="font-semibold text-gray-800 dark:text-slate-200">{currentConfig.title}</span></div>
-              <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
-              <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2"><span className="text-slate-400 text-xs">Cible</span><span className="font-bold text-emerald-400 text-lg">{formData.type === 'revenue' ? `${parseFloat(formData.target_amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : Math.round(parseFloat(formData.target_amount || 0))} {formData.type !== 'revenue' && currentConfig.unit}</span></div>
-              {formData.bonus_percent && <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
-              {formData.assigned_users.length > 0 && (
-                <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2">
-                  <span className="text-slate-400 text-xs">Assigné à</span>
-                  <span className="font-semibold text-gray-800 dark:text-slate-200">{users.find(u => u.id === formData.assigned_users[0])?.name || '—'}</span>
+            <div className="space-y-3 text-sm">
+              {/* Member summary banner */}
+              <div className={`p-3 rounded-lg border ${
+                formData.mode === 'team'
+                  ? 'bg-purple-500/5 border-purple-500/20'
+                  : 'bg-blue-500/5 border-blue-500/20'
+              }`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                    formData.mode === 'team'
+                      ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                      : 'bg-gradient-to-br from-blue-500 to-blue-600'
+                  }`}>
+                    {formData.mode === 'team'
+                      ? <Users className="h-4 w-4 text-white" />
+                      : <User className="h-4 w-4 text-white" />
+                    }
+                  </div>
+                  <div>
+                    <p className={`text-xs font-bold ${formData.mode === 'team' ? 'text-purple-300 dark:text-purple-300' : 'text-blue-300 dark:text-blue-300'}`}>
+                      {getMemberSummary()}
+                    </p>
+                    {formData.mode === 'team' && formData.assigned_users.length > 0 && (
+                      <p className="text-[10px] text-purple-400/60 mt-0.5">
+                        {getSelectedUserNames().join(' · ')}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
+
+              {/* Details */}
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Titre</span><span className="font-semibold text-gray-800 dark:text-slate-200">{formData.title}</span></div>
+                <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Type</span><span className="font-semibold text-gray-800 dark:text-slate-200">{currentConfig.title}</span></div>
+                <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Période</span><span className="font-semibold text-gray-800 dark:text-slate-200">{new Date(formData.start_date).toLocaleDateString('fr-FR')} → {new Date(formData.end_date).toLocaleDateString('fr-FR')}</span></div>
+                <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2"><span className="text-slate-400 text-xs">Cible</span><span className="font-bold text-emerald-400 text-lg">{formData.type === 'revenue' ? `${parseFloat(formData.target_amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MAD` : Math.round(parseFloat(formData.target_amount || 0))} {formData.type !== 'revenue' && currentConfig.unit}</span></div>
+                {formData.bonus_percent && <div className="flex justify-between items-center py-1.5"><span className="text-slate-400 text-xs">Bonus</span><span className="font-semibold text-amber-400">{formData.bonus_percent}%</span></div>}
+                {formData.mode === 'team' && formData.assigned_users.length > 0 && (
+                  <div className="flex justify-between items-center py-1.5 border-t border-gray-200 dark:border-slate-700/50 pt-2">
+                    <span className="text-slate-400 text-xs">Répartition</span>
+                    <span className="font-semibold text-purple-400">
+                      {parseFloat(formData.target_amount / formData.assigned_users.length).toLocaleString('fr-FR')} {currentConfig.unit} / membre
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1302,14 +1526,28 @@ const ProgressionGlobale = ({ objectivesList, loading, selectedObjectiveId, obje
 };
 
 // ==================== TOP CONTRIBUTEURS ====================
-const TopContributors = ({ contributors, objectiveTitle, loading }) => {
+const TopContributors = ({ contributors, objectiveTitle, loading, objective, contributions }) => {
+  const isTeam = objective?.mode === 'team';
+  const hasContributions = isTeam && contributions.length > 0;
+  const teamMembersWithZero = isTeam && objective?.users?.length > 0 && contributions.length === 0;
+
+  const getUnitLabel = () => {
+    switch (objective?.type) {
+      case 'calls': return 'appels';
+      case 'meetings': return 'rdv';
+      case 'leads': return 'leads';
+      case 'revenue': return 'MAD';
+      default: return 'actions';
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-slate-700/50 transition-all duration-500 overflow-hidden group shadow-lg">
       <div className="p-4 border-b border-gray-200 dark:border-slate-700/50">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-              Top leads contributeurs
+              Top contributeurs
             </h3>
             <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
               {objectiveTitle ? objectiveTitle : 'Meilleures performances'}
@@ -1333,51 +1571,58 @@ const TopContributors = ({ contributors, objectiveTitle, loading }) => {
               </div>
             ))}
           </div>
-        ) : !contributors || contributors.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="h-12 w-12 rounded-full bg-gray-200 dark:bg-slate-700/50 flex items-center justify-center mx-auto mb-3">
-              <Users className="h-6 w-6 text-gray-400 dark:text-slate-500" />
-            </div>
-            <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Aucun contributeur</p>
-            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">Aucun lead converti</p>
-          </div>
-        ) : (
+        ) : hasContributions ? (
           <div className="space-y-2">
-            {contributors.slice(0, 5).map((contributor, index) => {
-              const medals = {
-                0: { icon: Trophy, bg: "from-amber-400 to-yellow-500" },
-                1: { icon: Award, bg: "from-slate-400 to-slate-500" },
-                2: { icon: Award, bg: "from-orange-400 to-orange-500" }
-              };
-              const MedalIcon = medals[index]?.icon;
+            {contributions.slice(0, 3).map((member, index) => {
+              const medals = ['🥇', '🥈', '🥉'];
               return (
-                <div key={contributor.id || index} className="flex items-center justify-between group/item hover:bg-gray-100 dark:hover:bg-slate-700/30 p-2 rounded-lg transition-all duration-300 cursor-pointer hover:translate-x-0.5">
+                <div key={member.user_id} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700/30 transition-all duration-300">
                   <div className="flex items-center gap-2">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
-                      index === 0 ? `bg-gradient-to-br ${medals[0].bg}` : 
-                      index === 1 ? `bg-gradient-to-br ${medals[1].bg}` : 
-                      index === 2 ? `bg-gradient-to-br ${medals[2].bg}` : 
-                      'bg-gray-200 dark:bg-slate-700/50 text-gray-500 dark:text-slate-400'
-                    } text-white shadow-sm`}>
-                      {index < 3 && MedalIcon ? <MedalIcon className="h-3 w-3" /> : index + 1}
+                    <span className="text-lg">{medals[index] || '—'}</span>
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold">
+                      {(member.name || "U").charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{contributor.name}</p>
-                      {contributor.converted_at && (
-                        <p className="text-xs text-gray-400 dark:text-slate-500">
-                          {new Date(contributor.converted_at).toLocaleDateString('fr-FR')}
-                        </p>
-                      )}
+                      <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{member.name}</p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                      {formatValue('revenue', contributor.revenue)}
+                      {member.current_amount.toLocaleString('fr-FR')} {getUnitLabel()}
                     </p>
                   </div>
                 </div>
               );
             })}
+          </div>
+        ) : teamMembersWithZero ? (
+          <div className="space-y-2">
+            {objective.users.map((u) => (
+              <div key={u.id} className="flex items-center justify-between p-2 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg opacity-30">—</span>
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gray-300 to-gray-400 flex items-center justify-center text-white text-xs font-bold">
+                    {(u.name || "U").charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{u.name}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-bold text-gray-400 bg-gray-100 dark:bg-slate-700/50 px-2 py-0.5 rounded-full">
+                    0 {getUnitLabel()}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <div className="h-12 w-12 rounded-full bg-gray-200 dark:bg-slate-700/50 flex items-center justify-center mx-auto mb-3">
+              <Users className="h-6 w-6 text-gray-400 dark:text-slate-500" />
+            </div>
+            <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Aucun contributeur</p>
+            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">Aucune donnée disponible</p>
           </div>
         )}
       </div>
@@ -1405,6 +1650,7 @@ export default function Objectives() {
   const [deleting, setDeleting] = useState(false);
   const [currentDateRange, setCurrentDateRange] = useState({ start_date: '', end_date: '', label: '' });
   const [dynamicTypes, setDynamicTypes] = useState(null);
+  const [contributions, setContributions] = useState([]);
 
   const getDateRange = useCallback(() => {
     const now = new Date();
@@ -1487,6 +1733,18 @@ export default function Objectives() {
       });
       
       setTopContributors(statsResponse.data.data?.top_contributors || []);
+
+      if (details.mode === 'team') {
+        try {
+          const contribRes = await getObjectiveContributions(activeObjective.id);
+          setContributions(contribRes.data.data?.contributions || []);
+        } catch (e) {
+          console.error('Erreur chargement contributions:', e);
+          setContributions([]);
+        }
+      } else {
+        setContributions([]);
+      }
       
     } catch (err) {
       console.error("Erreur chargement données objectif:", err);
@@ -1686,6 +1944,47 @@ export default function Objectives() {
               objectiveDetails={activeObjectiveDetails}
             />
 
+            {/* ===== Team mode: Membres de l'équipe ===== */}
+            {activeObjectiveDetails?.mode === 'team' && activeObjectiveDetails?.users?.length > 0 && (
+              <div className="bg-white dark:bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-slate-700/50 shadow-lg overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700/50">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <Users className="h-4 w-4 text-purple-500" />
+                        Membres de l'équipe
+                      </h3>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                        Membres affectés à cet objectif
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-purple-500/10 text-purple-500 rounded-full text-xs font-semibold">
+                      <Users className="h-3 w-3" />
+                      {activeObjectiveDetails.users.length}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <div className="flex flex-wrap gap-3">
+                    {activeObjectiveDetails.users.map((u) => (
+                      <div key={u.id} className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gradient-to-r from-slate-50/50 to-white dark:from-slate-800/50 dark:to-slate-900/50 border border-slate-100 dark:border-slate-700/50 hover:shadow-md transition-all">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          {(u.name || u.email || "U").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-gray-900 dark:text-white text-xs truncate">{u.name}</p>
+                          <p className="text-[10px] text-gray-500 dark:text-slate-400 truncate">{u.email}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[10px] text-gray-400 dark:text-slate-500 text-center">
+                    {activeObjectiveDetails.users.length} membre{activeObjectiveDetails.users.length > 1 ? 's' : ''} affecté{activeObjectiveDetails.users.length > 1 ? 's' : ''}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-5 lg:grid-cols-2">
               <EvolutionChart 
                 data={evolutionData}
@@ -1699,13 +1998,73 @@ export default function Objectives() {
                 objectiveId={activeObjective?.id}
               />
 
-              <div className="space-y-5">
+              {/* Individual mode: Responsable de l'objectif replaces Top contributeurs */}
+              {activeObjectiveDetails?.mode === 'individual' && activeObjectiveDetails?.users?.length > 0 ? (
+                <div className="bg-white dark:bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-gray-200 dark:border-slate-700/50 shadow-lg overflow-hidden">
+                  <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                          <User className="h-4 w-4 text-blue-500" />
+                          Responsable de l'objectif
+                        </h3>
+                        <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                          Membre assigné à cet objectif
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4">
+                    {(() => {
+                      const user = activeObjectiveDetails.users[0];
+                      const obj = activeObjectiveDetails;
+                      const progressVal = obj.target_amount > 0 ? Math.min(Math.round((obj.current_amount / obj.target_amount) * 100), 100) : 0;
+                      const progressColor = progressVal >= 80 ? 'text-emerald-400' : progressVal >= 50 ? 'text-amber-400' : 'text-red-400';
+                      const progressBg = progressVal >= 80 ? 'from-emerald-400 to-emerald-500' : progressVal >= 50 ? 'from-amber-400 to-amber-500' : 'from-red-400 to-red-500';
+
+                      return (
+                        <div className="flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r from-blue-50/50 to-white dark:from-blue-500/5 dark:to-slate-900/50 border border-blue-100 dark:border-blue-500/20 hover:shadow-md transition-all">
+                          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-lg shadow-blue-500/25">
+                            {(user.name || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-gray-900 dark:text-white text-sm truncate">{user.name}</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 truncate">{user.email}</p>
+                          </div>
+                          <div className="flex items-center gap-5 flex-shrink-0">
+                            <div className="text-right">
+                              <p className="text-[10px] text-gray-400 dark:text-slate-500 mb-0.5">Réalisé</p>
+                              <p className="font-bold text-gray-900 dark:text-white text-sm">{obj.current_amount?.toLocaleString('fr-FR') || 0}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[10px] text-gray-400 dark:text-slate-500 mb-0.5">Objectif</p>
+                              <p className="font-semibold text-gray-600 dark:text-slate-300 text-sm">{obj.target_amount?.toLocaleString('fr-FR') || 0}</p>
+                            </div>
+                            <div className="w-24">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-[10px] text-gray-400 dark:text-slate-500">Progression</span>
+                                <span className={`text-[10px] font-bold ${progressColor}`}>{progressVal}%</span>
+                              </div>
+                              <div className="h-1.5 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div className={`h-full rounded-full bg-gradient-to-r ${progressBg} transition-all duration-700`} style={{ width: `${progressVal}%` }} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
+              ) : (
+                /* Team mode or fallback: Top contributeurs */
                 <TopContributors 
                   contributors={topContributors}
                   objectiveTitle={activeObjective?.title}
                   loading={loadingObjectiveData}
+                  objective={activeObjectiveDetails}
+                  contributions={contributions}
                 />
-              </div>
+              )}
             </div>
           </div>
         ) : (

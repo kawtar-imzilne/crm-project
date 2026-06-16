@@ -88,6 +88,7 @@ class ObjectiveController extends Controller
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date|after_or_equal:start_date',
+                'mode' => 'nullable|in:individual,team',
                 'assigned_users' => 'nullable|array',
                 'assigned_users.*' => 'integer|exists:users,id',
             ]);
@@ -103,18 +104,23 @@ class ObjectiveController extends Controller
             $validated['created_by'] = $userId;
             $validated['status'] = 'pending';
             $validated['current_amount'] = 0;
+            $validated['mode'] = $validated['mode'] ?? Objective::MODE_INDIVIDUAL;
+
+            if ($validated['mode'] === Objective::MODE_TEAM && empty($validated['assigned_users'])) {
+                $validated['assigned_users'] = [$userId];
+            }
 
             $objective = Objective::create($validated);
 
-            if ($request->has('assigned_users')) {
-                $objective->users()->sync($request->assigned_users);
+            if (!empty($validated['assigned_users'])) {
+                $objective->users()->sync($validated['assigned_users']);
             }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Objectif créé avec succès',
-                'data' => $objective->fresh(['creator']),
+                'data' => $objective->fresh(['creator', 'users']),
             ], 201);
             
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -146,21 +152,22 @@ class ObjectiveController extends Controller
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'sometimes|date',
                 'end_date' => 'sometimes|date|after_or_equal:start_date',
+                'mode' => 'nullable|in:individual,team',
                 'assigned_users' => 'nullable|array',
                 'assigned_users.*' => 'integer|exists:users,id',
             ]);
 
             $objective->update($validated);
 
-            if ($request->has('assigned_users')) {
-                $objective->users()->sync($request->assigned_users);
+            if (array_key_exists('assigned_users', $validated)) {
+                $objective->users()->sync($validated['assigned_users']);
             }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Objectif mis à jour avec succès',
-                'data' => $objective,
+                'data' => $objective->fresh(['creator', 'users']),
             ]);
         } catch (\Exception $e) {
             Log::error('Error in update: ' . $e->getMessage());
@@ -455,6 +462,40 @@ class ObjectiveController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la récupération des données: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function contributions($id)
+    {
+        try {
+            $objective = Objective::with(['users', 'creator'])->findOrFail($id);
+
+            if (!$objective->isTeam()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Les contributions ne sont disponibles que pour les objectifs d\'équipe'
+                ], 422);
+            }
+
+            $contributions = $this->objectiveService->computeMemberContributions($objective);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'objective_id' => $objective->id,
+                    'mode' => $objective->mode,
+                    'target_amount' => (float) $objective->target_amount,
+                    'current_amount' => (float) $objective->current_amount,
+                    'members_count' => $objective->users->count(),
+                    'contributions' => $contributions,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error in contributions: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des contributions: ' . $e->getMessage()
             ], 500);
         }
     }

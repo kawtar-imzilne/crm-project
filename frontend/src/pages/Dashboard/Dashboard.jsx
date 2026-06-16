@@ -835,16 +835,14 @@ export default function Dashboard() {
                 const typeLabel = (t) => t === 'calls' ? 'Appels' : t === 'meetings' ? 'Rendez-vous' : t === 'leads' ? 'Leads convertis' : t === 'revenue' ? "Chiffre d'affaires" : t === 'new_clients' ? 'Nouveaux clients' : t;
                 const typeIcon = (t) => t === 'calls' ? PhoneCall : t === 'meetings' ? Handshake : t === 'leads' ? Target : t === 'revenue' ? DollarSign : t === 'new_clients' ? Users : Target;
 
-                const getStatus = (obj) => {
-                  const now = new Date();
-                  const start = obj.start_date ? new Date(obj.start_date) : null;
-                  const end = obj.end_date ? new Date(obj.end_date) : null;
-                  if ((obj.progress || 0) >= 100) return { label: 'Atteint', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200', dot: 'bg-emerald-500' };
-                  if (end && now > end) return { label: 'En retard', bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200', dot: 'bg-rose-500' };
-                  if (end && (end - now) <= 7 * 24 * 60 * 60 * 1000 && (end - now) >= 0) return { label: 'À risque', bg: 'bg-orange-50', text: 'text-orange-700', ring: 'ring-orange-200', dot: 'bg-orange-500' };
-                  if (start && now < start) return { label: 'En attente', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500' };
-                  return { label: 'En cours', bg: 'bg-blue-50', text: 'text-blue-700', ring: 'ring-blue-200', dot: 'bg-blue-500' };
+                const statusMap = {
+                  achieved: { label: 'Atteint', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200', dot: 'bg-emerald-500' },
+                  late: { label: 'En retard', bg: 'bg-rose-50', text: 'text-rose-700', ring: 'ring-rose-200', dot: 'bg-rose-500' },
+                  at_risk: { label: 'À risque', bg: 'bg-orange-50', text: 'text-orange-700', ring: 'ring-orange-200', dot: 'bg-orange-500' },
+                  pending: { label: 'En attente', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500' },
+                  in_progress: { label: 'En cours', bg: 'bg-blue-50', text: 'text-blue-700', ring: 'ring-blue-200', dot: 'bg-blue-500' },
                 };
+                const getStatus = (obj) => statusMap[obj.status] || statusMap.in_progress;
 
                 const fmtValue = (type, val) => {
                   if (type === 'revenue') return formatCurrency(val);
@@ -908,12 +906,11 @@ export default function Dashboard() {
             <div className="lg:col-span-1 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col">
               {(() => {
                 const list = data.objectives_list || [];
-                const now = new Date();
-                const achieved = list.filter(o => (o.progress || 0) >= 100);
-                const overdue = list.filter(o => (o.progress || 0) < 100 && o.end_date && new Date(o.end_date) < now);
-                const atRisk = list.filter(o => (o.progress || 0) < 100 && o.end_date && (new Date(o.end_date) - now) <= 7 * 24 * 60 * 60 * 1000 && (new Date(o.end_date) - now) >= 0);
-                const pending = list.filter(o => (o.progress || 0) < 100 && o.start_date && new Date(o.start_date) > now);
-                const inProgress = list.filter(o => (o.progress || 0) < 100 && (!o.start_date || new Date(o.start_date) <= now) && (!o.end_date || new Date(o.end_date) > now) && !(o.end_date && (new Date(o.end_date) - now) <= 7 * 24 * 60 * 60 * 1000));
+                const achieved = list.filter(o => o.status === 'achieved');
+                const overdue = list.filter(o => o.status === 'late');
+                const atRisk = list.filter(o => o.status === 'at_risk');
+                const pending = list.filter(o => o.status === 'pending');
+                const inProgress = list.filter(o => o.status === 'in_progress');
 
                 const total = list.length;
                 const pct = (n) => total > 0 ? Math.round((n / total) * 100) : 0;

@@ -47,6 +47,7 @@ import {
   getObjectiveEvolution,
   getObjectiveStats,
   getObjectiveData,
+  getObjectiveContributions,
   refreshSingleObjective,
   deleteObjective
 } from '../services/objectiveService';
@@ -103,6 +104,8 @@ export default function ObjectiveDetailPage() {
   const [associatedData, setAssociatedData] = useState([]);
   const [associatedDataLoading, setAssociatedDataLoading] = useState(false);
   const [associatedDataCount, setAssociatedDataCount] = useState(0);
+  const [contributions, setContributions] = useState([]);
+  const [contributionsLoading, setContributionsLoading] = useState(false);
 
   const { types: objectiveTypes } = useObjectiveTypes();
 
@@ -135,6 +138,18 @@ export default function ObjectiveDetailPage() {
 
       const statsRes = await getObjectiveStats({ objective_id: id });
       setTopContributors(statsRes.data.data?.top_clients || []);
+
+      if (obj.mode === 'team') {
+        setContributionsLoading(true);
+        try {
+          const contribRes = await getObjectiveContributions(id);
+          setContributions(contribRes.data.data?.contributions || []);
+        } catch (e) {
+          console.error('Erreur chargement contributions:', e);
+        } finally {
+          setContributionsLoading(false);
+        }
+      }
     } catch (err) {
       console.error('Erreur chargement objectif:', err);
     } finally {
@@ -464,62 +479,185 @@ export default function ObjectiveDetailPage() {
           </div>
         </div>
 
-        {/* Top Clients */}
-        <div className="glass-card rounded-2xl overflow-hidden animate-slideUp">
-          <div className="px-8 py-6 border-b border-white/10 bg-gradient-to-r from-gray-50/50 to-white">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Top Clients</h3>
-                <p className="text-sm text-gray-500 mt-1">
-                  Clients les plus actifs · {objective?.type === 'calls' ? 'Appels' : objective?.type === 'meetings' ? 'Rendez-vous' : 'Activités'}
-                </p>
+        {/* ===== Individual mode: Responsable de l'objectif ===== */}
+        {objective.mode === 'individual' && objective.users?.length > 0 && (
+          <div className="mb-8 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-slideUp">
+            <div className="px-8 py-6 border-b border-slate-100 bg-gradient-to-r from-blue-50/50 to-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <User className="h-5 w-5 text-blue-600" />
+                    Responsable de l'objectif
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Membre assigné à cet objectif
+                  </p>
+                </div>
               </div>
-              <Trophy className="h-6 w-6 text-amber-600" />
+            </div>
+            <div className="p-8">
+              <div className="flex items-center gap-6 p-6 rounded-2xl bg-gradient-to-r from-blue-50/50 to-white border border-blue-100">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xl font-bold flex-shrink-0 shadow-lg shadow-blue-500/25">
+                  {(objective.users[0].name || "U").charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-lg font-bold text-gray-900">{objective.users[0].name}</p>
+                  <p className="text-sm text-gray-500">{objective.users[0].email}</p>
+                </div>
+                <div className="flex items-center gap-6 flex-shrink-0">
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500 mb-0.5">Réalisé</p>
+                    <p className="font-bold text-slate-800 text-lg">{objective.current_amount?.toLocaleString('fr-FR') || 0}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-gray-500 mb-0.5">Objectif</p>
+                    <p className="font-semibold text-slate-600">{objective.target_amount?.toLocaleString('fr-FR') || 0}</p>
+                  </div>
+                  <div className="w-32">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs text-gray-500">Progression</span>
+                      <span className={`text-xs font-bold ${
+                        progress >= 80 ? 'text-emerald-600' :
+                        progress >= 50 ? 'text-amber-600' :
+                        'text-red-500'
+                      }`}>
+                        {progress}%
+                      </span>
+                    </div>
+                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-700 ${
+                          progress >= 80 ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' :
+                          progress >= 50 ? 'bg-gradient-to-r from-amber-400 to-amber-500' :
+                          'bg-gradient-to-r from-red-400 to-red-500'
+                        }`}
+                        style={{ width: `${Math.min(progress, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="p-8">
-            {topContributors.length === 0 ? (
-              <div className="text-center py-12">
-                <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-500 font-medium">Aucun client associé</p>
-                <p className="text-sm text-gray-400 mt-1">Ajoutez des leads avec des clients à cet objectif</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {topContributors.slice(0, 5).map((client, idx) => {
-                  const medals = [
-                    { bg: 'from-amber-400 to-amber-500', text: 'text-white' },
-                    { bg: 'from-gray-400 to-gray-500', text: 'text-white' },
-                    { bg: 'from-orange-400 to-orange-500', text: 'text-white' },
-                  ];
-                  const medalConfig = medals[idx] || { bg: 'from-gray-200 to-gray-300', text: 'text-gray-700' };
+        )}
 
-                  return (
-                    <div key={client.id || idx} className="flex items-center justify-between p-4 rounded-xl hover:bg-white/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className={`h-10 w-10 rounded-full bg-gradient-to-br ${medalConfig.bg} flex items-center justify-center shadow-md`}>
-                          <span className={`text-sm font-bold ${medalConfig.text}`}>{idx + 1}</span>
+        {/* ===== Team mode: Membres de l'équipe ===== */}
+        {objective.mode === 'team' && objective.users?.length > 0 && (
+          <div className="mb-8 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-slideUp">
+            <div className="px-8 py-6 border-b border-slate-100 bg-gradient-to-r from-purple-50/50 to-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-purple-600" />
+                    Membres de l'équipe
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Membres affectés à cet objectif
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 text-purple-700 rounded-full text-xs font-semibold border border-purple-200">
+                  <Users className="h-3.5 w-3.5" />
+                  {objective.users.length} membre{objective.users.length > 1 ? 's' : ''}
+                </span>
+              </div>
+            </div>
+            <div className="p-8">
+              <div className="flex flex-wrap gap-4">
+                {objective.users.map((u) => (
+                  <div key={u.id} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-slate-50/50 to-white border border-slate-100 hover:shadow-md transition-all">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                      {(u.name || u.email || "U").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 text-sm truncate">{u.name}</p>
+                      <p className="text-xs text-gray-500 truncate">{u.email}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-xs text-gray-400 text-center">
+                {objective.users.length} membre{objective.users.length > 1 ? 's' : ''} affecté{objective.users.length > 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ===== Team mode: Top contributeurs ===== */}
+        {objective.mode === 'team' && (
+          <div className="mb-8 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-slideUp">
+            <div className="px-8 py-6 border-b border-slate-100 bg-gradient-to-r from-amber-50/50 to-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <Trophy className="h-5 w-5 text-amber-600" />
+                    Top contributeurs
+                  </h3>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Meilleurs performers · {objective?.type === 'calls' ? 'Appels' : objective?.type === 'meetings' ? 'Rendez-vous' : objective?.type === 'leads' ? 'Leads convertis' : objective?.type === 'revenue' ? 'Revenus' : 'Activités'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="p-8">
+              {contributions.length > 0 ? (
+                <div className="space-y-3">
+                  {contributions.slice(0, 3).map((member, idx) => {
+                    const medals = [
+                      { emoji: '🥇', label: '1er' },
+                      { emoji: '🥈', label: '2ème' },
+                      { emoji: '🥉', label: '3ème' },
+                    ];
+                    const medal = medals[idx];
+
+                    return (
+                      <div key={member.user_id} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-slate-50/50 to-white border border-slate-100 hover:shadow-md transition-all">
+                        <div className="flex items-center gap-4">
+                          <span className="text-2xl">{medal.emoji}</span>
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                            {(member.name || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-gray-900">{member.name}</p>
+                            <p className="text-sm text-gray-500">{member.email}</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-semibold text-gray-900">{client.name}</p>
-                          <p className="text-sm text-gray-500">
-                            {client.activities_count} {client.activities_count > 1 ? 'activités' : 'activité'}
+                        <div className="text-right">
+                          <p className="font-bold text-slate-800 text-lg">{member.current_amount.toLocaleString('fr-FR')}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            {objective?.type === 'calls' ? 'appels' : objective?.type === 'meetings' ? 'rdv' : objective?.type === 'leads' ? 'leads' : objective?.type === 'revenue' ? 'MAD' : 'actions'}
                           </p>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {objective.users.map((u) => (
+                    <div key={u.id} className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-slate-50/50 to-white border border-slate-100">
+                      <div className="flex items-center gap-4">
+                        <span className="text-2xl opacity-30">—</span>
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-300 to-gray-400 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                          {(u.name || "U").charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-gray-900">{u.name}</p>
+                          <p className="text-sm text-gray-500">{u.email}</p>
+                        </div>
+                      </div>
                       <div className="text-right">
-                        <p className="font-bold text-emerald-600">{client.activities_count}</p>
+                        <p className="font-bold text-gray-400 text-lg">0</p>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          {objective?.type === 'calls' ? 'appels' : objective?.type === 'meetings' ? 'rdv' : 'actions'}
+                          {objective?.type === 'calls' ? 'appels' : objective?.type === 'meetings' ? 'rdv' : objective?.type === 'leads' ? 'leads' : objective?.type === 'revenue' ? 'MAD' : 'actions'}
                         </p>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Associated Data Modal */}
