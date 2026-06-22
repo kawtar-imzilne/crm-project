@@ -3,6 +3,7 @@ import HelpPage from '../pages/HelpPage';
 import Register from "../pages/Register";
 import Login from "../pages/Login";
 import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import VerifyResetCode from "../pages/VerifyResetCode";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
 import VerifyEmailNotice from "../pages/VerifyEmailNotice";
 import EmailVerified from "../pages/EmailVerified";
@@ -62,6 +63,7 @@ export default function AppRoutes() {
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
+        <Route path="/verify-reset-code" element={<PublicRoute><VerifyResetCode /></PublicRoute>} />
         <Route path="/reset-password" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
         <Route path="/verify-email-notice" element={<PublicRoute><VerifyEmailNotice /></PublicRoute>} />
         <Route path="/verify-email" element={<PublicRoute><EmailVerified /></PublicRoute>} />

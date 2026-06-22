@@ -56,7 +56,7 @@ class TestDataSeeder extends Seeder
         $this->createSubscriptionPlans();
         $this->createProducts();
 
-        $admin = User::where('email', 'kawtarimziln@gmail.com')->first() ?? User::where('role', 'admin')->first();
+        $admin = User::where('role', 'admin')->first();
         $sales = User::where('role', 'sales')->first();
         $support = User::where('role', 'support')->first();
 

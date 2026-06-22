@@ -30,12 +30,20 @@ class DatabaseSeeder extends Seeder
         // ─── Utilisateurs de test ──────────────────────────────────────
         $users = [
             [
-                'email' => 'admin@example.com',
-                'name' => 'Admin User',
-                'nom' => 'Admin',
-                'prenom' => 'User',
-                'password' => bcrypt('password'),
+                'email' => 'kawtarimziln@gmail.com',
+                'name' => 'Kawtar Imziln',
+                'nom' => 'Imziln',
+                'prenom' => 'Kawtar',
+                'password' => bcrypt('password123'),
                 'role' => 'admin',
+            ],
+            [
+                'email' => 'kawtar19a@gmail.com',
+                'name' => 'Kawtar Support',
+                'nom' => 'Support',
+                'prenom' => 'Kawtar',
+                'password' => bcrypt('password123'),
+                'role' => 'support',
             ],
             [
                 'email' => 'sales@example.com',
