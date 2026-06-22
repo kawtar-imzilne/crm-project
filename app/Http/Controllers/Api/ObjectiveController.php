@@ -114,6 +114,7 @@ class ObjectiveController extends Controller
 
             if (!empty($validated['assigned_users'])) {
                 $objective->users()->sync($validated['assigned_users']);
+                $this->objectiveService->notifyAssignedUsers($objective, $validated['assigned_users']);
             }
             $this->objectiveService->refreshObjective($objective);
 
@@ -160,7 +161,13 @@ class ObjectiveController extends Controller
             $objective->update($validated);
 
             if (array_key_exists('assigned_users', $validated)) {
-                $objective->users()->sync($validated['assigned_users']);
+                $oldUserIds = $objective->users()->pluck('users.id')->map(fn($id) => (int) $id)->toArray();
+                $newUserIds = array_map('intval', $validated['assigned_users']);
+                $objective->users()->sync($newUserIds);
+                $addedUserIds = array_diff($newUserIds, $oldUserIds);
+                if (!empty($addedUserIds)) {
+                    $this->objectiveService->notifyAssignedUsers($objective, array_values($addedUserIds));
+                }
             }
             $this->objectiveService->refreshObjective($objective);
 

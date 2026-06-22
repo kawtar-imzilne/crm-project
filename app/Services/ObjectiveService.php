@@ -7,6 +7,7 @@ use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Client;
 use App\Mail\ObjectiveAchievedMail;
+use App\Mail\ObjectiveAssignedMail;
 use App\Events\ObjectiveUpdated;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -181,6 +182,39 @@ class ObjectiveService
         $objectives = Objective::all();
         foreach ($objectives as $objective) {
             $this->refreshObjective($objective);
+        }
+    }
+
+    public function notifyAssignedUsers(Objective $objective, array $userIds): void
+    {
+        $objective->load('creator');
+
+        foreach ($userIds as $userId) {
+            $user = \App\Models\User::find($userId);
+            if (!$user) {
+                continue;
+            }
+
+            try {
+                Mail::to($user->email)->send(
+                    new ObjectiveAssignedMail($objective, $user, $objective->isTeam())
+                );
+            } catch (\Throwable $e) {
+                Log::warning("ObjectiveService@notifyAssignedUsers mail failed for user {$userId}: " . $e->getMessage());
+            }
+
+            try {
+                app(NotificationService::class)->send(
+                    $userId,
+                    'Nouvel objectif assigné',
+                    "L'objectif \"{$objective->title}\" vous a été assigné.",
+                    'objective_assigned',
+                    'Objective',
+                    $objective->id
+                );
+            } catch (\Throwable $e) {
+                Log::warning("ObjectiveService@notifyAssignedUsers notification failed for user {$userId}: " . $e->getMessage());
+            }
         }
     }
 
