@@ -191,7 +191,8 @@ class PipelineController extends Controller
         try {
             $request->validate([
                 'stage_id' => 'required|exists:pipeline_stages,id',
-                'description' => 'nullable|string'
+                'description' => 'nullable|string',
+                'lost_reason' => 'nullable|string|max:1000'
             ]);
 
             DB::beginTransaction();
@@ -250,10 +251,18 @@ class PipelineController extends Controller
             $userName = $user ? ($user->name ?: trim(($user->prenom ?? '') . ' ' . ($user->nom ?? ''))) : 'Système';
             
             // Mettre à jour le lead
-            $lead->update([
+            $updateData = [
                 'status' => $newStatus,
                 'updated_by_id' => $userId
-            ]);
+            ];
+
+            if ($newStatus === 'lost') {
+                $updateData['lost_reason'] = $request->lost_reason;
+            } elseif ($oldStatus === 'lost') {
+                $updateData['lost_reason'] = null;
+            }
+
+            $lead->update($updateData);
 
             if ($newStatus === 'converted') {
                 app(ObjectiveService::class)->refreshObjectivesForLead($lead);

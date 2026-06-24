@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Mail\LeadActivityNotificationMail;
+use App\Mail\LeadActivityCustomerMail;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities - R�cup�rer toutes les activit�s
+     * GET /api/activities - Recuperer toutes les activites
      */
     public function index(Request $request)
     {
@@ -58,7 +59,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * POST /api/activities - Cr�er une activit�
+     * POST /api/activities - Creer une activite
      */
     public function store(Request $request)
     {
@@ -88,7 +89,7 @@ class ActivityController extends Controller
 
         try {
             if ($activity->lead && $activity->lead->contact_email) {
-                Mail::to($activity->lead->contact_email)->queue(new LeadActivityNotificationMail($activity));
+                Mail::to($activity->lead->contact_email)->queue(new LeadActivityCustomerMail($activity));
             }
             if ($activity->assignedTo) {
                 Mail::to($activity->assignedTo->email)->queue(new LeadActivityNotificationMail($activity));
@@ -144,7 +145,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities/pending - T�ches en attente
+     * GET /api/activities/pending - Taches en attente
      */
     public function pending(Request $request)
     {
@@ -170,18 +171,23 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/activities/calendar-events - �v�nements pour calendrier
+     * GET /api/activities/calendar-events - Événements pour calendrier
      */
-    public function calendarEvents()
+    public function calendarEvents(Request $request)
     {
-        $query = LeadActivity::with('lead')
+        $query = LeadActivity::with(['lead', 'user'])
             ->whereNotNull('due_date');
+
+        if ($request->boolean('today')) {
+            $today = now()->startOfDay();
+            $query->whereDate('due_date', $today);
+        }
 
         if (auth()->check() && auth()->user()->role === 'sales') {
             $query->where('user_id', auth()->id());
         }
 
-        $activities = $query->get();
+        $activities = $query->orderBy('due_date', 'asc')->get();
 
         $events = $activities->map(function ($activity) {
             return [
@@ -191,6 +197,7 @@ class ActivityController extends Controller
                 'type' => $activity->type,
                 'status' => $activity->status,
                 'lead_name' => $activity->lead?->name,
+                'user_name' => $activity->user?->name,
                 'backgroundColor' => $this->getEventColor($activity->type),
                 'borderColor' => $this->getEventColor($activity->type),
             ];
@@ -200,7 +207,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * PUT /api/activities/{id}/status - Mettre � jour le statut
+     * PUT /api/activities/{id}/status - Mettre a jour le statut
      */
     public function updateStatus(Request $request, $id)
     {
@@ -228,7 +235,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * DELETE /api/activities/{id} - Supprimer une activit�
+     * DELETE /api/activities/{id} - Supprimer une activite
      */
     public function destroy($id)
     {
@@ -246,7 +253,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * GET /api/leads/{lead}/activities - Activit�s d'un lead sp�cifique
+     * GET /api/leads/{lead}/activities - Activites d'un lead specifique
      */
     public function leadActivities($leadId)
     {
@@ -260,18 +267,34 @@ class ActivityController extends Controller
         return response()->json($activities);
     }
 
+    public function clientActivities($clientId)
+    {
+        $client = \App\Models\Client::with('lead')->findOrFail($clientId);
+
+        if (!$client->lead) {
+            return response()->json([]);
+        }
+
+        $activities = $client->lead->activities()
+            ->with('user')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($activities);
+    }
+
     private function getDefaultSubject($type)
     {
         $subjects = [
-            'call' => 'Appel t�l�phonique',
-            'email' => 'Email envoy�',
-            'meeting' => 'R�union',
+            'call' => 'Appel téléphonique',
+            'email' => 'Email envoyé',
+            'meeting' => 'Réunion',
             'note' => 'Note',
-            'task' => 'T�che',
+            'task' => 'Tâche',
             'reminder' => 'Rappel',
         ];
 
-        return $subjects[$type] ?? 'Activit�';
+        return $subjects[$type] ?? 'Activité';
     }
 
     private function getEventColor($type)

@@ -32,7 +32,7 @@ return [
         'invoices.view', 'invoices.export_pdf',
         'tickets.view', 'tickets.create', 'tickets.reply', 'tickets.edit_status',
         'tickets.export_pdf',
-        'messaging.view', 'messaging.send',
+        'messaging.view', 'messaging.send', 'messaging.conversation_create',
         'notifications.view', 'notifications.mark_read', 'notifications.delete',
         'activities.view', 'activities.create', 'activities.edit_status',
         'calendar.view', 'calendar.create', 'calendar.edit', 'calendar.delete',

@@ -25,7 +25,10 @@ class DatabaseSeeder extends Seeder
             LeadSourceSeeder::class,
             TicketCategorySeeder::class,
             RolePermissionSeeder::class,
+            ObjectiveTypeSeeder::class,
         ]);
+          
+      
 
         // ─── Utilisateurs de test ──────────────────────────────────────
         $users = [

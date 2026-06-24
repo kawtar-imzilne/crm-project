@@ -53,9 +53,9 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
 
     const getPriorityColor = (priority) => {
         const colors = {
-            low: 'bg-green-100 text-green-800',
-            medium: 'bg-yellow-100 text-yellow-800',
-            high: 'bg-red-100 text-red-800'
+            low: { bgColor: 'bg-green-100', textColor: 'text-green-800', darkBgColor: 'dark:bg-green-900/40', darkTextColor: 'dark:text-green-300' },
+            medium: { bgColor: 'bg-yellow-100', textColor: 'text-yellow-800', darkBgColor: 'dark:bg-yellow-900/40', darkTextColor: 'dark:text-yellow-300' },
+            high: { bgColor: 'bg-red-100', textColor: 'text-red-800', darkBgColor: 'dark:bg-red-900/40', darkTextColor: 'dark:text-red-300' }
         };
         return colors[priority] || colors.medium;
     };
@@ -82,7 +82,7 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
         <div
             ref={setNodeRef}
             style={style}
-            className={`rounded-3xl bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md touch-none ${isDragging ? 'opacity-60' : 'opacity-100'} ${isOverlay ? 'pointer-events-none' : 'cursor-pointer'}`}
+            className={`rounded-3xl bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md touch-none dark:bg-slate-800/40 dark:border dark:border-slate-700/50 ${isDragging ? 'opacity-60' : 'opacity-100'} ${isOverlay ? 'pointer-events-none' : 'cursor-pointer'}`}
             onClick={(e) => {
                 if (isDragging) return;
                 navigate(`/leads/${lead.id}`);
@@ -94,22 +94,27 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
                     <div 
                         {...listeners} 
                         {...attributes} 
-                        className="cursor-grab touch-none flex h-9 w-9 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 hover:bg-gray-200"
+                        className="cursor-grab touch-none flex h-9 w-9 items-center justify-center rounded-2xl bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-700/50 dark:text-slate-400 dark:hover:bg-slate-600/50"
                         onMouseDown={(e) => e.stopPropagation()}
                         data-handle
                     >
                         <GripVertical size={16} />
                     </div>
                     <div>
-                        <h4 className="text-sm font-semibold text-gray-900">{lead.name}</h4>
+                        <h4 className="text-sm font-semibold text-gray-900 dark:text-white">{lead.name}</h4>
                         {lead.city && (
-                            <p className="text-xs text-gray-500">{lead.city}</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400">{lead.city}</p>
                         )}
                     </div>
                 </div>
-                <span className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${getPriorityColor(lead.priority)}`}>
-                    {getPriorityText(lead.priority)}
-                </span>
+                                {(() => {
+                    const pc = getPriorityColor(lead.priority);
+                    return (
+                        <span className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${pc.bgColor} ${pc.textColor} ${pc.darkBgColor || ''} ${pc.darkTextColor || ''}`}>
+                            {getPriorityText(lead.priority)}
+                        </span>
+                    );
+                })()}
             </div>
 
             {/* Étiquette d'intérêt - s'affiche automatiquement si présente */}
@@ -122,30 +127,30 @@ const KanbanCard = ({ lead, isOverlay = false }) => {
                 </div>
             )}
 
-            <div className="space-y-2 text-sm text-gray-600">
+            <div className="space-y-2 text-sm text-gray-600 dark:text-slate-300">
                 {lead.contact_name && (
                     <div className="flex items-center gap-2">
-                        <User size={14} className="text-gray-400" />
-                        <span>{lead.contact_name}</span>
+<User size={14} className="text-gray-400 dark:text-slate-500" />
+                         <span>{lead.contact_name}</span>
                     </div>
                 )}
                 {lead.contact_email && (
                     <div className="flex items-center gap-2">
-                        <Mail size={14} className="text-gray-400" />
+                        <Mail size={14} className="text-gray-400 dark:text-slate-500" />
                         <span className="truncate">{lead.contact_email}</span>
                     </div>
                 )}
                 {lead.phone && (
                     <div className="flex items-center gap-2">
-                        <Phone size={14} className="text-gray-400" />
+                        <Phone size={14} className="text-gray-400 dark:text-slate-500" />
                         <span>{lead.phone}</span>
                     </div>
                 )}
             </div>
 
-            <div className="mt-4 border-t border-gray-200 pt-3 text-xs text-gray-500 flex items-center justify-between">
+            <div className="mt-4 border-t border-gray-200 pt-3 text-xs text-gray-500 flex items-center justify-between dark:border-slate-700/50 dark:text-slate-400">
                 <span>{new Date(lead.created_at).toLocaleDateString()}</span>
-                <span className="inline-flex items-center gap-1 text-gray-400">
+                <span className="inline-flex items-center gap-1 text-gray-400 dark:text-slate-500">
                     <Clock size={12} />
                     {t('kanban.updated')}
                 </span>

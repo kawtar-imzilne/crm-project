@@ -74,7 +74,15 @@ export default function Leads() {
       
       const payload = response.data || {};
       const leadsData = Array.isArray(payload.data) ? payload.data : (Array.isArray(payload) ? payload : []);
-      const metaData = payload.meta || {};
+      // Laravel paginate returns meta at root level
+      const metaData = {
+        current_page: payload.current_page,
+        last_page: payload.last_page,
+        per_page: payload.per_page,
+        total: payload.total,
+        from: payload.from,
+        to: payload.to,
+      };
       
       setLeads(leadsData);
       setMeta(metaData);
@@ -266,7 +274,7 @@ export default function Leads() {
           <div className="mb-8 animate-fade-in">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div className="group">
-                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 via-slate-700 to-slate-600 bg-clip-text text-transparent group-hover:bg-gradient-to-l transition-all duration-500">
+                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 via-slate-700 to-slate-600 dark:from-slate-100 dark:via-slate-200 dark:to-slate-300 bg-clip-text text-transparent group-hover:bg-gradient-to-l transition-all duration-500">
                    {t('leads.title')}
                 </h1>
                 <p className="text-gray-500 dark:text-slate-400 mt-1 flex items-center gap-2">
@@ -480,7 +488,7 @@ export default function Leads() {
                             <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">{t('leads.no_leads_hint')}</p>
                           </div>
                           <PermissionGuard action="create">
-                            <button onClick={openAddForm} className="mt-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 transition-colors">
+                            <button onClick={openAddForm} className="mt-2 px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white text-sm rounded-xl hover:bg-blue-700 transition-colors">
                               {t('leads.create_lead')}
                             </button>
                           </PermissionGuard>
@@ -666,23 +674,23 @@ export default function Leads() {
 
       {/* Modal erreurs d'import */}
       {importErrors && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in" onClick={() => setImportErrors(null)}>
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in" onClick={() => setImportErrors(null)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[80vh] overflow-hidden animate-scale-up" onClick={e => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/30">
-                  <AlertTriangle className="w-5 h-5 text-amber-500" />
+                  <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">{t('leads.import_errors_title')} ({importErrors.length})</h3>
               </div>
-              <button onClick={() => setImportErrors(null)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400">
+              <button onClick={() => setImportErrors(null)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto max-h-[60vh] space-y-2 custom-scrollbar">
               {importErrors.map((err, i) => (
                 <div key={i} className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800">
-                  <XCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                  <XCircle className="w-4 h-4 text-red-500 dark:text-red-400 mt-0.5 flex-shrink-0" />
                   <span className="text-sm text-red-700 dark:text-red-300">{err}</span>
                 </div>
               ))}

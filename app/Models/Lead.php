@@ -27,6 +27,7 @@ class Lead extends Model
         'potential_value',
         'created_by_id',
         'updated_by_id',
+        'lost_reason',
     ];
 
     protected $casts = [
@@ -66,6 +67,11 @@ class Lead extends Model
     public function activities()
     {
         return $this->hasMany(LeadActivity::class);
+    }
+
+    public function client()
+    {
+        return $this->hasOne(Client::class);
     }
 
     public function objectives()

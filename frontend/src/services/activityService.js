@@ -51,6 +51,11 @@ export const getLeadActivities = async (leadId) => {
   return response.data;
 };
 
+export const getClientActivities = async (clientId) => {
+  const response = await api.get(`/clients/${clientId}/activities`);
+  return response.data;
+};
+
 export const getPendingTasks = async (filter = 'all') => {
   try {
     const response = await api.get('/activities/pending', { params: { filter } });
@@ -61,9 +66,9 @@ export const getPendingTasks = async (filter = 'all') => {
   }
 };
 
-export const getCalendarEvents = async () => {
+export const getCalendarEvents = async (today = false) => {
   try {
-    const response = await api.get('/activities/calendar-events');
+    const response = await api.get('/activities/calendar-events', { params: { today } });
     return response.data;
   } catch (error) {
     console.error('Error fetching calendar events:', error);

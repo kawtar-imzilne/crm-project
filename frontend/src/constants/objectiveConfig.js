@@ -1,4 +1,4 @@
-import { CircleDollarSign, Users, CalendarDays } from 'lucide-react';
+import { CircleDollarSign, Users, CalendarDays, Phone } from 'lucide-react';
 
 export const OBJECTIVE_TYPES = {
   revenue: {
@@ -52,9 +52,34 @@ export const OBJECTIVE_TYPES = {
     shadow: 'shadow-purple-200',
     bgGradient: 'from-purple-50 to-purple-100/30',
   },
+  calls: {
+    id: 'calls',
+    title: 'Appels',
+    color: '#F59E0B',
+    bgColor: 'rgba(245, 158, 11, 0.12)',
+    textColor: '#B45309',
+    icon: Phone,
+    unit: 'Appels',
+    targetColor: '#F59E0B',
+    realizedColor: '#F59E0B',
+    gradientFrom: '#F59E0B',
+    gradientTo: '#FBBF24',
+    glowColor: 'rgba(245, 158, 11, 0.25)',
+    gradient: 'from-amber-400 to-amber-500',
+    shadow: 'shadow-amber-200',
+    bgGradient: 'from-amber-50 to-amber-100/30',
+  },
 };
 
 export const OBJECTIVE_STATUSES = {
+  pending: {
+    id: 'pending',
+    label: 'En attente',
+    color: 'text-slate-600',
+    bgColor: 'bg-slate-50',
+    borderColor: 'border-slate-200',
+    icon: 'Clock',
+  },
   in_progress: {
     id: 'in_progress',
     label: 'En cours',
@@ -71,13 +96,13 @@ export const OBJECTIVE_STATUSES = {
     borderColor: 'border-emerald-200',
     icon: 'CheckCircle',
   },
-  exceeded: {
-    id: 'exceeded',
-    label: 'Dépassé',
-    color: 'text-purple-600',
-    bgColor: 'bg-purple-50',
-    borderColor: 'border-purple-200',
-    icon: 'Trophy',
+  at_risk: {
+    id: 'at_risk',
+    label: 'À risque',
+    color: 'text-amber-600',
+    bgColor: 'bg-amber-50',
+    borderColor: 'border-amber-200',
+    icon: 'AlertTriangle',
   },
   late: {
     id: 'late',
@@ -113,15 +138,12 @@ export const getObjectiveStatus = (objective) => {
 // Formatter pour afficher les valeurs
 export const formatObjectiveValue = (type, value) => {
   const parsed = Number(value) || 0;
-  const typeConfig = OBJECTIVE_TYPES[type];
-  
-  if (!typeConfig) return String(parsed);
   
   if (type === 'revenue') {
-    return new Intl.NumberFormat('fr-FR').format(parsed) + ' ' + typeConfig.unit;
+    return parsed.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MAD';
   }
   
-  return `${parsed} ${typeConfig.unit}`;
+  return `${Math.round(parsed)}`;
 };
 
 // Calculer le pourcentage de progression

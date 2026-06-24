@@ -158,6 +158,27 @@ class UserController extends Controller
         ]);
     }
 
+    public function messagingUsers()
+    {
+        $users = User::select('id', 'nom', 'prenom', 'email', 'name', 'role', 'avatar_path')
+            ->where('id', '!=', auth()->id())
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => trim(($user->prenom ?? '') . ' ' . ($user->nom ?? '')) ?: $user->name ?: $user->email,
+                    'nom' => $user->nom,
+                    'prenom' => $user->prenom,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'avatar_path' => $user->avatar_path,
+                ];
+            });
+
+        return response()->json(['success' => true, 'data' => $users]);
+    }
+
     public function roles()
     {
         $roles = Role::select('id', 'name', 'label', 'description')->get();

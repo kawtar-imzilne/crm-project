@@ -223,7 +223,7 @@ export default function Subscriptions() {
           <div className="mb-8">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div>
-                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent dark:from-slate-100 dark:to-slate-300">
                   {t('subscriptions.title')}
                 </h1>
                 <p className="text-gray-500 dark:text-slate-400 mt-1">{t('subscriptions.description')}</p>
@@ -257,8 +257,8 @@ export default function Subscriptions() {
                     <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{formatNumber(stats.total)}</p>
                     <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">{t('subscriptions.all_time')}</p>
                   </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <FolderKanban className="w-6 h-6 text-blue-600" />
+                  <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/40 rounded-xl flex items-center justify-center">
+                    <FolderKanban className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                   </div>
                 </div>
               </div>
@@ -267,14 +267,14 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.active_subscriptions')}</p>
-                    <p className="text-3xl font-bold text-emerald-600 mt-1">{formatNumber(stats.active)}</p>
-                    <p className="text-xs text-green-600 mt-2 flex items-center gap-1">
+                    <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{formatNumber(stats.active)}</p>
+                    <p className="text-xs text-green-600 dark:text-green-400 mt-2 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" />
                       {t('subscriptions.current_subs')}
                     </p>
                   </div>
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                  <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </div>
               </div>
@@ -283,14 +283,14 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.pending_subscriptions')}</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">{formatNumber(stats.pending)}</p>
-                    <p className="text-xs text-amber-600 mt-2 flex items-center gap-1">
+                    <p className="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">{formatNumber(stats.pending)}</p>
+                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {t('subscriptions.waiting_activation')}
                     </p>
                   </div>
-                  <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-                    <Clock className="w-6 h-6 text-amber-600" />
+                  <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/40 rounded-xl flex items-center justify-center">
+                    <Clock className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                   </div>
                 </div>
               </div>
@@ -299,14 +299,14 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.expired_subscriptions')}</p>
-                    <p className="text-3xl font-bold text-rose-600 mt-1">{formatNumber(stats.expired)}</p>
-                    <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
+                    <p className="text-3xl font-bold text-rose-600 dark:text-rose-400 mt-1">{formatNumber(stats.expired)}</p>
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-2 flex items-center gap-1">
                       <XCircle className="w-3 h-3" />
                       {t('subscriptions.needs_renewal')}
                     </p>
                   </div>
-                  <div className="w-12 h-12 bg-rose-100 rounded-xl flex items-center justify-center">
-                    <XCircle className="w-6 h-6 text-rose-600" />
+                  <div className="w-12 h-12 bg-rose-100 dark:bg-rose-900/40 rounded-xl flex items-center justify-center">
+                    <XCircle className="w-6 h-6 text-rose-600 dark:text-rose-400" />
                   </div>
                 </div>
               </div>
@@ -320,8 +320,8 @@ export default function Subscriptions() {
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.total_revenue')}</p>
                     <p className="text-3xl font-bold text-gray-800 dark:text-slate-200 mt-1">{formatCurrency(stats.totalRevenue)}</p>
                   </div>
-                  <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-indigo-600" />
+                  <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/40 rounded-xl flex items-center justify-center">
+                    <DollarSign className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
                   </div>
                 </div>
               </div>
@@ -330,11 +330,11 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.monthly_revenue')}</p>
-                    <p className="text-3xl font-bold text-emerald-600 mt-1">{formatCurrency(stats.monthlyRevenue)}</p>
-                    <p className="text-xs text-emerald-600 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3" />MRR</p>
+                    <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{formatCurrency(stats.monthlyRevenue)}</p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3" />MRR</p>
                   </div>
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-emerald-600" />
+                  <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </div>
               </div>
@@ -343,11 +343,11 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.annual_revenue')}</p>
-                    <p className="text-3xl font-bold text-purple-600 mt-1">{formatCurrency(stats.annualRevenue)}</p>
-                    <p className="text-xs text-purple-600 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3" />ARR</p>
+                    <p className="text-3xl font-bold text-purple-600 dark:text-purple-400 mt-1">{formatCurrency(stats.annualRevenue)}</p>
+                    <p className="text-xs text-purple-600 dark:text-purple-400 mt-2 flex items-center gap-1"><TrendingUp className="w-3 h-3" />ARR</p>
                   </div>
-                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-purple-600" />
+                  <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/40 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-purple-600 dark:text-purple-400" />
                   </div>
                 </div>
               </div>
@@ -356,10 +356,10 @@ export default function Subscriptions() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('subscriptions.pending_revenue')}</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">{formatCurrency(stats.pendingRevenue)}</p>
+                    <p className="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">{formatCurrency(stats.pendingRevenue)}</p>
                   </div>
-                  <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-                    <Clock className="w-6 h-6 text-amber-600" />
+                  <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/40 rounded-xl flex items-center justify-center">
+                    <Clock className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                   </div>
                 </div>
               </div>

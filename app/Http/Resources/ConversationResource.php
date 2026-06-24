@@ -10,7 +10,6 @@ class ConversationResource extends JsonResource
     public function toArray(Request $request): array
     {
         $authUser = $request->user();
-        $pivot = $authUser ? $this->allParticipants->find($authUser->id)?->pivot : null;
 
         $data = [
             'id' => $this->id,
@@ -19,17 +18,9 @@ class ConversationResource extends JsonResource
             'created_by' => $this->created_by,
             'is_creator' => $authUser && $this->created_by === $authUser->id,
             'last_message' => $this->whenLoaded('lastMessage', fn() => new MessageResource($this->lastMessage)),
-            'unread_count' => $this->when($pivot, function () use ($authUser, $pivot) {
-                $lastRead = $pivot->last_read_at;
-                $deletedAt = $pivot->deleted_at;
-                return $this->messages()
-                    ->where('sender_id', '!=', $authUser->id)
-                    ->where('created_at', '>', $lastRead ?? '1970-01-01')
-                    ->when($deletedAt, fn($q) => $q->where('created_at', '<=', $deletedAt))
-                    ->count();
-            }, 0),
-            'last_read_at' => $pivot?->last_read_at,
-            'deleted_at' => $pivot?->deleted_at,
+            'unread_count' => (int) ($this->unread_count ?? 0),
+            'last_read_at' => $this->last_read_at,
+            'deleted_at' => $this->deleted_at,
             'created_at' => $this->created_at,
         ];
 

@@ -30,10 +30,10 @@ export default function DashboardLayout() {
 
   if (authLoading) {
     return (
-      <div className="relative flex items-center justify-center h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900">
+      <div className="relative flex items-center justify-center h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900 dark:from-blue-800 dark:via-blue-900 dark:to-indigo-950">
         <div className="flex flex-col items-center gap-4">
           <div className="relative">
-            <div className="w-16 h-16 border-4 border-blue-300 rounded-full animate-spin border-t-blue-600"></div>
+            <div className="w-16 h-16 border-4 border-blue-300 dark:border-blue-700 rounded-full animate-spin border-t-blue-600 dark:border-t-blue-400"></div>
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-8 h-8 bg-gradient-to-r from-blue-400 to-indigo-500 rounded-full animate-pulse"></div>
             </div>

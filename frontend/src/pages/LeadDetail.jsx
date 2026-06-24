@@ -7,7 +7,8 @@ import {
   Building2, Globe, Briefcase, Award,
   X, Download, Share2, Edit3, Trash2,
   Activity, UserPlus, PenTool, Eye, AtSign, Smartphone, Home, Layers, Users,
-  MessageCircle, FileText, CheckCircle, TrendingUp
+  MessageCircle, FileText, CheckCircle, TrendingUp,
+  XCircle
 } from "lucide-react";
 
 export default function LeadDetail({ lead, onClose, onEdit, onDelete, onUpdate }) {
@@ -208,6 +209,19 @@ export default function LeadDetail({ lead, onClose, onEdit, onDelete, onUpdate }
               </div>
             </div>
           </div>
+
+          {/* ========== RAISON DE PERTE ========== */}
+          {lead.status === 'lost' && lead.lost_reason && (
+            <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-lg">
+              <div className="flex items-start gap-3">
+                <XCircle size={18} className="text-rose-500 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-rose-700">Raison de la perte</p>
+                  <p className="text-sm text-rose-600 mt-1">{lead.lost_reason}</p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ========== SECTION ACTIVITÉ RÉCENTE ========== */}
           <div>

@@ -7,6 +7,7 @@ use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Client;
 use App\Mail\ObjectiveAchievedMail;
+use App\Mail\ObjectiveAssignedMail;
 use App\Events\ObjectiveUpdated;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 
 class ObjectiveService
 {
-    public const TYPES = ['revenue', 'leads', 'conversion', 'meetings', 'new_clients', 'calls'];
+    public const TYPES = ['revenue', 'leads', 'meetings', 'calls'];
     public const STATUSES = ['pending', 'in_progress', 'achieved', 'at_risk', 'late'];
 
     public function computeCurrentAmount(Objective $objective): float
@@ -51,32 +52,6 @@ class ObjectiveService
                     $query->whereIn('lead_id', $leadIds);
                 }
                 return (float) $query->count();
-
-            case 'new_clients':
-                $query = Client::whereBetween('created_at', [$startDate, $endDate]);
-                if ($hasLinkedLeads) {
-                    $query->whereIn('lead_id', $leadIds);
-                }
-                return (float) $query->count();
-
-            case 'conversion':
-                if ($hasLinkedLeads) {
-                    $totalLeads = $objective->leads()
-                        ->whereBetween('leads.updated_at', [$startDate, $endDate])
-                        ->count();
-                    if ($totalLeads === 0) return 0;
-                    $convertedLeads = $objective->leads()
-                        ->where('status', 'converted')
-                        ->whereBetween('leads.updated_at', [$startDate, $endDate])
-                        ->count();
-                    return round(($convertedLeads / $totalLeads) * 100, 2);
-                }
-                $totalLeads = Lead::whereBetween('updated_at', [$startDate, $endDate])->count();
-                if ($totalLeads === 0) return 0;
-                $convertedLeads = Lead::where('status', 'converted')
-                    ->whereBetween('updated_at', [$startDate, $endDate])
-                    ->count();
-                return round(($convertedLeads / $totalLeads) * 100, 2);
 
             case 'revenue':
             default:
@@ -184,6 +159,121 @@ class ObjectiveService
         }
     }
 
+    public function notifyAssignedUsers(Objective $objective, array $userIds): void
+    {
+        $objective->load('creator');
+
+        foreach ($userIds as $userId) {
+            $user = \App\Models\User::find($userId);
+            if (!$user) {
+                continue;
+            }
+
+            try {
+                Mail::to($user->email)->send(
+                    new ObjectiveAssignedMail($objective, $user, $objective->isTeam())
+                );
+            } catch (\Throwable $e) {
+                Log::warning("ObjectiveService@notifyAssignedUsers mail failed for user {$userId}: " . $e->getMessage());
+            }
+
+            try {
+                app(NotificationService::class)->send(
+                    $userId,
+                    'Nouvel objectif assigné',
+                    "L'objectif \"{$objective->title}\" vous a été assigné.",
+                    'objective_assigned',
+                    'Objective',
+                    $objective->id
+                );
+            } catch (\Throwable $e) {
+                Log::warning("ObjectiveService@notifyAssignedUsers notification failed for user {$userId}: " . $e->getMessage());
+            }
+        }
+    }
+
+    public function computeMemberContributions(Objective $objective): array
+    {
+        $users = $objective->users;
+        if ($users->isEmpty()) {
+            return [];
+        }
+
+        $startDate = Carbon::parse($objective->start_date)->startOfDay();
+        $endDate = Carbon::parse($objective->end_date)->endOfDay();
+        $targetPerUser = $users->count() > 0
+            ? round((float) $objective->target_amount / $users->count(), 2)
+            : 0;
+
+        $contributions = [];
+
+        foreach ($users as $user) {
+            $currentAmount = $this->computeAmountForUser($objective, $user, $startDate, $endDate);
+            $progress = $targetPerUser > 0
+                ? min(round(($currentAmount / $targetPerUser) * 100, 2), 100)
+                : 0;
+
+            $contributions[] = [
+                'user_id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatar_path' => $user->avatar_path,
+                'current_amount' => (float) $currentAmount,
+                'target_amount' => (float) $targetPerUser,
+                'progress' => (float) $progress,
+            ];
+        }
+
+        usort($contributions, fn($a, $b) => $b['current_amount'] <=> $a['current_amount']);
+
+        return $contributions;
+    }
+
+    private function computeAmountForUser(Objective $objective, $user, Carbon $startDate, Carbon $endDate): float
+    {
+        $leadIds = $objective->leads()->pluck('leads.id');
+        $hasLinkedLeads = $leadIds->isNotEmpty();
+
+        switch ($objective->type) {
+            case 'leads':
+                $query = Lead::where('assigned_to', $user->id)
+                    ->where('status', 'converted')
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'meetings':
+                $query = LeadActivity::where('type', 'meeting')
+                    ->where('assigned_to', $user->id)
+                    ->whereBetween('created_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('lead_id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'calls':
+                $query = LeadActivity::where('type', 'call')
+                    ->where('assigned_to', $user->id)
+                    ->whereBetween('created_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('lead_id', $leadIds);
+                }
+                return (float) $query->count();
+
+            case 'revenue':
+            default:
+                $query = Lead::where('assigned_to', $user->id)
+                    ->where('status', 'converted')
+                    ->whereBetween('updated_at', [$startDate, $endDate]);
+                if ($hasLinkedLeads) {
+                    $query->whereIn('id', $leadIds);
+                }
+                return (float) $query->sum('potential_value');
+        }
+    }
+
     public function refreshObjectivesForLead(Lead $lead): void
     {
         try {
@@ -193,7 +283,7 @@ class ObjectiveService
                 })
                 ->orWhere(function ($subQuery) {
                     $subQuery->whereDoesntHave('leads')
-                        ->whereIn('type', ['revenue', 'leads', 'conversion', 'new_clients', 'meetings', 'calls']);
+                        ->whereIn('type', ['revenue', 'leads', 'meetings', 'calls']);
                 });
             })->get();
 
@@ -290,6 +380,7 @@ class ObjectiveService
             'global_progress' => $globalProgress,
             'summary_by_type' => $summaryByType,
             'top_contributors' => $this->buildTopContributors($filters),
+            'top_clients' => $this->buildTopClients($filters),
             'selected_objective' => $selectedObjective,
         ];
     }
@@ -307,30 +398,33 @@ class ObjectiveService
         $objectiveId = $filters['objective_id'] ?? null;
         $type = $filters['type'] ?? null;
 
+        $hasLinkedLeads = false;
         $objective = null;
         if ($objectiveId) {
             $objective = Objective::find($objectiveId);
             $type = $objective?->type ?? $type;
+            $hasLinkedLeads = $objective ? $objective->leads()->count() > 0 : false;
         }
 
         $type = $type ?? 'revenue';
         $periods = $this->buildPeriods($startDate, $endDate, $granularity);
-        $evolution = [];
 
-        foreach ($periods as $period) {
+        // === PRE-COMPUTE distributed targets using largest-remainder method ===
+        // This ensures sum(period targets) === global target exactly
+        $computedTargets = $this->computePeriodTargets($periods, $objective, $type, $filters);
+
+        $evolution = [];
+        foreach ($periods as $idx => $period) {
             $periodStart = $period['start'];
             $periodEnd = $period['end'];
-            
+            $target = $computedTargets[$idx];
+
             if ($objective) {
-                // ISOLATED SCOPE: استخدام فقط بيانات الـ objective نفسه
-                // بدون خلط مع global stats من باقي النظام
-                $target = (float) $objective->target_amount;
+                // ISOLATED SCOPE: single objective
                 $objectiveLeadCount = $objective->leads()->count();
                 $leadQuery = $objective->leads()->whereBetween('leads.updated_at', [$periodStart, $periodEnd]);
                 $hasLinkedLeads = $objectiveLeadCount > 0;
 
-                // إذا كان الـ objective عنده linked leads، استخدمهم فقط
-                // وإلا، استخدم الـ current_amount المحفوظ في الـ objective (أو 0)
                 if ($hasLinkedLeads) {
                     switch ($objective->type) {
                         case 'leads':
@@ -352,19 +446,6 @@ class ObjectiveService
                             }
                             $realized = $query->count();
                             break;
-                        case 'new_clients':
-                            $leadIds = $leadQuery->pluck('leads.id');
-                            $query = Client::whereBetween('created_at', [$periodStart, $periodEnd]);
-                            if ($leadIds->isNotEmpty()) {
-                                $query->whereIn('lead_id', $leadIds);
-                            }
-                            $realized = $query->count();
-                            break;
-                        case 'conversion':
-                            $totalLeads = $leadQuery->count();
-                            $converted = $leadQuery->where('status', 'converted')->count();
-                            $realized = $totalLeads === 0 ? 0 : round(($converted / $totalLeads) * 100, 2);
-                            break;
                         default:
                             $realized = (float) $leadQuery
                                 ->where('status', 'converted')
@@ -372,18 +453,33 @@ class ObjectiveService
                             break;
                     }
                 } else {
-                    // لا يوجد linked leads: استخدم الـ current_amount فقط بدون global stats
-                    // هذا يضمن عدم تمزيج البيانات
-                    $realized = (float) $objective->current_amount;
+                    // No linked leads: calculate real historical data from global scope
+                    switch ($objective->type) {
+                        case 'leads':
+                            $realized = Lead::where('status', 'converted')
+                                ->whereBetween('updated_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'meetings':
+                            $realized = LeadActivity::where('type', 'meeting')
+                                ->whereBetween('created_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        case 'calls':
+                            $realized = LeadActivity::where('type', 'call')
+                                ->whereBetween('created_at', [$periodStart, $periodEnd])->count();
+                            break;
+                        default:
+                            $realized = (float) Lead::where('status', 'converted')
+                                ->whereBetween('updated_at', [$periodStart, $periodEnd])->sum('potential_value');
+                            break;
+                    }
                 }
             } else {
-                // Global view: حساب من جميع objectives من نفس النوع
-                $objectives = Objective::where('type', $type)
+                // Global view: sum distributed targets of all active objectives of same type
+                $activeObjectives = Objective::where('type', $type)
                     ->where(function ($query) use ($periodStart, $periodEnd) {
                         $query->where('start_date', '<=', $periodEnd)
                             ->where('end_date', '>=', $periodStart);
                     })->get();
-                $target = $objectives->sum('target_amount');
 
                 switch ($type) {
                     case 'leads':
@@ -401,16 +497,6 @@ class ObjectiveService
                             ->whereBetween('created_at', [$periodStart, $periodEnd])
                             ->count();
                         break;
-                    case 'new_clients':
-                        $realized = Client::whereBetween('created_at', [$periodStart, $periodEnd])->count();
-                        break;
-                    case 'conversion':
-                        $totalLeads = Lead::whereBetween('updated_at', [$periodStart, $periodEnd])->count();
-                        $converted = Lead::where('status', 'converted')
-                            ->whereBetween('updated_at', [$periodStart, $periodEnd])
-                            ->count();
-                        $realized = $totalLeads === 0 ? 0 : round(($converted / $totalLeads) * 100, 2);
-                        break;
                     default:
                         $realized = (float) Lead::where('status', 'converted')
                             ->whereBetween('updated_at', [$periodStart, $periodEnd])
@@ -419,17 +505,32 @@ class ObjectiveService
                 }
             }
 
+            // Progress: cap at 100%, track overflow
+            $overflow = 0;
+            if ($target > 0 && $realized > $target) {
+                $overflow = round($realized - $target, 2);
+                $progress = 100.0;
+            } elseif ($target > 0) {
+                $progress = min(round(($realized / $target) * 100, 2), 100);
+            } else {
+                $progress = 0;
+            }
+
             $evolution[] = [
                 'period' => $period['label'],
                 'start_date' => $periodStart->toDateString(),
                 'end_date' => $periodEnd->toDateString(),
                 'target' => (float) $target,
                 'realized' => (float) $realized,
-                'progress' => $target > 0 ? min(round(($realized / $target) * 100, 2), 100) : 0,
+                'progress' => (float) $progress,
+                'overflow' => (float) $overflow,
             ];
         }
 
-        return $evolution;
+        return [
+            'evolution' => $evolution,
+            'has_linked_leads' => $hasLinkedLeads,
+        ];
     }
 
     private function buildPeriods(Carbon $startDate, Carbon $endDate, string $granularity): array
@@ -481,6 +582,104 @@ class ObjectiveService
         return $periods;
     }
 
+    private function computePeriodTargets(
+        array $periods,
+        ?Objective $objective,
+        string $type,
+        array $filters = []
+    ): array {
+        $n = count($periods);
+        $targets = array_fill(0, $n, 0.0);
+
+        if ($objective) {
+            // ISOLATED: distribute single objective's target
+            $objStart = Carbon::parse($objective->start_date);
+            $objEnd = Carbon::parse($objective->end_date);
+            $targets = $this->distributeTargetLargestRemainder(
+                (float) $objective->target_amount,
+                $objStart, $objEnd,
+                $periods
+            );
+        } else {
+            // GLOBAL: distribute sum of all active objectives of same type
+            $globalTarget = 0;
+            $allObjectives = Objective::where('type', $type)->get();
+            if ($allObjectives->isEmpty()) {
+                return $targets;
+            }
+            // Use the combined date range of all objectives
+            $earliestStart = $allObjectives->min('start_date');
+            $latestEnd = $allObjectives->max('end_date');
+            $globalTarget = (float) $allObjectives->sum('target_amount');
+            $targets = $this->distributeTargetLargestRemainder(
+                $globalTarget,
+                Carbon::parse($earliestStart),
+                Carbon::parse($latestEnd),
+                $periods
+            );
+        }
+
+        return $targets;
+    }
+
+    private function distributeTargetLargestRemainder(
+        float $totalTarget,
+        Carbon $objStart,
+        Carbon $objEnd,
+        array $periods
+    ): array {
+        $n = count($periods);
+        $targets = [];
+        $totalDays = max($objStart->diffInDays($objEnd) + 1, 1);
+
+        // Step 1: compute exact fractional targets
+        $exactTargets = [];
+        for ($i = 0; $i < $n; $i++) {
+            $pStart = $periods[$i]['start'];
+            $pEnd = $periods[$i]['end'];
+            $overlapStart = $pStart->gt($objStart) ? $pStart : $objStart;
+            $overlapEnd = $pEnd->lt($objEnd) ? $pEnd : $objEnd;
+
+            if ($overlapStart->gt($overlapEnd)) {
+                $exactTargets[] = 0.0;
+            } else {
+                $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+                $exactTargets[] = ($overlapDays / $totalDays) * $totalTarget;
+            }
+        }
+
+        // Step 2: largest-remainder method — ensures sum of rounded === totalTarget
+        $floors = [];
+        $remainders = [];
+        $floorSum = 0;
+
+        for ($i = 0; $i < $n; $i++) {
+            $floors[$i] = (int) floor($exactTargets[$i]);
+            $remainders[$i] = $exactTargets[$i] - $floors[$i];
+            $floorSum += $floors[$i];
+        }
+
+        // Initialize targets with floor values
+        for ($i = 0; $i < $n; $i++) {
+            $targets[$i] = (float) $floors[$i];
+        }
+
+        // Step 3: distribute remaining units to periods with largest fractional parts
+        $remaining = (int) round($totalTarget) - $floorSum;
+        $indices = range(0, $n - 1);
+        // Sort by descending remainder (largest fractional part gets +1 first)
+        usort($indices, function ($a, $b) use ($remainders) {
+            if ($remainders[$a] == $remainders[$b]) return 0;
+            return $remainders[$a] > $remainders[$b] ? -1 : 1;
+        });
+
+        for ($i = 0; $i < $remaining && $i < $n; $i++) {
+            $targets[$indices[$i]] += 1.0;
+        }
+
+        return $targets;
+    }
+
     private function buildTopContributors(array $filters = [], int $limit = 5): array
     {
         $startDate = !empty($filters['start_date'])
@@ -516,5 +715,55 @@ class ObjectiveService
                 ];
             })
             ->toArray();
+    }
+
+    private function buildTopClients(array $filters = [], int $limit = 5): array
+    {
+        $startDate = !empty($filters['start_date'])
+            ? Carbon::parse($filters['start_date'])->startOfDay()
+            : Carbon::now()->subMonth()->startOfDay();
+        $endDate = !empty($filters['end_date'])
+            ? Carbon::parse($filters['end_date'])->endOfDay()
+            : Carbon::now()->endOfDay();
+
+        $objectiveType = $filters['type'] ?? null;
+        $activityType = null;
+        if ($objectiveType === 'calls') $activityType = 'call';
+        elseif ($objectiveType === 'meetings') $activityType = 'meeting';
+
+        $leadQuery = Lead::query()
+            ->whereHas('client')
+            ->whereBetween('created_at', [$startDate, $endDate]);
+
+        if (!empty($filters['objective_id'])) {
+            $leadQuery->whereHas('objectives', function ($q) use ($filters) {
+                $q->where('objectives.id', $filters['objective_id']);
+            });
+        }
+
+        $leads = $leadQuery->with(['client', 'activities' => function ($q) use ($activityType, $startDate, $endDate) {
+            $q->whereBetween('created_at', [$startDate, $endDate]);
+            if ($activityType) {
+                $q->where('type', $activityType);
+            }
+        }])->get();
+
+        $clientStats = [];
+        foreach ($leads as $lead) {
+            if (!$lead->client) continue;
+            $clientId = $lead->client->id;
+            if (!isset($clientStats[$clientId])) {
+                $clientStats[$clientId] = [
+                    'id' => $lead->client->id,
+                    'name' => $lead->client->name,
+                    'activities_count' => 0,
+                ];
+            }
+            $clientStats[$clientId]['activities_count'] += $lead->activities->count();
+        }
+
+        usort($clientStats, fn($a, $b) => $b['activities_count'] <=> $a['activities_count']);
+
+        return array_values(array_slice($clientStats, 0, $limit));
     }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useSettings } from "../../context/SettingsContext";
-import ClientDetail from "./ClientDetails";
 import ClientForm from "./ClientForm";
 import api from "../../services/api";
 import PermissionGuard from "../../components/PermissionGuard";
@@ -15,13 +15,13 @@ import {
 
 export default function Clients() {
   const { t } = useSettings();
+  const navigate = useNavigate();
   const [clients, setClients] = useState([]);
   const [filters, setFilters] = useState({ city: "", category_id: "", status: "", priority: "" });
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
-  const [selectedClient, setSelectedClient] = useState(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({});
   const [stats, setStats] = useState({ total: 0, converted: 0, inProgress: 0, highPriority: 0 });
@@ -40,16 +40,16 @@ export default function Clients() {
   // Fonction pour obtenir la couleur et l'icône selon la catégorie
   const getCategoryStyle = (categoryName) => {
     const categories = {
-      'Entreprise': { color: 'blue', bg: 'bg-blue-100', text: 'text-blue-700', icon: Briefcase, gradient: 'from-blue-500 to-blue-600' },
-      'PME': { color: 'cyan', bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Building2, gradient: 'from-cyan-500 to-cyan-600' },
-      'Startup': { color: 'purple', bg: 'bg-purple-100', text: 'text-purple-700', icon: Zap, gradient: 'from-purple-500 to-purple-600' },
-      'Grande Entreprise': { color: 'indigo', bg: 'bg-indigo-100', text: 'text-indigo-700', icon: Award, gradient: 'from-indigo-500 to-indigo-600' },
-      'Commerce': { color: 'green', bg: 'bg-green-100', text: 'text-green-700', icon: ShoppingBag, gradient: 'from-green-500 to-green-600' },
-      'Immobilier': { color: 'orange', bg: 'bg-orange-100', text: 'text-orange-700', icon: Home, gradient: 'from-orange-500 to-orange-600' },
-      'Automobile': { color: 'red', bg: 'bg-red-100', text: 'text-red-700', icon: Car, gradient: 'from-red-500 to-red-600' },
-      'Restaurant': { color: 'amber', bg: 'bg-amber-100', text: 'text-amber-700', icon: Utensils, gradient: 'from-amber-500 to-amber-600' },
-      'Santé': { color: 'emerald', bg: 'bg-emerald-100', text: 'text-emerald-700', icon: Heart, gradient: 'from-emerald-500 to-emerald-600' },
-      'Par défaut': { color: 'gray', bg: 'bg-gray-100', text: 'text-gray-700', icon: Star, gradient: 'from-gray-500 to-gray-600' }
+      'Entreprise': { color: 'blue', bg: 'bg-blue-100', text: 'text-blue-700', icon: Briefcase, gradient: 'from-blue-500 to-blue-600', darkBg: 'dark:bg-blue-900/40', darkText: 'dark:text-blue-300', darkRing: 'dark:ring-blue-700/50' },
+      'PME': { color: 'cyan', bg: 'bg-cyan-100', text: 'text-cyan-700', icon: Building2, gradient: 'from-cyan-500 to-cyan-600', darkBg: 'dark:bg-cyan-900/40', darkText: 'dark:text-cyan-300', darkRing: 'dark:ring-cyan-700/50' },
+      'Startup': { color: 'purple', bg: 'bg-purple-100', text: 'text-purple-700', icon: Zap, gradient: 'from-purple-500 to-purple-600', darkBg: 'dark:bg-purple-900/40', darkText: 'dark:text-purple-300', darkRing: 'dark:ring-purple-700/50' },
+      'Grande Entreprise': { color: 'indigo', bg: 'bg-indigo-100', text: 'text-indigo-700', icon: Award, gradient: 'from-indigo-500 to-indigo-600', darkBg: 'dark:bg-indigo-900/40', darkText: 'dark:text-indigo-300', darkRing: 'dark:ring-indigo-700/50' },
+      'Commerce': { color: 'green', bg: 'bg-green-100', text: 'text-green-700', icon: ShoppingBag, gradient: 'from-green-500 to-green-600', darkBg: 'dark:bg-green-900/40', darkText: 'dark:text-green-300', darkRing: 'dark:ring-green-700/50' },
+      'Immobilier': { color: 'orange', bg: 'bg-orange-100', text: 'text-orange-700', icon: Home, gradient: 'from-orange-500 to-orange-600', darkBg: 'dark:bg-orange-900/40', darkText: 'dark:text-orange-300', darkRing: 'dark:ring-orange-700/50' },
+      'Automobile': { color: 'red', bg: 'bg-red-100', text: 'text-red-700', icon: Car, gradient: 'from-red-500 to-red-600', darkBg: 'dark:bg-red-900/40', darkText: 'dark:text-red-300', darkRing: 'dark:ring-red-700/50' },
+      'Restaurant': { color: 'amber', bg: 'bg-amber-100', text: 'text-amber-700', icon: Utensils, gradient: 'from-amber-500 to-amber-600', darkBg: 'dark:bg-amber-900/40', darkText: 'dark:text-amber-300', darkRing: 'dark:ring-amber-700/50' },
+      'Santé': { color: 'emerald', bg: 'bg-emerald-100', text: 'text-emerald-700', icon: Heart, gradient: 'from-emerald-500 to-emerald-600', darkBg: 'dark:bg-emerald-900/40', darkText: 'dark:text-emerald-300', darkRing: 'dark:ring-emerald-700/50' },
+      'Par défaut': { color: 'gray', bg: 'bg-gray-100', text: 'text-gray-700', icon: Star, gradient: 'from-gray-500 to-gray-600', darkBg: 'dark:bg-gray-800/40', darkText: 'dark:text-gray-300', darkRing: 'dark:ring-gray-700/50' }
     };
     return categories[categoryName] || categories['Par défaut'];
   };
@@ -57,32 +57,32 @@ export default function Clients() {
   // Fonction pour obtenir une couleur aléatoire mais cohérente pour les icônes clients
   const getClientIconColor = (id) => {
     const colors = [
-      { bg: 'from-blue-100 to-blue-50', icon: 'text-blue-600', gradient: 'from-blue-500 to-blue-600' },
-      { bg: 'from-purple-100 to-purple-50', icon: 'text-purple-600', gradient: 'from-purple-500 to-purple-600' },
-      { bg: 'from-green-100 to-green-50', icon: 'text-green-600', gradient: 'from-green-500 to-green-600' },
-      { bg: 'from-orange-100 to-orange-50', icon: 'text-orange-600', gradient: 'from-orange-500 to-orange-600' },
-      { bg: 'from-pink-100 to-pink-50', icon: 'text-pink-600', gradient: 'from-pink-500 to-pink-600' },
-      { bg: 'from-indigo-100 to-indigo-50', icon: 'text-indigo-600', gradient: 'from-indigo-500 to-indigo-600' },
+      { bg: 'from-blue-100 to-blue-50', icon: 'text-blue-600', gradient: 'from-blue-500 to-blue-600', darkBg: 'dark:from-blue-900/40 dark:to-blue-900/20', darkIcon: 'dark:text-blue-400' },
+      { bg: 'from-purple-100 to-purple-50', icon: 'text-purple-600', gradient: 'from-purple-500 to-purple-600', darkBg: 'dark:from-purple-900/40 dark:to-purple-900/20', darkIcon: 'dark:text-purple-400' },
+      { bg: 'from-green-100 to-green-50', icon: 'text-green-600', gradient: 'from-green-500 to-green-600', darkBg: 'dark:from-green-900/40 dark:to-green-900/20', darkIcon: 'dark:text-green-400' },
+      { bg: 'from-orange-100 to-orange-50', icon: 'text-orange-600', gradient: 'from-orange-500 to-orange-600', darkBg: 'dark:from-orange-900/40 dark:to-orange-900/20', darkIcon: 'dark:text-orange-400' },
+      { bg: 'from-pink-100 to-pink-50', icon: 'text-pink-600', gradient: 'from-pink-500 to-pink-600', darkBg: 'dark:from-pink-900/40 dark:to-pink-900/20', darkIcon: 'dark:text-pink-400' },
+      { bg: 'from-indigo-100 to-indigo-50', icon: 'text-indigo-600', gradient: 'from-indigo-500 to-indigo-600', darkBg: 'dark:from-indigo-900/40 dark:to-indigo-900/20', darkIcon: 'dark:text-indigo-400' },
     ];
     return colors[id % colors.length];
   };
 
   const getStatusStyle = (status) => {
     const config = {
-      converted: { labelKey: 'status.converted', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200', dot: 'bg-emerald-500' },
-      in_progress: { labelKey: 'status.in_progress', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500' },
+      converted: { labelKey: 'status.converted', bg: 'bg-emerald-50', text: 'text-emerald-700', ring: 'ring-emerald-200', dot: 'bg-emerald-500', darkBg: 'dark:bg-emerald-900/40', darkText: 'dark:text-emerald-300', darkRing: 'dark:ring-emerald-700' },
+      in_progress: { labelKey: 'status.in_progress', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500', darkBg: 'dark:bg-amber-900/40', darkText: 'dark:text-amber-300', darkRing: 'dark:ring-amber-700' },
     };
-    const match = config[status] || { labelKey: null, bg: 'bg-gray-50', text: 'text-gray-600', ring: 'ring-gray-200', dot: 'bg-gray-400' };
+    const match = config[status] || { labelKey: null, bg: 'bg-gray-50', text: 'text-gray-600', ring: 'ring-gray-200', dot: 'bg-gray-400', darkBg: 'dark:bg-gray-800/40', darkText: 'dark:text-gray-300', darkRing: 'dark:ring-gray-700' };
     return { ...match, label: match.labelKey ? t(match.labelKey) : (status || '-') };
   };
 
   const getPriorityStyle = (priority) => {
     const config = {
-      low: { labelKey: 'priority.low', bg: 'bg-slate-50', text: 'text-slate-600', ring: 'ring-slate-200', dot: 'bg-slate-400' },
-      medium: { labelKey: 'priority.medium', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500' },
-      high: { labelKey: 'priority.high', bg: 'bg-red-50', text: 'text-red-700', ring: 'ring-red-200', dot: 'bg-red-500' },
+      low: { labelKey: 'priority.low', bg: 'bg-slate-50', text: 'text-slate-600', ring: 'ring-slate-200', dot: 'bg-slate-400', darkBg: 'dark:bg-slate-800/40', darkText: 'dark:text-slate-300', darkRing: 'dark:ring-slate-700' },
+      medium: { labelKey: 'priority.medium', bg: 'bg-amber-50', text: 'text-amber-700', ring: 'ring-amber-200', dot: 'bg-amber-500', darkBg: 'dark:bg-amber-900/40', darkText: 'dark:text-amber-300', darkRing: 'dark:ring-amber-700' },
+      high: { labelKey: 'priority.high', bg: 'bg-red-50', text: 'text-red-700', ring: 'ring-red-200', dot: 'bg-red-500', darkBg: 'dark:bg-red-900/40', darkText: 'dark:text-red-300', darkRing: 'dark:ring-red-700' },
     };
-    const match = config[priority] || { labelKey: null, bg: 'bg-gray-50', text: 'text-gray-600', ring: 'ring-gray-200', dot: 'bg-gray-400' };
+    const match = config[priority] || { labelKey: null, bg: 'bg-gray-50', text: 'text-gray-600', ring: 'ring-gray-200', dot: 'bg-gray-400', darkBg: 'dark:bg-gray-800/40', darkText: 'dark:text-gray-300', darkRing: 'dark:ring-gray-700' };
     return { ...match, label: match.labelKey ? t(match.labelKey) : (priority || '-') };
   };
 
@@ -97,8 +97,17 @@ export default function Clients() {
         ...(filters.priority && { priority: filters.priority }),
       };
       const response = await api.get("/clients", { params });
-      const clientsData = response.data.data || [];
-      const metaData = response.data.meta || {};
+      const payload = response.data || {};
+      const clientsData = payload.data || [];
+      // Laravel paginate returns meta at root level
+      const metaData = {
+        current_page: payload.current_page,
+        last_page: payload.last_page,
+        per_page: payload.per_page,
+        total: payload.total,
+        from: payload.from,
+        to: payload.to,
+      };
       setClients(clientsData);
       setMeta(metaData);
 
@@ -270,7 +279,7 @@ export default function Clients() {
           <div className="mb-8">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
               <div>
-                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent dark:from-slate-100 dark:to-slate-300">
                   {t('clients.title')}
                 </h1>
                 <p className="text-gray-500 dark:text-slate-400 mt-1">{t('clients.description')}</p>
@@ -341,8 +350,8 @@ export default function Clients() {
                       {stats.total > 0 ? `${stats.total} ${t('common.total').toLowerCase()}` : t('clients.no_clients')}
                     </p>
                   </div>
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <Users className="w-6 h-6 text-blue-600" />
+                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center dark:bg-blue-900/40">
+                    <Users className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                   </div>
                 </div>
               </div>
@@ -351,11 +360,11 @@ export default function Clients() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('clients.converted')}</p>
-                    <p className="text-3xl font-bold text-emerald-600 mt-1">{stats.converted}</p>
+                    <p className="text-3xl font-bold text-emerald-600 mt-1 dark:text-emerald-400">{stats.converted}</p>
                     <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">{t('clients.converted_desc')}</p>
                   </div>
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <CheckCircle className="w-6 h-6 text-emerald-600" />
+                  <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center dark:bg-emerald-900/40">
+                    <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </div>
               </div>
@@ -364,11 +373,11 @@ export default function Clients() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('clients.in_progress')}</p>
-                    <p className="text-3xl font-bold text-amber-600 mt-1">{stats.inProgress}</p>
+                    <p className="text-3xl font-bold text-amber-600 mt-1 dark:text-amber-400">{stats.inProgress}</p>
                     <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">{t('clients.in_progress_desc')}</p>
                   </div>
-                  <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-                    <Target className="w-6 h-6 text-amber-600" />
+                  <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center dark:bg-amber-900/40">
+                    <Target className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                   </div>
                 </div>
               </div>
@@ -377,11 +386,11 @@ export default function Clients() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">{t('clients.high_priority')}</p>
-                    <p className="text-3xl font-bold text-red-600 mt-1">{stats.highPriority}</p>
+                    <p className="text-3xl font-bold text-red-600 mt-1 dark:text-red-400">{stats.highPriority}</p>
                     <p className="text-xs text-gray-500 dark:text-slate-400 mt-2">{t('clients.high_priority_desc')}</p>
                   </div>
-                  <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
-                    <AlertCircle className="w-6 h-6 text-red-600" />
+                  <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center dark:bg-red-900/40">
+                    <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
                   </div>
                 </div>
               </div>
@@ -523,12 +532,12 @@ export default function Clients() {
                       const CategoryIcon = categoryStyle.icon;
                       
                       return (
-                        <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => setSelectedClient(client)}>
+                        <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors duration-150 group cursor-pointer" onClick={() => navigate(`/clients/${client.id}`)}>
                           {/* Colonne Client avec icône colorée */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
-                              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${iconColor.bg} flex items-center justify-center shadow-sm`}>
-                                <Building2 className={`w-5 h-5 ${iconColor.icon}`} />
+                              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${iconColor.bg} ${iconColor.darkBg || ''} flex items-center justify-center shadow-sm`}>
+                                <Building2 className={`w-5 h-5 ${iconColor.icon} ${iconColor.darkIcon || ''}`} />
                               </div>
                               <div>
                                 <p className="text-sm font-semibold text-gray-800 dark:text-slate-200">{client.name}</p>
@@ -573,7 +582,7 @@ export default function Clients() {
                             {(() => {
                               const statusStyle = getStatusStyle(client.status);
                               return (
-                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${statusStyle.bg} ${statusStyle.text} ring-1 ${statusStyle.ring}`}>
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${statusStyle.bg} ${statusStyle.text} ring-1 ${statusStyle.ring} ${statusStyle.darkBg || ''} ${statusStyle.darkText || ''} ${statusStyle.darkRing || ''}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`}></span>
                                   {statusStyle.label}
                                 </span>
@@ -584,7 +593,7 @@ export default function Clients() {
                             {(() => {
                               const priorityStyle = getPriorityStyle(client.priority);
                               return (
-                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${priorityStyle.bg} ${priorityStyle.text} ring-1 ${priorityStyle.ring}`}>
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${priorityStyle.bg} ${priorityStyle.text} ring-1 ${priorityStyle.ring} ${priorityStyle.darkBg || ''} ${priorityStyle.darkText || ''} ${priorityStyle.darkRing || ''}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${priorityStyle.dot}`}></span>
                                   {priorityStyle.label}
                                 </span>
@@ -596,15 +605,15 @@ export default function Clients() {
                           <td className="px-6 py-4">
                             {client.category?.name ? (
                               <div className="inline-flex items-center gap-2">
-                                <div className={`p-1.5 rounded-lg ${categoryStyle.bg}`}>
-                                  <CategoryIcon className={`w-3.5 h-3.5 ${categoryStyle.text}`} />
+                                <div className={`p-1.5 rounded-lg ${categoryStyle.bg} ${categoryStyle.darkBg || ''}`}>
+                                  <CategoryIcon className={`w-3.5 h-3.5 ${categoryStyle.text} ${categoryStyle.darkText || ''}`} />
                                 </div>
-                                <span className={`inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold ${categoryStyle.bg} ${categoryStyle.text} ring-1 ring-inset ring-current/20`}>
+                                <span className={`inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold ${categoryStyle.bg} ${categoryStyle.text} ring-1 ring-inset ring-current/20 ${categoryStyle.darkBg || ''} ${categoryStyle.darkText || ''} ${categoryStyle.darkRing || ''}`}>
                                   {client.category.name}
                                 </span>
                               </div>
                             ) : (
-                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-100 text-gray-500">
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-100 text-gray-500 dark:bg-slate-800/40 dark:text-slate-400">
                                 {t('clients.not_categorized')}
                               </span>
                             )}
@@ -632,7 +641,7 @@ export default function Clients() {
                           <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={(e) => { e.stopPropagation(); setSelectedClient(client); }}
+                                onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}`); }}
                                 className="p-2 rounded-xl text-gray-400 dark:text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200 group/btn"
                                 title={t('clients.view_details')}
                               >
@@ -702,13 +711,6 @@ export default function Clients() {
           client={editingClient}
           onCancel={() => setShowForm(false)}
           onSuccess={fetchClients}
-        />
-      )}
-      {selectedClient && (
-        <ClientDetail
-          client={selectedClient}
-          onClose={() => setSelectedClient(null)}
-          onRefresh={fetchClients}
         />
       )}
       

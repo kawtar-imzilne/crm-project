@@ -10,3 +10,11 @@ Broadcast::channel('conversations.{conversationId}', function ($user, $conversat
 Broadcast::channel('user.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
 });
+
+Broadcast::channel('online-global', function ($user) {
+    return [
+        'id' => $user->id,
+        'name' => $user->name,
+        'is_online' => $user->is_online,
+    ];
+});

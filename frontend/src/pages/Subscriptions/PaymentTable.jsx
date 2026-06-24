@@ -60,40 +60,40 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+    <div className="bg-white dark:bg-slate-800/40 rounded-2xl border border-gray-200 dark:border-slate-700/50 overflow-hidden">
+      <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-700/30 bg-gray-50/50 dark:bg-slate-800/30 flex items-center justify-between">
         <div>
-          <p className="text-sm text-gray-500">{t('subscriptions.payment_table')}</p>
-          <p className="text-lg font-semibold text-gray-900">{t('subscriptions.payment_history_table')}</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400">{t('subscriptions.payment_table')}</p>
+          <p className="text-lg font-semibold text-gray-900 dark:text-white">{t('subscriptions.payment_history_table')}</p>
         </div>
-        <span className="text-sm text-gray-500">{payments.length} {payments.length > 1 ? 'paiements' : 'paiement'}</span>
+        <span className="text-sm text-gray-500 dark:text-slate-400">{payments.length} {payments.length > 1 ? 'paiements' : 'paiement'}</span>
       </div>
       {error && (
-        <div className="mx-6 mt-4 px-4 py-2 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
+        <div className="mx-6 mt-4 px-4 py-2 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-900/30 text-rose-700 dark:text-rose-400 text-sm rounded-lg">
           {error}
         </div>
       )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1100px] text-left">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-700">
             <tr>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">N° Paiement</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.client_column')}</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Abonnement</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.amount_column')}</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.method_column')}</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('payments.date_column')}</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('common.status')}</th>
-              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Notes</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">N° Paiement</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('payments.client_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Abonnement</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('payments.amount_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('payments.method_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('payments.date_column')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{t('common.status')}</th>
+              <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Notes</th>
               {(can(user, 'edit') || user?.role === 'admin') && (
-                <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
+                <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Actions</th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-gray-100 dark:divide-slate-700/30">
             {loading ? (
               <tr>
-                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500">
+                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500 dark:text-slate-400">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
                     {t('payments.loading')}
@@ -102,7 +102,7 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
               </tr>
             ) : payments.length === 0 ? (
               <tr>
-                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500">{t('payments.no_payments')}</td>
+                <td colSpan="9" className="px-6 py-16 text-center text-sm text-gray-500 dark:text-slate-400">{t('payments.no_payments')}</td>
               </tr>
             ) : (
               payments.map((payment) => {
@@ -113,8 +113,8 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
                 const canChangeStatus = (can(user, 'edit') || user?.role === 'admin') && transitions.length > 0;
 
                 return (
-                  <tr key={payment.id} className="hover:bg-gray-50/50 transition-colors duration-150">
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                  <tr key={payment.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/20 transition-colors duration-150">
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
                       <button
                         onClick={() => onView?.(payment)}
                         className="text-indigo-600 hover:text-indigo-800 hover:underline font-medium"
@@ -122,20 +122,20 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
                         {payment.payment_number || `#${payment.id}`}
                       </button>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{payment.invoice?.client?.name || payment.client?.name || '—'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-300">{payment.invoice?.client?.name || payment.client?.name || '—'}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">
                       {payment.subscription?.id ? `#${payment.subscription.id}` : payment.invoice?.subscription_id ? `#${payment.invoice.subscription_id}` : '—'}
                     </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(payment.amount)}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">
+                    <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white">{formatCurrency(payment.amount)}</td>
+                    <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-300">
                       <div className="flex items-center gap-2">
-                        <span className="w-7 h-7 rounded-full bg-gray-100 grid place-items-center text-gray-600">
+                        <span className="w-7 h-7 rounded-full bg-gray-100 dark:bg-slate-700 grid place-items-center text-gray-600 dark:text-slate-400">
                           <Icon className="w-3.5 h-3.5" />
                         </span>
                         {method.label}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{formatDate(payment.payment_date)}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">{formatDate(payment.payment_date)}</td>
                     <td className="px-6 py-4">
                       {canChangeStatus ? (
                         <div className="relative group">
@@ -144,7 +144,7 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
                             {status.label}
                             <ArrowRight className="w-3 h-3 opacity-50" />
                           </span>
-                          <div className="absolute top-full left-0 mt-1 z-10 hidden group-hover:block bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[140px]">
+                          <div className="absolute top-full left-0 mt-1 z-10 hidden group-hover:block bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg py-1 min-w-[140px]">
                             {transitions.map((target) => {
                               const targetCfg = STATUS_CONFIG[target] || STATUS_CONFIG.pending;
                               return (
@@ -152,7 +152,7 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
                                   key={target}
                                   onClick={() => handleStatusChange(payment.id, target)}
                                   disabled={changingStatus === payment.id}
-                                  className={`w-full text-left px-3 py-2 text-xs font-medium hover:bg-gray-50 flex items-center gap-2 ${targetCfg.text}`}
+                                  className={`w-full text-left px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:hover:bg-slate-700/30 flex items-center gap-2 ${targetCfg.text}`}
                                 >
                                   {getStatusIcon(target)}
                                   Marquer {targetCfg.label.toLowerCase()}
@@ -168,7 +168,7 @@ export default function PaymentTable({ payments, loading, onRefresh, onView }) {
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 max-w-[200px] truncate">{payment.notes || '—'}</td>
+                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400 max-w-[200px] truncate">{payment.notes || '—'}</td>
                     {(can(user, 'edit') || user?.role === 'admin') && (
                       <td className="px-6 py-4">
                         {changingStatus === payment.id && (

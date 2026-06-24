@@ -4,10 +4,10 @@ import {
   Phone, Mail, Users, CheckSquare, FileText, Calendar as CalendarIcon,
   Clock, CheckCircle, AlertCircle, Calendar, Trash2, User,
   Flag, MessageCircle, Video, Coffee, Briefcase, Star,
-  Send, Archive, Edit2, MoreVertical, Bell, Target, Zap,
+  Send, Archive, Bell, Target, Zap,
   ThumbsUp, ThumbsDown, Eye, BookOpen, Mic, Headphones,
   Laptop, Smartphone, Camera, Music, Gift, Heart, Award,
-  Globe, Link, Paperclip, AtSign, Hash, MapPin, DollarSign,
+  Globe, Link, AtSign, Hash, MapPin, DollarSign,
   CreditCard, ShoppingBag, Truck, Package, Box, Home,
   HeartHandshake, Handshake, FileCheck, FileSpreadsheet, FileCode,
   Download, Upload, RefreshCw, Settings, Shield, Lock, Unlock,
@@ -433,19 +433,6 @@ export default function ActivityTimeline({ activities = [], onStatusChange, onDe
                               {t('activities.created_at')}: {format(new Date(activity.created_at), 'dd MMM yyyy à HH:mm', { locale: fr })}
                             </span>
                           </div>
-                        </div>
-                        
-                        {/* Additional actions */}
-                        <div className="flex items-center gap-0.5">
-                          <button className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-                            <Edit2 className="w-3 h-3" />
-                          </button>
-                          <button className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-                            <Paperclip className="w-3 h-3" />
-                          </button>
-                          <button className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-                            <MoreVertical className="w-3 h-3" />
-                          </button>
                         </div>
                       </div>
                     </div>

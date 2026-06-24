@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\OnlineStatusController;
 use App\Http\Controllers\Api\DemoRequestController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\LeadController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\Api\ObjectiveTypeController;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
@@ -118,9 +120,18 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     // Objectifs commerciaux
     Route::get('/objectives/evolution', [ObjectiveController::class, 'evolution']);
     Route::get('/objectives/stats', [ObjectiveController::class, 'stats']);
+    Route::get('/objectives/{id}/data', [ObjectiveController::class, 'data']);
+    Route::get('/objectives/{id}/contributions', [ObjectiveController::class, 'contributions']);
     Route::apiResource('/objectives', ObjectiveController::class);
 
-    // Activities routes
+    // Types d'objectifs (admin)
+    Route::get('/objective-types', [ObjectiveTypeController::class, 'index']);
+    Route::get('/objective-types/all', [ObjectiveTypeController::class, 'all']);
+    Route::post('/objective-types', [ObjectiveTypeController::class, 'store']);
+    Route::put('/objective-types/{objectiveType}', [ObjectiveTypeController::class, 'update']);
+    Route::delete('/objective-types/{objectiveType}', [ObjectiveTypeController::class, 'destroy']);
+
+// Activities routes
 
     // Activities
     Route::get('/activities', [ActivityController::class, 'index']);
@@ -133,6 +144,9 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
 
     // Lead specific activities
     Route::get('/leads/{lead}/activities', [ActivityController::class, 'leadActivities']);
+
+    // Client specific activities
+    Route::get('/clients/{client}/activities', [ActivityController::class, 'clientActivities']);
 
     // Dashboard aggregator
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
@@ -215,6 +229,7 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     Route::post('/objectives/refresh-all', [ObjectiveController::class, 'refreshAll']);
 
     // ========== MESSAGERIE ==========
+    Route::get('/messaging/users', [UserController::class, 'messagingUsers'])->middleware('permission:messaging.view');
     Route::get('/conversations/unread-count', [ConversationController::class, 'unreadCount']);
     Route::get('/conversations', [ConversationController::class, 'index']);
     Route::post('/conversations', [ConversationController::class, 'store']);
@@ -227,6 +242,10 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
     Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store']);
     Route::patch('/conversations/{conversation}/messages/{message}/read', [MessageController::class, 'markAsRead']);
+
+    // ========== PRÉSENCE EN LIGNE ==========
+    Route::post('/online/heartbeat', [OnlineStatusController::class, 'heartbeat']);
+    Route::post('/online/offline', [OnlineStatusController::class, 'goOffline']);
 
     // ========== APPELS VOCAUX / VIDÉO ==========
     Route::post('/calls/offer', [CallController::class, 'offer']);

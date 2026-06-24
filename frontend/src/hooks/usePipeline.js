@@ -65,14 +65,21 @@ export const usePipeline = (startDate, endDate) => {
     }, [startDate, endDate]);
 
     // تحريك lead من مرحلة لمرحلة
-    const moveLead = async (leadId, targetStageId, targetStageName) => {
+    const moveLead = async (leadId, targetStageId, targetStageName, reason = '') => {
         try {
             console.log(`🔄 Moving lead ${leadId} to stage ${targetStageId} (${targetStageName})`);
             
-            const response = await api.put(`/pipeline/leads/${leadId}/move`, {
+            const body = {
                 stage_id: targetStageId,
-                description: `Déplacé vers ${targetStageName}`
-            });
+                description: reason
+                    ? `Déplacé vers ${targetStageName} - Raison: ${reason}`
+                    : `Déplacé vers ${targetStageName}`
+            };
+            if (reason) {
+                body.lost_reason = reason;
+            }
+
+            const response = await api.put(`/pipeline/leads/${leadId}/move`, body);
             
             console.log('✅ Move response:', response.data);
             

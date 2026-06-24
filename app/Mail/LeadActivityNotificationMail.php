@@ -4,57 +4,74 @@ namespace App\Mail;
 
 use App\Models\LeadActivity;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Mail\Mailable;
 
-class LeadActivityNotificationMail extends Mailable implements ShouldQueue{
-    use Queueable, SerializesModels;
+class LeadActivityNotificationMail extends Mailable implements ShouldQueue
+{
+    use Queueable;
 
-    public $activity;
+    public int $activityId;
 
     public function __construct(LeadActivity $activity)
     {
-        $this->activity = $activity;
+        $this->activityId = $activity->id;
     }
 
     public function build()
     {
-        return $this->subject($this->getSubject())
-            ->view('emails.lead-activity-notification')
-            ->with([
-                'activity' => $this->activity,
-                'activityLabel' => $this->getActivityLabel(),
-                'leadName' => $this->activity->lead->name ?? $this->activity->lead->contact_name ?? 'client',
-                'greetingName' => $this->activity->lead->contact_name ?? $this->activity->lead->name ?? 'client',
-                'assignedToName' => $this->activity->assignedTo?->name ?? null,
-                'creatorName' => $this->activity->user?->name ?? null,
-            ]);
+        $activity = LeadActivity::with(['lead', 'user', 'assignedTo'])->findOrFail($this->activityId);
+
+        $activityLabel = $this->getActivityLabel($activity);
+        $leadName = $activity->lead->name ?? $activity->lead->contact_name ?? 'Client';
+        $statusLabel = $this->getStatusLabel($activity);
+        $priorityLabel = $this->getPriorityLabel($activity);
+
+        return $this
+            ->subject("Nouvelle activité CRM — {$activityLabel} pour {$leadName}")
+            ->html(view('emails.lead-activity-notification', [
+                'activity' => $activity,
+                'activityLabel' => $activityLabel,
+                'leadName' => $leadName,
+                'statusLabel' => $statusLabel,
+                'priorityLabel' => $priorityLabel,
+                'greetingName' => $activity->assignedTo->name ?? 'Utilisateur',
+                'assignedToName' => $activity->assignedTo->name ?? null,
+                'assignedToEmail' => $activity->assignedTo->email ?? null,
+                'creatorName' => $activity->user?->name ?? null,
+            ])->render());
     }
 
-    private function getActivityLabel(): string
+    private function getActivityLabel(LeadActivity $activity): string
     {
-        return match ($this->activity->type) {
-            'meeting' => "R\u00e9union",
-            'call' => "Appel t\u00e9l\u00e9phonique",
-            'task' => "T\u00e2che",
-            'reminder' => "Rappel",
-            'email' => "Email",
-            default => ucfirst($this->activity->type),
+        return match ($activity->type) {
+            'meeting' => 'Réunion',
+            'call' => 'Appel téléphonique',
+            'task' => 'Tâche',
+            'reminder' => 'Rappel',
+            'email' => 'Email',
+            default => ucfirst($activity->type),
         };
     }
 
-    private function getSubject(): string
+    private function getStatusLabel(LeadActivity $activity): string
     {
-        $leadName = $this->activity->lead->name ?? $this->activity->lead->contact_name ?? 'votre lead';
+        return match ($activity->status) {
+            'pending' => 'En attente',
+            'in_progress' => 'En cours',
+            'completed' => 'Terminée',
+            'cancelled' => 'Annulée',
+            default => ucfirst($activity->status ?? 'pending'),
+        };
+    }
 
-        return match ($this->activity->type) {
-            'meeting' => "Invitation \u00e0 une r\u00e9union avec {$leadName}",
-            'call' => "Nouveau rendez-vous t\u00e9l\u00e9phonique avec {$leadName}",
-            'task' => "Nouvelle t\u00e2che cr\u00e9\u00e9e pour {$leadName}",
-            'reminder' => "Rappel programm\u00e9 pour {$leadName}",
-            'email' => "Email ajout\u00e9 pour {$leadName}",
-            default => "Nouvelle activit\u00e9 CRM pour {$leadName}",
+    private function getPriorityLabel(LeadActivity $activity): string
+    {
+        return match ($activity->priority) {
+            'low' => 'Basse',
+            'medium' => 'Moyenne',
+            'high' => 'Haute',
+            default => ucfirst($activity->priority ?? 'moyenne'),
         };
     }
 }

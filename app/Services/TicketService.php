@@ -41,6 +41,7 @@ class TicketService
             match ($quickFilter) {
                 'my_tickets' => $query->where('created_by', $user?->id),
                 'assigned_to_me' => $query->where('assigned_agent_id', $user?->id),
+                'assigned_to_users' => $query->whereNotNull('assigned_agent_id'),
                 'open_tickets' => $query->where('status', 'open'),
                 'in_progress_tickets' => $query->where('status', 'in_progress'),
                 'closed_tickets' => $query->where('status', 'closed'),

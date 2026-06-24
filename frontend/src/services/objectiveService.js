@@ -7,6 +7,8 @@ export const updateObjective = (id, payload) => api.put(`/objectives/${id}`, pay
 export const deleteObjective = (id) => api.delete(`/objectives/${id}`);
 export const getObjectiveStats = (params = {}) => api.get("/objectives/stats", { params });
 export const getObjectiveEvolution = (params = {}) => api.get("/objectives/evolution", { params });
+export const getObjectiveData = (id, params = {}) => api.get(`/objectives/${id}/data`, { params });
+export const getObjectiveContributions = (id) => api.get(`/objectives/${id}/contributions`);
 export const refreshAllObjectives = () => api.post("/objectives/refresh-all");
 
 // Récupérer tous les objectifs

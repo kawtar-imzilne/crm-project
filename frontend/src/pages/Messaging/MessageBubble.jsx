@@ -173,12 +173,12 @@ export default function MessageBubble({ message, isOwn }) {
 
   const statusIcon = () => {
     if (message.status === "read") {
-      return <CheckCheck size={12} className="text-blue-400" />;
+      return <CheckCheck size={12} className="text-blue-400" title={t('messaging.read')} />;
     }
     if (message.status === "delivered") {
-      return <CheckCheck size={12} className="text-gray-400 dark:text-slate-500" />;
+      return <CheckCheck size={12} className="text-gray-400 dark:text-slate-500" title={t('messaging.delivered')} />;
     }
-    return <Check size={12} className="text-gray-400 dark:text-slate-500" />;
+    return <Check size={12} className="text-gray-400 dark:text-slate-500" title={t('messaging.sent')} />;
   };
 
   const bubbleContent = (

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Events\MessageSent;
 use App\Events\MessageStatusUpdated;
+use App\Events\NewMessageNotification;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageResource;
 use App\Models\Attachment;
@@ -37,6 +38,7 @@ class MessageController extends Controller
             ->where('status', 'sent')
             ->each(function ($msg) {
                 $msg->markDelivered();
+                broadcast(new MessageStatusUpdated($msg))->toOthers();
             });
 
         return response()->json([
@@ -102,6 +104,7 @@ class MessageController extends Controller
         $message->load(['sender', 'attachments']);
 
         broadcast(new MessageSent($message))->toOthers();
+        broadcast(new NewMessageNotification($message, $conversation));
 
         return response()->json([
             'success' => true,

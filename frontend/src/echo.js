@@ -6,7 +6,6 @@ window.Pusher = Pusher;
 const isHttps = import.meta.env.VITE_REVERB_SCHEME === "https";
 const appKey = import.meta.env.VITE_REVERB_APP_KEY;
 
-// Stub Echo qui évite les crashs quand Reverb n'est pas configuré
 const noopChannel = {
   listen: () => noopChannel,
   listenForWhisper: () => noopChannel,

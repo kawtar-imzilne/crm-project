@@ -70,8 +70,9 @@ class LeadController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'source_id' => 'nullable|exists:lead_sources,id',
             'assigned_to' => 'nullable|exists:users,id',
+            'lost_reason' => 'nullable|string|max:1000',
         ]);
-
+        
         // ⭐ AJOUTER L'UTILISATEUR CONNECTÉ COMME CRÉATEUR
         $validated['created_by_id'] = Auth::id();
         
@@ -169,12 +170,17 @@ class LeadController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'source_id' => 'nullable|exists:lead_sources,id',
             'assigned_to' => 'nullable|exists:users,id',
+            'lost_reason' => 'nullable|string|max:1000',
         ]);
         
         // ⭐ AJOUTER LE MODIFICATEUR
         $validated['updated_by_id'] = Auth::id();
 
         $originalStatus = $lead->status;
+        
+        if (isset($validated['status']) && $validated['status'] !== 'lost') {
+            $validated['lost_reason'] = null;
+        }
         
         $lead->update($validated);
 

@@ -40,8 +40,8 @@ class ProfileController extends Controller
             $user->password = Hash::make($request->input('password'));
         }
 
-        $user->nom = $request->input('nom', $user->nom);
-        $user->prenom = $request->input('prenom', $user->prenom);
+        $user->nom = $request->input('nom') ?? $user->nom;
+        $user->prenom = $request->input('prenom') ?? $user->prenom;
         $user->save();
 
         return response()->json(['message' => 'Profil mis à jour', 'user' => $user], 200);

@@ -1653,6 +1653,7 @@
     "tickets.export_pdf": "Export PDF",
     "tickets.filter_all": "جميع التذاكر",
     "tickets.filter_assigned": "المسندة إلي",
+    "tickets.filter_assigned_to_users": "التذاكر المسندة للمستخدمين",
     "tickets.filter_closed": "التذاكر المغلقة",
     "tickets.filter_in_progress": "التذاكر قيد المعالجة",
     "tickets.filter_mine": "تذاكري",

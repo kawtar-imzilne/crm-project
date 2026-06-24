@@ -16,11 +16,13 @@ import Team from "../pages/Team/Team";
 import TeamMemberReport from "../pages/TeamMemberReport";
 import Objectives from "../pages/Objectives";
 import ObjectiveDetailPage from "../pages/ObjectiveDetailPage";
+import ObjectiveEvolutionPage from "../pages/ObjectiveEvolutionPage";
 import Kanban from "../pages/kanban";
 import ActivitiesPage from "../pages/Activities";
 import PendingTasks from "../pages/Activities/PendingTasks";
 import Calendar from "../pages/Activities/Calendar";
 import Clients from "../pages/clients/Clients";
+import ClientDetailPage from "../pages/clients/ClientDetailPage";
 import Subscriptions from '../pages/subscriptions/Subscriptions';
 import Products from '../pages/products/Products';
 import Tickets from '../pages/tickets/Tickets';
@@ -78,31 +80,34 @@ export default function AppRoutes() {
           }
         >
           {/* Main app pages — guarded by role */}
-          <Route path="dashboard" element={<RouteGuard module="dashboard"><Dashboard /></RouteGuard>} />
-          <Route path="team" element={<RouteGuard module="team"><Team /></RouteGuard>} />
-          <Route path="team-member/:id" element={<RouteGuard module="team"><TeamMemberReport /></RouteGuard>} />
-          <Route path="objectives" element={<RouteGuard module="objectives"><Objectives /></RouteGuard>} />
-          <Route path="objectives/:id" element={<RouteGuard module="objectives"><ObjectiveDetailPage /></RouteGuard>} />
-          <Route path="calendar" element={<RouteGuard module="calendar"><CalendarPage /></RouteGuard>} />
-          <Route path="notifications" element={<RouteGuard module="notifications"><Notifications /></RouteGuard>} />
-          <Route path="leads" element={<RouteGuard module="leads"><Leads /></RouteGuard>} />
-          <Route path="leads/:id" element={<RouteGuard module="leads"><LeadDetailPage /></RouteGuard>} />
-          <Route path="kanban" element={<RouteGuard module="pipeline"><Kanban /></RouteGuard>} />
-          <Route path="clients" element={<RouteGuard module="clients"><Clients /></RouteGuard>} />
-          <Route path="subscriptions" element={<RouteGuard module="subscriptions"><Subscriptions /></RouteGuard>} />
-          <Route path="products" element={<RouteGuard module="products"><Products /></RouteGuard>} />
-          <Route path="tickets" element={<RouteGuard module="tickets"><Tickets /></RouteGuard>} />
-          <Route path="settings" element={<RouteGuard module="settings"><Settings /></RouteGuard>} />
-          <Route path="messaging" element={<RouteGuard module="messaging"><Messaging /></RouteGuard>} />
-          <Route path="activities" element={<RouteGuard module="activities"><ActivitiesPage /></RouteGuard>} />
-          <Route path="activities/pending" element={<RouteGuard module="activities"><PendingTasks /></RouteGuard>} />
-          <Route path="activities/calendar" element={<RouteGuard module="activities"><Calendar /></RouteGuard>} />
-
+         <Route path="dashboard" element={<Dashboard />} />
+          <Route path="team" element={<Team />} />
+          <Route path="team-member/:id" element={<TeamMemberReport />} />
+          <Route path="objectives" element={<Objectives />} />
+          <Route path="objectives/:id" element={<ObjectiveDetailPage />} />
+          <Route path="objectifs/:id/evolution" element={<ObjectiveEvolutionPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="leads" element={<Leads />} />
+          <Route path="leads/:id" element={<LeadDetailPage />} />
+          <Route path="kanban" element={<Kanban />} />
+          <Route path="clients" element={<Clients />} />
+          <Route path="clients/:id" element={<ClientDetailPage />} />
+          <Route path="subscriptions" element={<Subscriptions />} />
+          <Route path="products" element={<Products />} />
+          <Route path="tickets" element={<Tickets />} />
+          <Route path="messaging" element={<Messaging />} />
+          <Route path="activities" element={<ActivitiesPage />} />
+          <Route path="activities/pending-tasks" element={<PendingTasks />} />
+          <Route path="activities/calendar" element={<Calendar />} />
+          <Route path="settings" element={<Settings />} />
           {/* Admin routes */}
           <Route path="admin/users" element={<RouteGuard module="admin"><UserManagement /></RouteGuard>} />
           <Route path="admin/permissions" element={<RouteGuard module="admin"><AdminPermissions /></RouteGuard>} />
           <Route path="admin/guide" element={<RouteGuard module="admin"><AdminGuide /></RouteGuard>} />
           <Route path="admin/password-resets" element={<RouteGuard module="admin"><AdminPasswordResets /></RouteGuard>} />
+         
+         
         </Route>
 
         {/* Standalone help page — no sidebar, no navbar */}

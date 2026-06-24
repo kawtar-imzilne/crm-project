@@ -15,7 +15,8 @@ import {
   Sparkles, Rocket, Award, Crown, Flame, UserCheck, Briefcase,
   History, Star, Globe, FileText, Send, Users, CheckSquare, MessageCircle,
   ThumbsUp, ThumbsDown, Zap as ZapIcon, Save, X, ExternalLink, Link,
-  BarChart3, PieChart, Activity, ListTodo, CheckCheck, Filter, Download, Share2
+  BarChart3, PieChart, Activity, ListTodo, CheckCheck, Filter, Download, Share2,
+  XCircle
 } from 'lucide-react';
 
 // Configuration des étiquettes d'intérêt
@@ -531,6 +532,19 @@ export default function LeadDetailPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Raison de perte */}
+                  {lead.status === 'lost' && lead.lost_reason && (
+                    <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700/50">
+                      <div className="flex items-start gap-2.5">
+                        <XCircle className="w-4 h-4 text-rose-500 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <p className="text-xs text-slate-400 dark:text-slate-500">Raison de la perte</p>
+                          <p className="text-sm text-rose-600 dark:text-rose-400">{lead.lost_reason}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Date création */}
                   <div className="px-5 py-3">

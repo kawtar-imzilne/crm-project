@@ -360,43 +360,6 @@ const ActivityFormModal = ({ leadId, onClose, onSuccess }) => {
           />
         </div>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="call_duration" className="block text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-blue-600" />
-            {t('activities.call_duration')}
-          </label>
-          <input
-            id="call_duration"
-            type="number"
-            name="call_duration"
-            value={formData.call_duration}
-            onChange={handleChange}
-            placeholder={t('activities.call_duration_placeholder')}
-            className="w-full rounded-lg border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="call_result" className="block text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
-            <Phone className="w-4 h-4 text-blue-600" />
-            {t('activities.call_result')}
-          </label>
-          <select
-            id="call_result"
-            name="call_result"
-            value={formData.call_result}
-            onChange={handleChange}
-            className="w-full rounded-lg border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer"
-          >
-            <option value="">{t('common.select')}...</option>
-            {callResults.map(r => (
-              <option key={r.value} value={r.value}>{r.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
     </>
   );
 
@@ -417,24 +380,6 @@ const ActivityFormModal = ({ leadId, onClose, onSuccess }) => {
           <option value="">{t('common.none')}</option>
           {users.map(user => (
             <option key={user.id} value={user.id}>{user.name}</option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor="email_status" className="block text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
-          <Mail className="w-4 h-4 text-purple-600" />
-          {t('activities.email_status')}
-        </label>
-        <select
-          id="email_status"
-          name="email_status"
-          value={formData.email_status}
-          onChange={handleChange}
-          className="w-full rounded-lg border-2 border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all cursor-pointer"
-        >
-          {emailStatuses.map(s => (
-            <option key={s.value} value={s.value}>{s.label}</option>
           ))}
         </select>
       </div>

@@ -45,7 +45,7 @@ export default function NewMessageModal({ onClose, onSelect }) {
 
   useEffect(() => {
     api
-      .get("/users")
+      .get("/messaging/users")
       .then((res) => {
         setUsers(Array.isArray(res.data) ? res.data : res.data?.data || []);
       })

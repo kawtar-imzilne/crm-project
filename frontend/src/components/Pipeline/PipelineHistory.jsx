@@ -202,16 +202,16 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full border border-gray-100">
+      <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full border border-gray-100 dark:bg-slate-800/40 dark:border-slate-700/50">
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
             <div className="relative">
               <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-600 mx-auto mb-4"></div>
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="h-6 w-6 rounded-full bg-indigo-100 animate-pulse"></div>
+                <div className="h-6 w-6 rounded-full bg-indigo-100 animate-pulse dark:bg-indigo-900/40"></div>
               </div>
             </div>
-            <p className="text-gray-500 text-sm font-medium">Chargement de l'historique...</p>
+            <p className="text-gray-500 text-sm font-medium dark:text-slate-400">Chargement de l'historique...</p>
           </div>
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full border border-gray-100">
+    <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full border border-gray-100 dark:bg-slate-800/40 dark:border-slate-700/50">
       {/* En-tête avec dégradé */}
       <div className="relative bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-5">
         <div className="absolute inset-0 bg-black/10"></div>
@@ -308,9 +308,9 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                   <button
                     onClick={() => setFilter('all')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
-                      filter === 'all' 
-                        ? 'bg-white text-indigo-600 shadow-md' 
-                        : 'bg-white/20 backdrop-blur-sm text-white/80 hover:text-white hover:bg-white/30'
+filter === 'all' 
+                         ? 'bg-white text-indigo-600 shadow-md dark:bg-slate-800 dark:text-indigo-400' 
+                         : 'bg-white/20 backdrop-blur-sm text-white/80 hover:text-white hover:bg-white/30'
                     }`}
                   >
                     Tous
@@ -320,9 +320,9 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                       key={key}
                       onClick={() => setFilter(key)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${
-                        filter === key 
-                          ? 'bg-white shadow-md' 
-                          : 'bg-white/20 backdrop-blur-sm text-white/80 hover:text-white hover:bg-white/30'
+filter === key 
+                           ? 'bg-white shadow-md dark:bg-slate-800' 
+                           : 'bg-white/20 backdrop-blur-sm text-white/80 hover:text-white hover:bg-white/30'
                       }`}
                       style={filter === key ? { color: config.color } : {}}
                     >
@@ -355,20 +355,20 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
       </div>
 
       {/* Contenu principal */}
-      <div className="max-h-[500px] overflow-y-auto bg-gradient-to-b from-gray-50 to-white">
+      <div className="max-h-[500px] overflow-y-auto bg-gradient-to-b from-gray-50 to-white dark:from-slate-900 dark:to-slate-950">
         {filteredHistory.length === 0 ? (
           <div className="text-center py-16">
-            <div className="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <History className="w-10 h-10 text-gray-400" />
-            </div>
-            <p className="text-gray-500 font-medium">Aucun historique</p>
-            <p className="text-gray-400 text-sm mt-1">Aucun changement de statut enregistré pour ce lead</p>
+            <div className="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-4 dark:from-slate-700/50 dark:to-slate-800/50">
+<History className="w-10 h-10 text-gray-400 dark:text-slate-500" />
+             </div>
+            <p className="text-gray-500 font-medium dark:text-slate-300">Aucun historique</p>
+            <p className="text-gray-400 text-sm mt-1 dark:text-slate-400">Aucun changement de statut enregistré pour ce lead</p>
           </div>
         ) : viewMode === 'timeline' ? (
           <div className="py-8 px-6">
             <div className="relative w-full">
               {/* Ligne chronologique avec dégradé */}
-              <div className="absolute left-[19px] top-0 bottom-0 w-0.5 bg-gradient-to-b from-indigo-200 via-gray-200 to-gray-200 rounded-full"></div>
+              <div className="absolute left-[19px] top-0 bottom-0 w-0.5 bg-gradient-to-b from-indigo-200 via-gray-200 to-gray-200 rounded-full dark:from-indigo-800 dark:via-slate-700 dark:to-slate-700"></div>
               
               <div className="space-y-6 w-full">
                 {filteredHistory.map((item, index) => {
@@ -407,18 +407,18 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                       <div className="flex-1 pb-2 min-w-0">
                         <motion.div 
                           whileHover={{ y: -2 }}
-                          className="bg-white border border-gray-100 rounded-xl hover:shadow-lg transition-all duration-300 w-full"
+                          className="bg-white border border-gray-100 rounded-xl hover:shadow-lg transition-all duration-300 w-full dark:bg-slate-800/40 dark:border-slate-700/50"
                         >
                           <div className="p-5">
                             <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
                               <div className="flex items-center gap-3">
-                                <span className="text-sm font-medium text-gray-500">{item.from_stage_name}</span>
-                                <ArrowRight className="w-4 h-4 text-gray-300" />
+<span className="text-sm font-medium text-gray-500 dark:text-slate-400">{item.from_stage_name}</span>
+                                 <ArrowRight className="w-4 h-4 text-gray-300 dark:text-slate-600" />
                                 <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-semibold bg-gradient-to-r ${toConfig.gradient} text-white shadow-sm`}>
                                   {item.to_stage_name}
                                 </div>
                               </div>
-                              <div className="flex items-center gap-3 text-xs text-gray-400 bg-gray-50 px-3 py-1.5 rounded-full">
+                              <div className="flex items-center gap-3 text-xs text-gray-400 bg-gray-50 px-3 py-1.5 rounded-full dark:text-slate-400 dark:bg-slate-700/30">
                                 <Calendar className="w-3.5 h-3.5" />
                                 <span>{item.formatted_date}</span>
                                 <Clock className="w-3.5 h-3.5 ml-1" />
@@ -426,9 +426,9 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                               </div>
                             </div>
                             
-                            <div className="flex items-center gap-3 text-sm text-gray-600 bg-gray-50 rounded-xl px-4 py-2.5">
-                              <div className="w-6 h-6 rounded-lg bg-indigo-100 flex items-center justify-center">
-                                <User className="w-3.5 h-3.5 text-indigo-600" />
+                            <div className="flex items-center gap-3 text-sm text-gray-600 bg-gray-50 rounded-xl px-4 py-2.5 dark:text-slate-300 dark:bg-slate-700/30">
+                              <div className="w-6 h-6 rounded-lg bg-indigo-100 flex items-center justify-center dark:bg-indigo-900/40">
+                                 <User className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                               </div>
                               <span className="font-medium">{item.user}</span>
                             </div>
@@ -452,7 +452,7 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                                       exit={{ height: 0, opacity: 0 }}
                                       className="mt-3 overflow-hidden"
                                     >
-                                      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 text-sm text-gray-700 border border-indigo-100">
+                                      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 text-sm text-gray-700 border border-indigo-100 dark:from-slate-800/50 dark:to-slate-900/50 dark:text-slate-300 dark:border-indigo-900/40">
                                         <div className="flex items-start gap-2">
                                           <FileText className="w-4 h-4 text-indigo-400 mt-0.5 flex-shrink-0" />
                                           <p>{item.description}</p>
@@ -474,7 +474,7 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
           </div>
         ) : (
           // Vue compacte améliorée
-          <div className="divide-y divide-gray-100 w-full">
+          <div className="divide-y divide-gray-100 w-full dark:divide-slate-700/50">
             {filteredHistory.map((item, index) => {
               const toConfig = getStageConfig(item.to_stage_name);
               
@@ -484,7 +484,7 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: index * 0.02 }}
-                  className="group hover:bg-gradient-to-r hover:from-indigo-50 hover:to-transparent transition-all duration-300"
+                  className="group hover:bg-gradient-to-r hover:from-indigo-50 hover:to-transparent transition-all duration-300 dark:hover:from-indigo-900/20 dark:hover:to-transparent"
                 >
                   <div className="px-6 py-4">
                     <div className="flex items-center justify-between w-full">
@@ -494,17 +494,17 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 text-sm flex-wrap">
-                            <span className="font-semibold text-gray-900">{item.user}</span>
-                            <span className="text-gray-300 text-xs">•</span>
-                            <span className="text-gray-500 text-xs">{item.formatted_time}</span>
+<span className="font-semibold text-gray-900 dark:text-white">{item.user}</span>
+                             <span className="text-gray-300 text-xs dark:text-slate-600">•</span>
+                             <span className="text-gray-500 text-xs dark:text-slate-400">{item.formatted_time}</span>
                           </div>
-                          <p className="text-sm text-gray-600 mt-1">
+                          <p className="text-sm text-gray-600 mt-1 dark:text-slate-300">
                             <span className="font-medium">{item.from_stage_name}</span>
-                            <ArrowRight className="w-3 h-3 inline mx-1 text-gray-400" />
+                            <ArrowRight className="w-3 h-3 inline mx-1 text-gray-400 dark:text-slate-500" />
                             <span className="font-semibold" style={{ color: toConfig.color }}>{item.to_stage_name}</span>
                           </p>
                         </div>
-                        <div className="text-xs text-gray-400 flex-shrink-0 bg-gray-50 px-2 py-1 rounded-full">
+                        <div className="text-xs text-gray-400 flex-shrink-0 bg-gray-50 px-2 py-1 rounded-full dark:text-slate-400 dark:bg-slate-700/30">
                           {item.formatted_date}
                         </div>
                       </div>
@@ -518,23 +518,23 @@ export default function PipelineHistory({ leadId, onClose, leadName, createdAt, 
       </div>
 
       {/* Pied de page avec statistiques */}
-      <div className="border-t border-gray-100 px-6 py-4 bg-white">
+      <div className="border-t border-gray-100 px-6 py-4 bg-white dark:border-slate-700/50 dark:bg-slate-800/40">
         <div className="flex items-center justify-between text-sm flex-wrap gap-3">
           <div className="flex items-center gap-6 flex-wrap">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600"></div>
-              <span className="text-gray-600">Converti: <span className="font-semibold text-gray-900">{history.filter(h => getStatusKey(h.to_stage_name) === 'converted').length}</span></span>
+              <span className="text-gray-600 dark:text-slate-300">Converti: <span className="font-semibold text-gray-900 dark:text-white">{history.filter(h => getStatusKey(h.to_stage_name) === 'converted').length}</span></span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-red-500 to-red-600"></div>
-              <span className="text-gray-600">Perdu: <span className="font-semibold text-gray-900">{history.filter(h => getStatusKey(h.to_stage_name) === 'lost').length}</span></span>
+              <span className="text-gray-600 dark:text-slate-300">Perdu: <span className="font-semibold text-gray-900 dark:text-white">{history.filter(h => getStatusKey(h.to_stage_name) === 'lost').length}</span></span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-blue-600"></div>
-              <span className="text-gray-600">En progression: <span className="font-semibold text-gray-900">{history.filter(h => !['converted', 'lost'].includes(getStatusKey(h.to_stage_name))).length}</span></span>
+              <span className="text-gray-600 dark:text-slate-300">En progression: <span className="font-semibold text-gray-900 dark:text-white">{history.filter(h => !['converted', 'lost'].includes(getStatusKey(h.to_stage_name))).length}</span></span>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-gray-500 bg-gray-50 px-3 py-1 rounded-full">
+          <div className="flex items-center gap-2 text-gray-500 bg-gray-50 px-3 py-1 rounded-full dark:text-slate-400 dark:bg-slate-700/30">
             <Zap className="w-3.5 h-3.5" />
             <span className="text-sm font-medium">{filteredHistory.length} changement{filteredHistory.length > 1 ? 's' : ''}</span>
           </div>

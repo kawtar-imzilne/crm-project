@@ -157,7 +157,7 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 dark:bg-slate-800/40 dark:border-slate-700/50">
         <div className="flex flex-wrap items-center gap-3">
-          <Filter className="w-4 h-4 text-gray-400" />
+          <Filter className="w-4 h-4 text-gray-400 dark:text-slate-500" />
           <input type="date" value={filters.date_from} onChange={e => handleFilterChange('date_from', e.target.value)}
             className="px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-sm dark:bg-slate-800 dark:text-slate-200" />
           <span className="text-gray-400 text-sm">to</span>
@@ -177,7 +177,7 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
             <option value="suspended">Suspended</option>
           </select>
           <button onClick={fetchAnalytics} className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition">
-            <RefreshCw className="w-4 h-4 text-gray-500" />
+            <RefreshCw className="w-4 h-4 text-gray-500 dark:text-slate-400" />
           </button>
           {hasActiveFilters && (
             <button onClick={clearFilters} className="text-xs text-red-500 hover:text-red-700 px-2">Clear</button>
@@ -199,10 +199,10 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
         <>
       {/* Export buttons */}
       <div className="flex gap-3">
-        <button onClick={exportPdf} className="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition flex items-center gap-2 text-sm font-medium">
+        <button onClick={exportPdf} className="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-900/30 text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition flex items-center gap-2 text-sm font-medium">
           <Download className="w-4 h-4" /> Export PDF
         </button>
-        <button onClick={exportExcel} className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-2 text-sm font-medium">
+        <button onClick={exportExcel} className="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition flex items-center gap-2 text-sm font-medium">
           <FileSpreadsheet className="w-4 h-4" /> Export Excel
         </button>
       </div>
@@ -215,9 +215,9 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
         <ChartCard title="Revenue Evolution" subtitle="Monthly revenue from paid invoices">
           <div className="flex gap-2 mb-4">
             <button onClick={() => setRevenueData(prev => ({ ...prev, view: 'monthly' }))}
-              className={`px-3 py-1 text-xs rounded-lg ${(!revenueData.view || revenueData.view === 'monthly') ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600'}`}>Monthly</button>
+              className={`px-3 py-1 text-xs rounded-lg ${(!revenueData.view || revenueData.view === 'monthly') ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-400'}`}>Monthly</button>
             <button onClick={() => setRevenueData(prev => ({ ...prev, view: 'yearly' }))}
-              className={`px-3 py-1 text-xs rounded-lg ${revenueData.view === 'yearly' ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600'}`}>Yearly</button>
+              className={`px-3 py-1 text-xs rounded-lg ${revenueData.view === 'yearly' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-400'}`}>Yearly</button>
           </div>
           <ResponsiveContainer width="100%" height={250}>
             <AreaChart data={revenueData.view === 'yearly' ? revenueData.yearly : revenueData.monthly}>
@@ -233,7 +233,7 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
         {/* Subscription Growth */}
         <ChartCard title="Subscription Growth" subtitle="New subscriptions per month">
           <div className="flex gap-2 mb-4">
-            <button className="px-3 py-1 text-xs rounded-lg bg-indigo-100 text-indigo-700">New per Month</button>
+            <button className="px-3 py-1 text-xs rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400">New per Month</button>
           </div>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={growthData?.new_per_month || []}>
@@ -338,31 +338,31 @@ export default function AnalyticsTab({ invoices, subscriptions, payments }) {
 
       {/* Top Customers Table */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm dark:bg-slate-800/40 dark:border-slate-700/50">
-        <div className="px-6 py-4 border-b border-gray-100">
+        <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-700/30">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue by Customer</h3>
-          <p className="text-sm text-gray-500">Top customers by paid invoice revenue</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400">Top customers by paid invoice revenue</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100">
               <tr>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Customer</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Active Subs</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Total Revenue</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Paid Invoices</th>
-                <th className="px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Outstanding</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Customer</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Active Subs</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Total Revenue</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Paid Invoices</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Outstanding</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-700/30">
               {topCustomers.length === 0 ? (
-                <tr><td colSpan="5" className="px-6 py-12 text-center text-sm text-gray-500">No data available</td></tr>
+                <tr><td colSpan="5" className="px-6 py-12 text-center text-sm text-gray-500 dark:text-slate-400">No data available</td></tr>
               ) : topCustomers.map((row, idx) => (
                 <tr key={row.client_id || idx} className="hover:bg-gray-50 dark:hover:bg-slate-700/30">
                   <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">Client #{row.client_id}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{row.active_subscriptions}</td>
-                  <td className="px-6 py-4 text-sm font-semibold text-gray-900">{formatCurrency(row.total_revenue)}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{row.paid_invoices}</td>
-                  <td className="px-6 py-4 text-sm text-amber-600 font-medium">{formatCurrency(row.outstanding_amount)}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">{row.active_subscriptions}</td>
+                  <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white">{formatCurrency(row.total_revenue)}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">{row.paid_invoices}</td>
+                  <td className="px-6 py-4 text-sm text-amber-600 dark:text-amber-400 font-medium">{formatCurrency(row.outstanding_amount)}</td>
                 </tr>
               ))}
             </tbody>

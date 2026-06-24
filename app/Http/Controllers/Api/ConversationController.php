@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\MessageStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
 use App\Models\Conversation;
@@ -24,6 +25,19 @@ class ConversationController extends Controller
 
         $conversations = Conversation::whereIn('id', $conversationIds)
             ->with(['activeParticipants', 'lastMessage.sender'])
+            ->withCount(['messages as unread_count' => function ($q) use ($user) {
+                $q->where('sender_id', '!=', $user->id)
+                  ->where(function ($sub) use ($user) {
+                      $sub->whereNull('conversation_user.last_read_at')
+                          ->orWhereRaw('messages.created_at > conversation_user.last_read_at');
+                  });
+            }])
+            ->join('conversation_user', function ($join) use ($user) {
+                $join->on('conversations.id', '=', 'conversation_user.conversation_id')
+                    ->where('conversation_user.user_id', '=', $user->id)
+                    ->whereNull('conversation_user.deleted_at');
+            })
+            ->select('conversations.*', 'conversation_user.last_read_at', 'conversation_user.deleted_at')
             ->orderByDesc(
                 Message::select('created_at')
                     ->whereColumn('conversation_id', 'conversations.id')
@@ -185,7 +199,11 @@ class ConversationController extends Controller
         Message::where('conversation_id', $conversation->id)
             ->where('sender_id', '!=', $user->id)
             ->where('status', 'sent')
-            ->update(['status' => 'delivered']);
+            ->get()
+            ->each(function ($msg) {
+                $msg->update(['status' => 'delivered']);
+                broadcast(new MessageStatusUpdated($msg))->toOthers();
+            });
 
         return response()->json([
             'success' => true,

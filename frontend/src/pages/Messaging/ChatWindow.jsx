@@ -19,6 +19,7 @@ import {
   getMessages,
   sendMessage,
   markConversationRead,
+  markMessageRead,
   deleteConversation,
   addParticipants,
   removeParticipant,
@@ -28,6 +29,7 @@ import echo from "../../echo";
 import { useAuth } from "../../context/AuthContext";
 import { useSettings } from "../../context/SettingsContext";
 import useCall from "../../hooks/useCall";
+import { playMessageSound } from "../../utils/notificationSound";
 import api from "../../services/api";
 
 const avatarColors = [
@@ -134,7 +136,12 @@ export default function ChatWindow({ conversation, onMessageSent, onDelete }) {
         if (prev.some((m) => m.id === e.id)) return prev;
         return [...prev, e];
       });
-      scrollToBottom();
+      if (e.sender_id !== user?.id) {
+        scrollToBottom();
+        playMessageSound();
+        markConversationRead(conversation.id);
+        markMessageRead(conversation.id, e.id);
+      }
     });
 
     channel.listen(".MessageStatusUpdated", (e) => {

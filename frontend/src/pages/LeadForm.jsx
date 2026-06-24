@@ -44,6 +44,8 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
   const [success, setSuccess] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [activeSection, setActiveSection] = useState("general");
+  const [showLostConfirm, setShowLostConfirm] = useState(false);
+  const [lostReasonInput, setLostReasonInput] = useState('');
 
   const isEditing = !!lead;
 
@@ -115,14 +117,7 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     return newErrors;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const newErrors = validate();
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
+  const doSubmit = async (lostReason = '') => {
     setLoading(true);
     try {
       const dataToSend = Object.fromEntries(
@@ -133,6 +128,10 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
 
       if (typeof dataToSend.assigned_to === "object") {
         dataToSend.assigned_to = dataToSend.assigned_to?.id || "";
+      }
+
+      if (form.status === 'lost' && lostReason) {
+        dataToSend.lost_reason = lostReason;
       }
 
       if (isEditing && lead?.id) {
@@ -162,6 +161,23 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const newErrors = validate();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    if (form.status === 'lost') {
+      setShowLostConfirm(true);
+      setLostReasonInput(lead?.lost_reason || '');
+      return;
+    }
+
+    doSubmit();
   };
 
   const sections = [
@@ -562,6 +578,47 @@ export default function AddLead({ lead, onCancel, onSuccess, onSubmit, loading: 
 
           </div>
         </form>
+
+        {/* Lost Reason Confirmation Modal */}
+        {showLostConfirm && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={() => { setShowLostConfirm(false); }}>
+            <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl" onClick={e => e.stopPropagation()}>
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Raison de la perte</h3>
+                  <button onClick={() => setShowLostConfirm(false)} className="p-1 rounded-lg hover:bg-gray-100 transition-colors">
+                    <X size={20} className="text-gray-500" />
+                  </button>
+                </div>
+                <p className="text-sm text-gray-600 mb-4">
+                  Veuillez saisir la raison pour laquelle ce lead est marqué comme perdu.
+                </p>
+                <textarea
+                  value={lostReasonInput}
+                  onChange={(e) => setLostReasonInput(e.target.value)}
+                  placeholder="Saisissez la raison de la perte..."
+                  rows={4}
+                  className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
+                  autoFocus
+                />
+                <div className="flex justify-end gap-3 mt-6">
+                  <button
+                    onClick={() => setShowLostConfirm(false)}
+                    className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    onClick={() => { setShowLostConfirm(false); doSubmit(lostReasonInput); }}
+                    className="px-5 py-2 text-sm font-medium bg-gradient-to-r from-rose-500 to-red-500 text-white rounded-lg hover:from-rose-600 hover:to-red-600 transition-all shadow-sm"
+                  >
+                    Confirmer la perte
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

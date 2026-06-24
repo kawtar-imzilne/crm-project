@@ -21,6 +21,7 @@ class Objective extends Model
         'start_date',
         'end_date',
         'status',
+        'mode',
         'created_by',
     ];
 
@@ -32,6 +33,9 @@ class Objective extends Model
         'start_date' => 'date',
         'end_date' => 'date',
     ];
+
+    public const MODE_INDIVIDUAL = 'individual';
+    public const MODE_TEAM = 'team';
 
     public function user()
     {
@@ -82,5 +86,15 @@ class Objective extends Model
     {
         $service = app(ObjectiveService::class);
         return $service->calculateBonus($this);
+    }
+
+    public function isTeam(): bool
+    {
+        return $this->mode === self::MODE_TEAM;
+    }
+
+    public function isIndividual(): bool
+    {
+        return $this->mode === self::MODE_INDIVIDUAL || $this->mode === null;
     }
 }

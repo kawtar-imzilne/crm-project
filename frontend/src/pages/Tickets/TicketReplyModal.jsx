@@ -33,7 +33,7 @@ export default function TicketReplyModal({ ticket, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden">
         <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -52,31 +52,31 @@ export default function TicketReplyModal({ ticket, onClose, onSuccess }) {
         </div>
 
         <div className="p-6 space-y-5">
-          <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-            <p className="text-sm text-blue-800"><strong>{t('tickets.subject')}:</strong> {ticket.subject}</p>
-            <p className="text-sm text-blue-800 mt-1"><strong>{t('common.client')}:</strong> {ticket.client?.contact_email}</p>
-            <p className="text-xs text-blue-600 mt-2">{t('tickets.reply_info')}</p>
+          <div className="bg-blue-50 dark:bg-blue-900/30 rounded-xl p-4 border border-blue-200 dark:border-blue-800/50">
+            <p className="text-sm text-blue-800 dark:text-blue-200"><strong>{t('tickets.subject')}:</strong> {ticket.subject}</p>
+            <p className="text-sm text-blue-800 dark:text-blue-200 mt-1"><strong>{t('common.client')}:</strong> {ticket.client?.contact_email}</p>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">{t('tickets.reply_info')}</p>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">{t('tickets.reply')} <span className="text-red-500">*</span></label>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={8} className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 outline-none resize-none"               placeholder={t('tickets.reply_placeholder')} autoFocus />
+            <label className="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">{t('tickets.reply')} <span className="text-red-500">*</span></label>
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={8} className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700/50 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 outline-none resize-none dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500"               placeholder={t('tickets.reply_placeholder')} autoFocus />
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2"><Paperclip className="w-4 h-4" /> {t('tickets.attachments')}</label>
+            <label className="block text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 flex items-center gap-2"><Paperclip className="w-4 h-4" /> {t('tickets.attachments')}</label>
             <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} className="w-full text-sm" />
           </div>
 
           {error && (
-            <div className="bg-red-50 rounded-xl p-3 flex items-center gap-2 text-red-700">
+            <div className="bg-red-50 dark:bg-red-900/30 rounded-xl p-3 flex items-center gap-2 text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4" />
               <span className="text-sm">{error}</span>
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button onClick={onClose} className="px-5 py-2.5 rounded-xl border-2 border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition">{t('common.cancel')}</button>
+          <div className="flex justify-end gap-3 pt-4 border-t dark:border-slate-700/50">
+            <button onClick={onClose} className="px-5 py-2.5 rounded-xl border-2 border-gray-300 dark:border-slate-700/50 text-gray-700 dark:text-slate-300 font-medium hover:bg-gray-50 dark:hover:bg-slate-700/30 transition">{t('common.cancel')}</button>
             <button onClick={handleSend} disabled={sending || !message.trim()} className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50 flex items-center gap-2">
               {sending ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <Send className="w-4 h-4" />}
               {t('tickets.send_reply')}

@@ -53,24 +53,24 @@ import { useNavigate } from 'react-router-dom';
 
 registerLocale('fr', fr);
 
-// Configuration des types d'activit├®s
+// Configuration des types d'activités
 const getActivityTypeConfig = (type) => {
     const configs = {
-        call: { icon: Phone, label: 'Appel', bgColor: 'bg-blue-100', textColor: 'text-blue-700', iconBg: 'bg-blue-500' },
-        email: { icon: Mail, label: 'Email', bgColor: 'bg-cyan-100', textColor: 'text-cyan-700', iconBg: 'bg-cyan-500' },
-        meeting: { icon: UsersIcon, label: 'R├®union', bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', iconBg: 'bg-amber-500' },
-        task: { icon: CheckSquare, label: 'T├óche', bgColor: 'bg-red-100', textColor: 'text-red-700', iconBg: 'bg-rose-500' },
-        note: { icon: MessageCircle, label: 'Note', bgColor: 'bg-purple-100', textColor: 'text-purple-700', iconBg: 'bg-purple-500' },
+        call: { icon: Phone, label: 'Appel', bgColor: 'bg-blue-100', textColor: 'text-blue-700', iconBg: 'bg-blue-500', darkBgColor: 'dark:bg-blue-900/40', darkTextColor: 'dark:text-blue-300', darkIconBg: 'dark:bg-blue-500/80' },
+        email: { icon: Mail, label: 'Email', bgColor: 'bg-cyan-100', textColor: 'text-cyan-700', iconBg: 'bg-cyan-500', darkBgColor: 'dark:bg-cyan-900/40', darkTextColor: 'dark:text-cyan-300', darkIconBg: 'dark:bg-cyan-500/80' },
+        meeting: { icon: UsersIcon, label: 'Réunion', bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', iconBg: 'bg-amber-500', darkBgColor: 'dark:bg-yellow-900/40', darkTextColor: 'dark:text-yellow-300', darkIconBg: 'dark:bg-amber-500/80' },
+        task: { icon: CheckSquare, label: 'Tâche', bgColor: 'bg-red-100', textColor: 'text-red-700', iconBg: 'bg-rose-500', darkBgColor: 'dark:bg-red-900/40', darkTextColor: 'dark:text-red-300', darkIconBg: 'dark:bg-rose-500/80' },
+        note: { icon: MessageCircle, label: 'Note', bgColor: 'bg-purple-100', textColor: 'text-purple-700', iconBg: 'bg-purple-500', darkBgColor: 'dark:bg-purple-900/40', darkTextColor: 'dark:text-purple-300', darkIconBg: 'dark:bg-purple-500/80' },
     };
     return configs[type] || configs.note;
 };
 
-// Configuration des priorit├®s
+// Configuration des priorités
 const getPriorityStyle = (priority) => {
     const configs = {
-        low: { bgColor: 'bg-green-100', textColor: 'text-green-700', label: 'Basse', emoji: '­ƒƒó', order: 3 },
-        medium: { bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', label: 'Moyenne', emoji: '­ƒƒí', order: 2 },
-        high: { bgColor: 'bg-red-100', textColor: 'text-red-700', label: 'Haute', emoji: '­ƒö┤', order: 1 },
+        low: { bgColor: 'bg-green-100', textColor: 'text-green-700', label: 'Basse', emoji: '🟢', order: 3, darkBgColor: 'dark:bg-green-900/40', darkTextColor: 'dark:text-green-300' },
+        medium: { bgColor: 'bg-yellow-100', textColor: 'text-yellow-700', label: 'Moyenne', emoji: '🟡', order: 2, darkBgColor: 'dark:bg-yellow-900/40', darkTextColor: 'dark:text-yellow-300' },
+        high: { bgColor: 'bg-red-100', textColor: 'text-red-700', label: 'Haute', emoji: '🔴', order: 1, darkBgColor: 'dark:bg-red-900/40', darkTextColor: 'dark:text-red-300' },
     };
     return configs[priority] || configs.medium;
 };
@@ -106,6 +106,9 @@ const KanbanBoard = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [urgentActivities, setUrgentActivities] = useState([]);
     const [loadingActivities, setLoadingActivities] = useState(false);
+    const [showLostReason, setShowLostReason] = useState(false);
+    const [lostReasonText, setLostReasonText] = useState('');
+    const [pendingMove, setPendingMove] = useState(null);
 
     const statsData = stats ?? {
         total: 0,
@@ -124,7 +127,7 @@ const KanbanBoard = () => {
         fetchUrgentActivities();
     }, []);
 
-    // Quand les dates changent, mettre ├á jour pipeline ET stats
+    // Quand les dates changent, mettre à jour pipeline ET stats
     useEffect(() => {
         if (startDate && endDate) {
             fetchPipeline();
@@ -176,7 +179,7 @@ const KanbanBoard = () => {
         }
     };
 
-    // R├®cup├®rer UNIQUEMENT les activit├®s urgentes de cette semaine (dans les 7 jours)
+    // Récupérer UNIQUEMENT les activités urgentes de cette semaine (dans les 7 jours)
     const fetchUrgentActivities = async () => {
         try {
             setLoadingActivities(true);
@@ -196,7 +199,7 @@ const KanbanBoard = () => {
             const response = await api.get('/activities/calendar-events', { params });
             const activities = Array.isArray(response.data) ? response.data : (response.data.data || []);
 
-            // Filtrer UNIQUEMENT les activit├®s urgentes (dans les 7 jours)
+            // Filtrer UNIQUEMENT les activités urgentes (dans les 7 jours)
             const urgent = activities
                 .map(act => ({
                     id: act.id,
@@ -216,12 +219,12 @@ const KanbanBoard = () => {
                     const dueDate = new Date(activity.due_date);
                     dueDate.setHours(0, 0, 0, 0);
 
-                    // Inclure uniquement les activit├®s dans les 7 prochains jours
+                    // Inclure uniquement les activités dans les 7 prochains jours
                     const daysRemaining = getDaysRemaining(activity.due_date);
                     return daysRemaining !== null && daysRemaining >= 0 && daysRemaining <= 7;
                 })
                 .sort((a, b) => {
-                    // Trier par urgence (jours restants) puis par priorit├®
+                    // Trier par urgence (jours restants) puis par priorité
                     const daysA = getDaysRemaining(a.due_date);
                     const daysB = getDaysRemaining(b.due_date);
                     if (daysA !== daysB) return daysA - daysB;
@@ -229,11 +232,11 @@ const KanbanBoard = () => {
                     const priorityOrder = { high: 1, medium: 2, low: 3 };
                     return (priorityOrder[a.priority] || 2) - (priorityOrder[b.priority] || 2);
                 })
-                .slice(0, 8); // Limiter ├á 8 activit├®s urgentes maximum
+                .slice(0, 8); // Limiter à 8 activités urgentes maximum
 
             setUrgentActivities(urgent);
         } catch (error) {
-            console.error('Erreur chargement activit├®s urgentes:', error);
+            console.error('Erreur chargement activités urgentes:', error);
             setUrgentActivities([]);
         } finally {
             setLoadingActivities(false);
@@ -299,13 +302,13 @@ const KanbanBoard = () => {
     };
 
     const formatDateRange = () => {
-        if (!startDate || !endDate) return 'Choisir une p├®riode';
+        if (!startDate || !endDate) return 'Choisir une période';
         const startStr = startDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
         const endStr = endDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
         return `${startStr} - ${endStr}`;
     };
 
-    // Gestion du clic sur une activit├® - navigation vers le lead
+    // Gestion du clic sur une activité - navigation vers le lead
     const handleActivityClick = (activity) => {
         if (activity.lead_id) {
             navigate(`/leads/${activity.lead_id}`);
@@ -392,22 +395,60 @@ const KanbanBoard = () => {
 
         setStages(updatedStages);
 
+        if (targetStage.name === 'Perdu') {
+            setPendingMove({ activeId, targetStage });
+            setLostReasonText('');
+            setShowLostReason(true);
+            return;
+        }
+
         try {
             await api.put(`/pipeline/leads/${activeId}/move`, {
                 stage_id: targetStage.id,
-                description: 'D├®plac├® automatiquement via Kanban'
+                description: 'Déplacé automatiquement via Kanban'
             });
             fetchStats();
             fetchPipeline();
         } catch (error) {
-            console.error('Erreur d├®placement:', error);
+            console.error('Erreur déplacement:', error);
             fetchPipeline();
         }
     };
 
+    const confirmLostMove = async () => {
+        if (!pendingMove) return;
+        const { activeId, targetStage } = pendingMove;
+        setShowLostReason(false);
+        try {
+            await api.put(`/pipeline/leads/${activeId}/move`, {
+                stage_id: targetStage.id,
+                description: lostReasonText
+                    ? `Déplacé vers Perdu - Raison: ${lostReasonText}`
+                    : 'Déplacé vers Perdu',
+                lost_reason: lostReasonText
+            });
+            fetchStats();
+            fetchPipeline();
+        } catch (error) {
+            console.error('Erreur déplacement:', error);
+            fetchPipeline();
+        }
+        setPendingMove(null);
+        setLostReasonText('');
+    };
+
+    const cancelLostMove = () => {
+        setShowLostReason(false);
+        setPendingMove(null);
+        setLostReasonText('');
+        fetchPipeline();
+    };
+
     const conversionRate = statsData.conversion_rate || 0;
-    const targetRate = Math.round(conversionRate * 1.5);
-    const progressWidth = Math.min(100, (conversionRate / targetRate) * 100);
+    const totalLeads = statsData.total || 0;
+    const convertedLeads = statsData.by_stage?.Converti || 0;
+    const lostLeads = statsData.lost || 0;
+    const inProgressLeads = totalLeads - convertedLeads - lostLeads;
 
     if (loading) {
         return (
@@ -423,37 +464,37 @@ const KanbanBoard = () => {
     }
 
     const StatCard = ({ title, value, icon: Icon, color, trend, subtitle, suffix = '' }) => (
-        <div className="group relative overflow-hidden rounded-2xl bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 border border-gray-200/80">
+        <div className="group relative overflow-hidden rounded-2xl bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 border border-gray-200/80 dark:bg-slate-800/40 dark:border-slate-700/30">
             <div className="absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-5 transition-opacity duration-300"
                 style={{ background: `linear-gradient(135deg, ${color}20, transparent)` }} />
             <div className="relative z-10">
                 <div className="flex items-start justify-between mb-3">
-                    <div className={`rounded-xl p-2.5 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3`}
+                    <div className={`rounded-xl p-2.5 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 dark:opacity-80`}
                         style={{ backgroundColor: `${color}15` }}>
                         <Icon size={20} style={{ color: color }} />
                     </div>
                     {trend !== undefined && trend !== null && (
                         <div className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold backdrop-blur-sm
-                            ${trend > 0 ? 'bg-emerald-50 text-emerald-600' : trend < 0 ? 'bg-rose-50 text-rose-600' : 'bg-gray-50 text-gray-600'}`}>
+                            ${trend > 0 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : trend < 0 ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' : 'bg-gray-50 text-gray-600 dark:bg-slate-700/30 dark:text-slate-300'}`}>
                             {trend > 0 ? <ArrowUp size={12} /> : trend < 0 ? <ArrowDown size={12} /> : null}
                             {trend !== 0 && `${Math.abs(trend)}%`}
                         </div>
                     )}
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 mb-1">{title}</p>
-                    <p className="text-3xl font-bold text-gray-900 tracking-tight">
+                    <p className="text-sm text-gray-500 mb-1 dark:text-slate-400">{title}</p>
+                    <p className="text-3xl font-bold text-gray-900 tracking-tight dark:text-white">
                         {typeof value === 'number' ? value.toLocaleString() : value}{suffix}
                     </p>
                     {subtitle && (
-                        <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
+                        <p className="text-xs text-gray-400 mt-2 flex items-center gap-1 dark:text-slate-500">
                             <Zap size={10} />
                             {subtitle}
                         </p>
                     )}
                 </div>
             </div>
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-100">
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-100 dark:bg-slate-700/50">
                 <div className="h-full transition-all duration-500 group-hover:w-full"
                     style={{ width: '0%', backgroundColor: color }} />
             </div>
@@ -461,7 +502,7 @@ const KanbanBoard = () => {
     );
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
+        <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900">
             <div className="p-6 lg:p-8">
                 <div className="mx-auto max-w-[1600px] space-y-8">
                     {/* Header Section */}
@@ -474,24 +515,24 @@ const KanbanBoard = () => {
                                         CRM Dashboard
                                     </p>
                                 </div>
-                                <h1 className="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-gray-900 via-gray-800 to-gray-600 bg-clip-text text-transparent">
+                                <h1 className="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-gray-900 via-gray-800 to-gray-600 bg-clip-text text-transparent dark:from-white dark:via-slate-100 dark:to-slate-300">
                                     Pipeline commercial
                                 </h1>
-                                <p className="text-gray-500 text-lg mt-2 flex items-center gap-2">
-                                    <span>Suivez vos leads et g├®rez votre cycle de vente</span>
-                                    <span className="inline-flex items-center gap-1 text-xs bg-gray-100 px-2 py-0.5 rounded-full">
+                                <p className="text-gray-500 text-lg mt-2 flex items-center gap-2 dark:text-slate-400">
+                                    <span>Suivez vos leads et gérez votre cycle de vente</span>
+                                    <span className="inline-flex items-center gap-1 text-xs bg-gray-100 px-2 py-0.5 rounded-full dark:bg-slate-700/50">
                                         <Target size={10} />
-                                        {stages.length} ├®tapes
+                                        {stages.length} étapes
                                     </span>
                                 </p>
                             </div>
 
                             <div className="flex items-center gap-3">
-                                <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200">
+                                <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 dark:bg-slate-800/40 dark:border-slate-700/50">
                                     {[
                                         { key: 'week', label: 'Semaine' },
                                         { key: 'month', label: 'Mois' },
-                                        { key: 'year', label: 'Ann├®e' }
+                                        { key: 'year', label: 'Année' }
                                     ].map((filter) => (
                                         <button
                                             key={filter.key}
@@ -499,7 +540,7 @@ const KanbanBoard = () => {
                                             className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200
                                                 ${quickFilter === filter.key
                                                     ? 'bg-indigo-600 text-white shadow-sm'
-                                                    : 'text-gray-600 hover:bg-gray-100'
+                                                    : 'text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-700/30'
                                                 }`}
                                         >
                                             {filter.label}
@@ -510,28 +551,28 @@ const KanbanBoard = () => {
                                 <div className="relative">
                                     <button
                                         onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-                                        className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all shadow-sm group"
+                                        className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all shadow-sm group dark:bg-slate-800/40 dark:border-slate-700/50 dark:hover:bg-slate-700/30"
                                     >
                                         <Calendar size={18} className="text-indigo-500 group-hover:scale-110 transition-transform" />
-                                        <span className="text-sm font-medium text-gray-700">
+                                        <span className="text-sm font-medium text-gray-700 dark:text-slate-200">
                                             {formatDateRange()}
                                         </span>
-                                        <ChevronRight size={14} className={`text-gray-400 transition-transform duration-200 ${isCalendarOpen ? 'rotate-90' : ''}`} />
+                                        <ChevronRight size={14} className={`text-gray-400 dark:text-slate-500 transition-transform duration-200 ${isCalendarOpen ? 'rotate-90' : ''}`} />
                                     </button>
 
                                     {isCalendarOpen && (
                                         <div className="absolute top-full right-0 mt-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                                            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 min-w-[340px]">
-                                                <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
-                                                    <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                                            <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-4 min-w-[340px] dark:bg-slate-800/40 dark:border-slate-700/50">
+<div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100 dark:border-slate-700/50">
+                                                     <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2 dark:text-white">
                                                         <Filter size={14} className="text-indigo-500" />
-                                                        S├®lectionner une p├®riode
+                                                        Sélectionner une période
                                                     </h3>
                                                     <button
                                                         onClick={() => setIsCalendarOpen(false)}
-                                                        className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
+                                                        className="p-1 rounded-lg hover:bg-gray-100 transition-colors dark:hover:bg-slate-700/30"
                                                     >
-                                                        <X size={16} className="text-gray-400" />
+                                                        <X size={16} className="text-gray-400 dark:text-slate-400" />
                                                     </button>
                                                 </div>
 
@@ -551,12 +592,12 @@ const KanbanBoard = () => {
                                                     calendarClassName="!border-0 !shadow-none"
                                                 />
 
-                                                <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-gray-100">
+                                                <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-gray-100 dark:border-slate-700/50">
                                                     <button
                                                         onClick={clearDateFilter}
-                                                        className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                        className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors dark:text-slate-300 dark:hover:text-red-400 dark:hover:bg-red-900/20"
                                                     >
-                                                        R├®initialiser
+                                                        Réinitialiser
                                                     </button>
                                                     <button
                                                         onClick={() => setIsCalendarOpen(false)}
@@ -572,7 +613,7 @@ const KanbanBoard = () => {
 
                                 <button
                                     onClick={refreshAllData}
-                                    className={`p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all ${refreshing ? 'animate-spin' : ''}`}
+                                    className={`p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 transition-all dark:bg-slate-800/40 dark:border-slate-700/50 dark:text-slate-300 dark:hover:bg-slate-700/30 ${refreshing ? 'animate-spin' : ''}`}
                                 >
                                     <RefreshCw size={18} />
                                 </button>
@@ -581,7 +622,7 @@ const KanbanBoard = () => {
 
                         {quickFilter && startDate && endDate && (
                             <div className="flex items-center gap-2 mt-4 animate-in fade-in slide-in-from-left-2">
-                                <div className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-50 to-indigo-100/50 rounded-full px-3 py-1.5 border border-indigo-200">
+                                <div className="flex items-center gap-1.5 bg-gradient-to-r from-indigo-50 to-indigo-100/50 rounded-full px-3 py-1.5 border border-indigo-200 dark:from-slate-800/50 dark:to-slate-900/50 dark:border-indigo-700/50">
                                     <Filter size={12} className="text-indigo-600" />
                                     <span className="text-xs font-medium text-indigo-700 flex items-center gap-1">
                                         {quickFilter === 'week' ? (
@@ -589,9 +630,9 @@ const KanbanBoard = () => {
                                         ) : quickFilter === 'month' ? (
                                             <><CalendarDays size={12} className="text-indigo-600" />Ce mois-ci</>
                                         ) : quickFilter === 'year' ? (
-                                            <><CalendarDays size={12} className="text-indigo-600" />Cette ann├®e</>
+                                            <><CalendarDays size={12} className="text-indigo-600" />Cette année</>
                                         ) : (
-                                            <><CalendarRange size={12} className="text-indigo-600" />P├®riode personnalis├®e</>
+                                            <><CalendarRange size={12} className="text-indigo-600" />Période personnalisée</>
                                         )}
                                     </span>
                                     <button
@@ -601,7 +642,7 @@ const KanbanBoard = () => {
                                         <X size={10} className="text-indigo-600" />
                                     </button>
                                 </div>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-gray-500 dark:text-slate-400">
                                     Du {startDate?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} au {endDate?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                                 </p>
                             </div>
@@ -632,10 +673,10 @@ const KanbanBoard = () => {
                             icon={XCircle}
                             color="#EF4444"
                             trend={statsData.trends?.lost}
-                            subtitle="├Ç analyser"
+                            subtitle="À analyser"
                         />
                         <StatCard
-                            title="En n├®gociation"
+                            title="En négociation"
                             value={statsData.negotiating || 0}
                             icon={Clock}
                             color="#F59E0B"
@@ -655,7 +696,7 @@ const KanbanBoard = () => {
 
                     {/* Quick Insights Row - Carte URGENT */}
                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-    {/* Carte Performance globale - SANS PADDING */}
+    {/* Carte Performance du Pipeline */}
     <div className="lg:col-span-2 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300">
         <div className="flex items-start justify-between p-6">
             <div className="space-y-2">
@@ -663,15 +704,15 @@ const KanbanBoard = () => {
                     <div className="bg-white/20 rounded-lg p-1.5">
                         <TrendingUp size={16} />
                     </div>
-                    <p className="text-indigo-200 text-sm font-medium">Performance globale</p>
+                    <p className="text-indigo-200 text-sm font-medium">Performance du Pipeline</p>
                 </div>
-                <p className="text-3xl font-bold mt-2">Objectif {targetRate}%</p>
+                <p className="text-3xl font-bold mt-2">{conversionRate}% de conversion</p>
                 <p className="text-indigo-200 text-sm flex items-center gap-2">
                     <BarChart3 size={14} />
-                    Taux actuel : {conversionRate}% de conversion
+                    {convertedLeads} lead{convertedLeads > 1 ? 's' : ''} converti{convertedLeads > 1 ? 's' : ''} sur {totalLeads} traité{totalLeads > 1 ? 's' : ''}
                 </p>
                 <p className="text-indigo-100 text-xs">
-                    {statsData.total} leads trait├®s sur cette p├®riode
+                    {lostLeads} perdu{lostLeads > 1 ? 's' : ''} · {inProgressLeads} en cours
                 </p>
             </div>
             <div className="bg-white/20 rounded-2xl p-3 backdrop-blur-sm">
@@ -681,19 +722,19 @@ const KanbanBoard = () => {
         <div className="mt-2 space-y-2 px-6 pb-6">
             <div className="flex justify-between text-xs text-indigo-200">
                 <span>Progression</span>
-                <span>{Math.round(progressWidth)}%</span>
+                <span>{conversionRate}%</span>
             </div>
             <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-                <div 
+                <div
                     className="h-full bg-gradient-to-r from-white to-indigo-200 rounded-full transition-all duration-700 ease-out"
-                    style={{ width: `${progressWidth}%` }} 
+                    style={{ width: `${Math.min(conversionRate, 100)}%` }}
                 />
             </div>
         </div>
     </div>
 
-                        {/* Ô¡ÉÔ¡ÉÔ¡É CARTE URGENT - AVEC IC├öNES R├ëALISTES Ô¡ÉÔ¡ÉÔ¡É */}
-                        <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300">
+                        {/* Ô¡ÉÔ¡ÉÔ¡É CARTE URGENT - AVEC ICÔNES RÉALISTES Ô¡ÉÔ¡ÉÔ¡É */}
+                        <div className="rounded-2xl bg-white p-5 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 dark:bg-slate-800/40 dark:border-slate-700/50">
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-3">
                                     <div className="rounded-xl bg-gradient-to-br from-red-500 to-orange-500 p-2.5 shadow-sm animate-pulse">
@@ -701,14 +742,14 @@ const KanbanBoard = () => {
                                     </div>
                                     <div>
                                         <p className="text-sm font-bold text-red-600 uppercase tracking-wide">URGENT</p>
-                                        <p className="text-xs text-gray-400">
-                                            {urgentActivities.length} activit├®{urgentActivities.length !== 1 ? 's' : ''} ├á traiter
+                                        <p className="text-xs text-gray-400 dark:text-slate-400">
+                                             {urgentActivities.length} activité{urgentActivities.length !== 1 ? 's' : ''} à traiter
                                         </p>
                                     </div>
                                 </div>
                                 {urgentActivities.length > 0 && (
-                                    <div className="bg-red-100 rounded-full px-2 py-0.5 animate-pulse">
-                                        <span className="text-xs font-bold text-red-700">
+<div className="bg-red-100 rounded-full px-2 py-0.5 animate-pulse dark:bg-red-900/40">
+                                         <span className="text-xs font-bold text-red-700 dark:text-red-400">
                                             ÔÜá´©Å {urgentActivities.length}
                                         </span>
                                     </div>
@@ -730,10 +771,10 @@ const KanbanBoard = () => {
                                             <div
                                                 key={activity.id}
                                                 onClick={() => handleActivityClick(activity)}
-                                                className="group cursor-pointer p-3 rounded-xl hover:bg-red-50 transition-all duration-200 border border-red-100 hover:border-red-300 hover:shadow-sm"
+                                                className="group cursor-pointer p-3 rounded-xl hover:bg-red-50 transition-all duration-200 border border-red-100 hover:border-red-300 hover:shadow-sm dark:hover:bg-red-900/20 dark:border-red-900/30 dark:hover:border-red-700/50"
                                             >
                                                 <div className="flex items-start gap-3">
-                                                    {/* Ic├┤ne r├®aliste avec fond et ombre */}
+                                                    {/* Icône réaliste avec fond et ombre */}
                                                     <div className={`
                                                         relative p-2.5 rounded-xl shadow-md transition-all duration-200 group-hover:scale-110
                                                         ${activity.type === 'call' ? 'bg-blue-500' :
@@ -755,22 +796,22 @@ const KanbanBoard = () => {
                                                     </div>
 
                                                     <div className="flex-1 min-w-0">
-                                                        {/* En-t├¬te avec lead et priorit├® */}
+                                                        {/* En-tête avec lead et priorité */}
                                                         <div className="flex items-center justify-between gap-2 mb-1">
                                                             <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                                                                <div className="p-0.5 rounded-full bg-indigo-100">
-                                                                    <Users size={10} className="text-indigo-600" />
+<div className="p-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40">
+                                                                     <Users size={10} className="text-indigo-600 dark:text-indigo-400" />
                                                                 </div>
-                                                                <span className="text-xs font-semibold text-gray-800 truncate hover:text-indigo-600 transition">
+                                                                <span className="text-xs font-semibold text-gray-800 truncate hover:text-indigo-600 transition dark:text-slate-200 dark:hover:text-indigo-400">
                                                                     {activity.lead_name || 'Lead sans nom'}
                                                                 </span>
-                                                                <div className={`px-1.5 py-0.5 rounded-full ${priorityConfig.bgColor} flex items-center gap-0.5`}>
-                                                                    {activity.priority === 'high' && <Zap size={8} className="text-red-500" />}
-                                                                    {activity.priority === 'medium' && <Clock size={8} className="text-yellow-500" />}
-                                                                    {activity.priority === 'low' && <Target size={8} className="text-green-500" />}
-                                                                    <span className={`text-xs font-medium ${priorityConfig.textColor}`}>
-                                                                        {priorityConfig.label}
-                                                                    </span>
+<div className={`px-1.5 py-0.5 rounded-full ${priorityConfig.bgColor} ${priorityConfig.darkBgColor || ''} flex items-center gap-0.5`}>
+                                                                     {activity.priority === 'high' && <Zap size={8} className="text-red-500" />}
+                                                                     {activity.priority === 'medium' && <Clock size={8} className="text-yellow-500" />}
+                                                                     {activity.priority === 'low' && <Target size={8} className="text-green-500" />}
+                                                                     <span className={`text-xs font-medium ${priorityConfig.textColor} ${priorityConfig.darkTextColor || ''}`}>
+                                                                         {priorityConfig.label}
+                                                                     </span>
                                                                 </div>
                                                             </div>
                                                             <div className="flex items-center gap-1.5 text-xs">
@@ -792,41 +833,41 @@ const KanbanBoard = () => {
                                                             </div>
                                                         </div>
 
-                                                        {/* Sujet de l'activit├® avec ic├┤ne de document */}
+                                                        {/* Sujet de l'activité avec icône de document */}
                                                         <div className="flex items-center gap-1.5 mt-1">
-                                                            <div className="p-0.5 rounded bg-gray-100">
-                                                                <FileText size={10} className="text-gray-500" />
+<div className="p-0.5 rounded bg-gray-100 dark:bg-slate-700/50">
+                                                                 <FileText size={10} className="text-gray-500 dark:text-slate-400" />
                                                             </div>
-                                                            <p className="text-sm font-medium text-gray-700 truncate group-hover:text-gray-900">
+                                                            <p className="text-sm font-medium text-gray-700 truncate group-hover:text-gray-900 dark:text-slate-200 dark:group-hover:text-white">
                                                                 {activity.subject || activity.title || typeConfig.label}
                                                             </p>
                                                         </div>
 
-                                                        {/* Description courte avec ic├┤ne */}
+                                                        {/* Description courte avec icône */}
                                                         {activity.description && (
                                                             <div className="flex items-start gap-1.5 mt-1">
-                                                                <MessageCircle size={10} className="text-gray-400 mt-0.5 flex-shrink-0" />
-                                                                <p className="text-xs text-gray-500 line-clamp-1">
+<MessageCircle size={10} className="text-gray-400 mt-0.5 flex-shrink-0 dark:text-slate-500" />
+                                                                 <p className="text-xs text-gray-500 line-clamp-1 dark:text-slate-400">
                                                                     {activity.description}
                                                                 </p>
                                                             </div>
                                                         )}
 
                                                         {/* Footer avec date, horloge et type */}
-                                                        <div className="flex items-center gap-3 mt-2 pt-1.5 border-t border-dashed border-gray-100">
+                                                        <div className="flex items-center gap-3 mt-2 pt-1.5 border-t border-dashed border-gray-100 dark:border-slate-700/50">
                                                             <div className="flex items-center gap-1">
-                                                                <Calendar size={10} className="text-gray-400" />
-                                                                <span className="text-xs text-gray-500">
+<Calendar size={10} className="text-gray-400 dark:text-slate-500" />
+                                                                 <span className="text-xs text-gray-500 dark:text-slate-400">
                                                                     {activity.due_date ? new Date(activity.due_date).toLocaleDateString('fr-FR', {
                                                                         day: 'numeric',
                                                                         month: 'short',
                                                                         year: 'numeric'
-                                                                    }) : 'Date non d├®finie'}
+                                                                    }) : 'Date non définie'}
                                                                 </span>
                                                             </div>
                                                             <div className="flex items-center gap-1">
-                                                                <Clock size={10} className="text-gray-400" />
-                                                                <span className="text-xs text-gray-500">
+<Clock size={10} className="text-gray-400 dark:text-slate-500" />
+                                                                 <span className="text-xs text-gray-500 dark:text-slate-400">
                                                                     {activity.due_date ? new Date(activity.due_date).toLocaleTimeString('fr-FR', {
                                                                         hour: '2-digit',
                                                                         minute: '2-digit'
@@ -840,7 +881,7 @@ const KanbanBoard = () => {
                                                                                 activity.type === 'task' ? 'bg-rose-500' :
                                                                                     'bg-gray-500'
                                                                     }`} />
-                                                                <span className="text-xs text-gray-500 capitalize">
+                                                                <span className="text-xs text-gray-500 capitalize dark:text-slate-400">
                                                                     {typeConfig.label}
                                                                 </span>
                                                             </div>
@@ -852,26 +893,26 @@ const KanbanBoard = () => {
                                     })
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-12 text-center">
-                                        <div className="bg-gradient-to-br from-green-100 to-emerald-100 rounded-full p-5 mb-3">
+                                        <div className="bg-gradient-to-br from-green-100 to-emerald-100 rounded-full p-5 mb-3 dark:from-green-900/30 dark:to-emerald-900/30">
                                             <CheckCircle size={36} className="text-green-500" />
                                         </div>
-                                        <p className="text-sm font-semibold text-gray-700">Aucune activit├® urgente</p>
-                                        <p className="text-xs text-gray-400 mt-1 max-w-[200px]">
-                                            Pas d'├®ch├®ance dans les 7 prochains jours
+<p className="text-sm font-semibold text-gray-700 dark:text-slate-200">Aucune activité urgente</p>
+                                         <p className="text-xs text-gray-400 mt-1 max-w-[200px] dark:text-slate-400">
+                                            Pas d'échéance dans les 7 prochains jours
                                         </p>
-                                        <div className="flex items-center gap-2 mt-3 text-xs text-gray-400">
+                                        <div className="flex items-center gap-2 mt-3 text-xs text-gray-400 dark:text-slate-400">
                                             <Bell size={10} />
-                                            <span>Tout est sous contr├┤le</span>
+                                            <span>Tout est sous contrôle</span>
                                         </div>
                                     </div>
                                 )}
                             </div>
 
                             {urgentActivities.length > 0 && (
-                                <div className="mt-3 pt-2 border-t border-red-100">
+                                <div className="mt-3 pt-2 border-t border-red-100 dark:border-red-900/40">
                                     <p className="text-xs text-red-400 text-center flex items-center justify-center gap-1.5">
                                         <Target size={10} className="animate-pulse" />
-                                        Cliquez pour voir le lead concern├®
+                                        Cliquez pour voir le lead concerné
                                         <ArrowRight size={10} />
                                     </p>
                                 </div>
@@ -885,15 +926,15 @@ const KanbanBoard = () => {
                             <div className="flex items-center gap-3">
                                 <div className="h-8 w-1 rounded-full bg-gradient-to-b from-indigo-500 to-indigo-600" />
                                 <div>
-                                    <h2 className="text-xl font-bold text-gray-900">Pipeline commercial</h2>
-                                    <p className="text-sm text-gray-500 mt-0.5">
+<h2 className="text-xl font-bold text-gray-900 dark:text-white">Pipeline commercial</h2>
+                                     <p className="text-sm text-gray-500 mt-0.5 dark:text-slate-400">
                                         {stages.reduce((acc, stage) => acc + stage.leads.length, 0)} leads actifs
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-gray-500 bg-white px-3 py-1.5 rounded-full shadow-sm border border-gray-200">
+                            <div className="flex items-center gap-2 text-xs text-gray-500 bg-white px-3 py-1.5 rounded-full shadow-sm border border-gray-200 dark:text-slate-400 dark:bg-slate-800/40 dark:border-slate-700/50">
                                 <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
-                                Glissez-d├®posez les leads entre les colonnes
+                                Glissez-déposez les leads entre les colonnes
                             </div>
                         </div>
 
@@ -929,6 +970,47 @@ const KanbanBoard = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Lost Reason Modal */}
+            {showLostReason && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                    <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl">
+                        <div className="p-6">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="text-lg font-semibold text-gray-900">Raison de perte</h3>
+                                <button onClick={cancelLostMove} className="p-1 rounded-lg hover:bg-gray-100 transition-colors">
+                                    <X size={20} className="text-gray-500" />
+                                </button>
+                            </div>
+                            <p className="text-sm text-gray-600 mb-4">
+                                Veuillez saisir la raison pour laquelle ce lead est marqué comme perdu.
+                            </p>
+                            <textarea
+                                value={lostReasonText}
+                                onChange={(e) => setLostReasonText(e.target.value)}
+                                placeholder="Saisissez la raison de la perte..."
+                                rows={4}
+                                className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
+                                autoFocus
+                            />
+                            <div className="flex justify-end gap-3 mt-6">
+                                <button
+                                    onClick={cancelLostMove}
+                                    className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    onClick={confirmLostMove}
+                                    className="px-5 py-2 text-sm font-medium bg-gradient-to-r from-rose-500 to-red-500 text-white rounded-lg hover:from-rose-600 hover:to-red-600 transition-all shadow-sm"
+                                >
+                                    Confirmer la perte
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

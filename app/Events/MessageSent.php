@@ -21,6 +21,11 @@ class MessageSent implements ShouldBroadcast
         return new PrivateChannel('conversations.' . $this->message->conversation_id);
     }
 
+    public function broadcastAs(): string
+    {
+        return 'MessageSent';
+    }
+
     public function broadcastWith(): array
     {
         return [

@@ -33,6 +33,22 @@ function getInitials(name) {
     .slice(0, 2);
 }
 
+function formatLastSeen(dateStr, t) {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMin < 1) return t('messaging.just_now');
+  if (diffMin < 60) return t('messaging.min_ago', { count: diffMin });
+  if (diffHours < 24) return t('messaging.hours_ago', { count: diffHours });
+  if (diffDays < 7) return t('messaging.days_ago', { count: diffDays });
+  return date.toLocaleDateString();
+}
+
 export default function ConversationList({
   conversations,
   activeId,
@@ -40,6 +56,7 @@ export default function ConversationList({
   onNew,
   loading,
   onDelete,
+  onlineUsers = {},
 }) {
   const { t, formatTime } = useSettings();
   const [search, setSearch] = useState("");
@@ -60,6 +77,13 @@ export default function ConversationList({
     } catch {
       console.error("Failed to hide conversation");
     }
+  };
+
+  const getOnlineStatus = (conv) => {
+    if (conv.type === "group") return null;
+    const pid = conv.participant?.id;
+    if (!pid) return null;
+    return onlineUsers[pid];
   };
 
   return (
@@ -112,6 +136,9 @@ export default function ConversationList({
               ? conv.name || t('messaging.group')
               : conv.participant?.name || t('messaging.user');
             const isActive = conv.id === activeId;
+            const status = getOnlineStatus(conv);
+            const isOnline = status?.is_online;
+            const lastSeen = status ? formatLastSeen(status.last_seen_at, t) : "";
             return (
               <div
                 key={conv.id}
@@ -125,15 +152,20 @@ export default function ConversationList({
                       : ""
                   }`}
                 >
-                  <div
-                    className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(
-                      isGroup ? conv.id : conv.participant?.id || 0
-                    )} flex items-center justify-center text-white text-sm font-semibold shrink-0`}
-                  >
-                    {isGroup ? (
-                      <Users size={16} />
-                    ) : (
-                      getInitials(conv.participant?.name)
+                  <div className="relative shrink-0">
+                    <div
+                      className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(
+                        isGroup ? conv.id : conv.participant?.id || 0
+                      )} flex items-center justify-center text-white text-sm font-semibold`}
+                    >
+                      {isGroup ? (
+                        <Users size={16} />
+                      ) : (
+                        getInitials(conv.participant?.name)
+                      )}
+                    </div>
+                    {!isGroup && isOnline && (
+                      <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0 text-left">
@@ -157,6 +189,16 @@ export default function ConversationList({
                         </span>
                       )}
                     </div>
+                    {!isGroup && !isOnline && lastSeen && (
+                      <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">
+                        {t('messaging.last_seen')}: {lastSeen}
+                      </p>
+                    )}
+                    {!isGroup && isOnline && (
+                      <p className="text-[10px] text-emerald-500 mt-0.5">
+                        {t('messaging.online')}
+                      </p>
+                    )}
                   </div>
                 </button>
                 <button

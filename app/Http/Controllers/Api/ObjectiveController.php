@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Objective;
+use App\Models\LeadActivity;
+use App\Models\Lead;
+use App\Models\Client;
 use App\Services\ObjectiveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -79,12 +82,13 @@ class ObjectiveController extends Controller
             $validated = $request->validate([
                 'title' => 'required|string|max:255',
                 'description' => 'nullable|string',
-                'type' => 'required|in:revenue,leads,conversion,meetings,new_clients,calls',
+                'type' => 'required|exists:objective_types,key',
                 'target_amount' => 'required|numeric|min:0',
                 'minimum_expected_percent' => 'nullable|integer|min:0|max:100',
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'required|date',
                 'end_date' => 'required|date|after_or_equal:start_date',
+                'mode' => 'nullable|in:individual,team',
                 'assigned_users' => 'nullable|array',
                 'assigned_users.*' => 'integer|exists:users,id',
             ]);
@@ -100,18 +104,24 @@ class ObjectiveController extends Controller
             $validated['created_by'] = $userId;
             $validated['status'] = 'pending';
             $validated['current_amount'] = 0;
+            $validated['mode'] = $validated['mode'] ?? Objective::MODE_INDIVIDUAL;
+
+            if ($validated['mode'] === Objective::MODE_TEAM && empty($validated['assigned_users'])) {
+                $validated['assigned_users'] = [$userId];
+            }
 
             $objective = Objective::create($validated);
 
-            if ($request->has('assigned_users')) {
-                $objective->users()->sync($request->assigned_users);
+            if (!empty($validated['assigned_users'])) {
+                $objective->users()->sync($validated['assigned_users']);
+                $this->objectiveService->notifyAssignedUsers($objective, $validated['assigned_users']);
             }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Objectif créé avec succès',
-                'data' => $objective->fresh(['creator']),
+                'data' => $objective->fresh(['creator', 'users']),
             ], 201);
             
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -137,27 +147,34 @@ class ObjectiveController extends Controller
             $validated = $request->validate([
                 'title' => 'sometimes|string|max:255',
                 'description' => 'nullable|string',
-                'type' => 'sometimes|in:revenue,leads,conversion,meetings,new_clients,calls',
+                'type' => 'sometimes|exists:objective_types,key',
                 'target_amount' => 'sometimes|numeric|min:0',
                 'minimum_expected_percent' => 'nullable|integer|min:0|max:100',
                 'bonus_percent' => 'nullable|integer|min:0|max:100',
                 'start_date' => 'sometimes|date',
                 'end_date' => 'sometimes|date|after_or_equal:start_date',
+                'mode' => 'nullable|in:individual,team',
                 'assigned_users' => 'nullable|array',
                 'assigned_users.*' => 'integer|exists:users,id',
             ]);
 
             $objective->update($validated);
 
-            if ($request->has('assigned_users')) {
-                $objective->users()->sync($request->assigned_users);
+            if (array_key_exists('assigned_users', $validated)) {
+                $oldUserIds = $objective->users()->pluck('users.id')->map(fn($id) => (int) $id)->toArray();
+                $newUserIds = array_map('intval', $validated['assigned_users']);
+                $objective->users()->sync($newUserIds);
+                $addedUserIds = array_diff($newUserIds, $oldUserIds);
+                if (!empty($addedUserIds)) {
+                    $this->objectiveService->notifyAssignedUsers($objective, array_values($addedUserIds));
+                }
             }
             $this->objectiveService->refreshObjective($objective);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Objectif mis à jour avec succès',
-                'data' => $objective,
+                'data' => $objective->fresh(['creator', 'users']),
             ]);
         } catch (\Exception $e) {
             Log::error('Error in update: ' . $e->getMessage());
@@ -306,6 +323,166 @@ class ObjectiveController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors du recalcule: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function data(Request $request, $id)
+    {
+        try {
+            $objective = Objective::with(['leads', 'users'])->findOrFail($id);
+
+            // Period filtering: use provided dates or fall back to objective's full range
+            $periodStart = $request->input('start_date')
+                ? Carbon::parse($request->input('start_date'))->startOfDay()
+                : Carbon::parse($objective->start_date)->startOfDay();
+            $periodEnd = $request->input('end_date')
+                ? Carbon::parse($request->input('end_date'))->endOfDay()
+                : Carbon::parse($objective->end_date)->endOfDay();
+
+            $leadIds = $objective->leads()->pluck('leads.id');
+            $hasLinkedLeads = $leadIds->isNotEmpty();
+
+            $records = collect();
+
+            switch ($objective->type) {
+                case 'calls':
+                    $query = LeadActivity::with(['lead.client', 'user', 'assignedTo'])
+                        ->where('type', 'call')
+                        ->whereBetween('created_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('lead_id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('created_at')->get()->map(function ($activity) {
+                        return [
+                            'id' => $activity->id,
+                            'date' => $activity->created_at->toISOString(),
+                            'lead_name' => $activity->lead ? $activity->lead->name : '—',
+                            'client_name' => $activity->lead && $activity->lead->client
+                                ? $activity->lead->client->name
+                                : '—',
+                            'commercial' => $activity->user ? $activity->user->name : '—',
+                            'status' => $activity->status,
+                            'duration' => $activity->duration_minutes,
+                            'subject' => $activity->subject,
+                        ];
+                    });
+                    break;
+
+                case 'meetings':
+                    $query = LeadActivity::with(['lead.client', 'user', 'assignedTo'])
+                        ->where('type', 'meeting')
+                        ->whereBetween('created_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('lead_id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('created_at')->get()->map(function ($activity) {
+                        return [
+                            'id' => $activity->id,
+                            'date' => $activity->created_at->toISOString(),
+                            'lead_name' => $activity->lead ? $activity->lead->name : '—',
+                            'client_name' => $activity->lead && $activity->lead->client
+                                ? $activity->lead->client->name
+                                : '—',
+                            'commercial' => $activity->user ? $activity->user->name : '—',
+                            'status' => $activity->status,
+                            'duration' => $activity->duration_minutes,
+                            'subject' => $activity->subject,
+                        ];
+                    });
+                    break;
+
+                case 'leads':
+                    $query = Lead::with(['client', 'assignedTo'])
+                        ->where('status', 'converted')
+                        ->whereBetween('updated_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('updated_at')->get()->map(function ($lead) {
+                        return [
+                            'id' => $lead->id,
+                            'date' => $lead->updated_at->toISOString(),
+                            'lead_name' => $lead->name,
+                            'client_name' => $lead->client ? $lead->client->name : '—',
+                            'commercial' => $lead->assignedTo ? $lead->assignedTo->name : '—',
+                            'status' => $lead->status,
+                            'value' => $lead->potential_value,
+                        ];
+                    });
+                    break;
+
+                case 'revenue':
+                    $query = Lead::with(['client', 'assignedTo'])
+                        ->where('status', 'converted')
+                        ->whereBetween('updated_at', [$periodStart, $periodEnd]);
+                    if ($hasLinkedLeads) {
+                        $query->whereIn('id', $leadIds);
+                    }
+                    $records = $query->orderByDesc('updated_at')->get()->map(function ($lead) {
+                        return [
+                            'id' => $lead->id,
+                            'date' => $lead->updated_at->toISOString(),
+                            'lead_name' => $lead->name,
+                            'client_name' => $lead->client ? $lead->client->name : '—',
+                            'commercial' => $lead->assignedTo ? $lead->assignedTo->name : '—',
+                            'status' => $lead->status,
+                            'value' => $lead->potential_value,
+                        ];
+                    });
+                    break;
+
+                default:
+                    break;
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'type' => $objective->type,
+                    'records' => $records,
+                    'count' => $records->count(),
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error in data: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des données: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function contributions($id)
+    {
+        try {
+            $objective = Objective::with(['users', 'creator'])->findOrFail($id);
+
+            if (!$objective->isTeam()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Les contributions ne sont disponibles que pour les objectifs d\'équipe'
+                ], 422);
+            }
+
+            $contributions = $this->objectiveService->computeMemberContributions($objective);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'objective_id' => $objective->id,
+                    'mode' => $objective->mode,
+                    'target_amount' => (float) $objective->target_amount,
+                    'current_amount' => (float) $objective->current_amount,
+                    'members_count' => $objective->users->count(),
+                    'contributions' => $contributions,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error in contributions: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la récupération des contributions: ' . $e->getMessage()
             ], 500);
         }
     }

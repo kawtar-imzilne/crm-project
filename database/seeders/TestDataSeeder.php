@@ -384,7 +384,7 @@ class TestDataSeeder extends Seeder
             ['title' => 'Objectif Q3 2026 - Ventes', 'type' => 'revenue', 'target_amount' => 50000, 'current_amount' => 32500, 'start_date' => '2026-07-01', 'end_date' => '2026-09-30'],
             ['title' => 'Objectif Q3 2026 - Nouveaux Leads', 'type' => 'leads', 'target_amount' => 100, 'current_amount' => 67, 'start_date' => '2026-07-01', 'end_date' => '2026-09-30'],
             ['title' => 'Objectif Mensuel Août 2026', 'type' => 'revenue', 'target_amount' => 18000, 'current_amount' => 12450, 'start_date' => '2026-08-01', 'end_date' => '2026-08-31'],
-            ['title' => 'Conversion Pipeline', 'type' => 'conversion', 'target_amount' => 30, 'current_amount' => 18, 'start_date' => '2026-08-01', 'end_date' => '2026-10-31'],
+
         ];
 
         foreach ($objectives as $data) {

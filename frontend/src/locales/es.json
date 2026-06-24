@@ -1651,6 +1651,7 @@
     "tickets.export_pdf": "Export PDF",
     "tickets.filter_all": "All Tickets",
     "tickets.filter_assigned": "Assigned To Me",
+    "tickets.filter_assigned_to_users": "Tickets asignados a usuarios",
     "tickets.filter_closed": "Closed Tickets",
     "tickets.filter_in_progress": "In Progress Tickets",
     "tickets.filter_mine": "My Tickets",

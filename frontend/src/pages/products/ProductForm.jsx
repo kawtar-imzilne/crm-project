@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useSettings } from '../../context/SettingsContext';
 import { createProduct, updateProduct } from '../../services/productService';
 import { Package, CheckCircle, AlertCircle, X, Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
@@ -111,32 +111,32 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-50 to-blue-50 border-b border-gray-200 sticky top-0 bg-white z-10">
+        <div className="flex justify-between items-center px-6 py-5 bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-slate-800 dark:to-slate-800 border-b border-gray-200 dark:border-slate-700/50 sticky top-0 bg-white dark:bg-slate-900 z-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
               <Package className="text-white" size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
                 {isEditing ? t('products.edit_title') : t('products.new_title')}
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-slate-400">
                 {isEditing ? t('products.edit_subtitle') : t('products.new_subtitle')}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-200 transition text-gray-600">
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition text-gray-600 dark:text-slate-300">
             <X size={18} />
           </button>
         </div>
 
         {/* Success message */}
         {success && (
-          <div className="bg-green-50 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
+          <div className="bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 p-4 flex items-center gap-3 animate-fadeIn">
             <CheckCircle className="text-green-500" size={20} />
-            <span className="text-green-700 font-medium">
+            <span className="text-green-700 dark:text-green-300 font-medium">
               {isEditing ? t('products.edit_success') : t('products.create_success')}
             </span>
           </div>
@@ -144,9 +144,9 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
         {/* Error message */}
         {errors.submit && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 flex items-center gap-3">
+          <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 p-4 flex items-center gap-3">
             <AlertCircle className="text-red-500" size={20} />
-            <span className="text-red-700">{errors.submit}</span>
+            <span className="text-red-700 dark:text-red-300">{errors.submit}</span>
           </div>
         )}
 
@@ -155,12 +155,12 @@ export default function ProductForm({ product, onClose, onRefresh }) {
           
           {/* Upload d'image */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.product_image')}
             </label>
             
             {!imagePreview ? (
-              <div className={`border-2 border-dashed rounded-xl p-6 text-center transition ${errors.image ? 'border-red-400 bg-red-50' : 'border-gray-300 hover:border-indigo-400 bg-gray-50 hover:bg-indigo-50/20'}`}>
+              <div className={`border-2 border-dashed rounded-xl p-6 text-center transition ${errors.image ? 'border-red-400 bg-red-50 dark:border-red-500 dark:bg-red-900/20' : 'border-gray-300 hover:border-indigo-400 bg-gray-50 hover:bg-indigo-50/20 dark:border-slate-700 dark:hover:border-indigo-400 dark:bg-slate-800 dark:hover:bg-indigo-900/20'}`}>
                 <input
                   type="file"
                   accept="image/*"
@@ -169,9 +169,9 @@ export default function ProductForm({ product, onClose, onRefresh }) {
                   id="image-upload"
                 />
                 <label htmlFor="image-upload" className="cursor-pointer block">
-                  <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-gray-700">{t('products.click_upload')}</p>
-                  <p className="text-xs text-gray-400 mt-1">{t('products.upload_hint')}</p>
+                  <Upload className="w-10 h-10 text-gray-400 dark:text-slate-500 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-gray-700 dark:text-slate-300">{t('products.click_upload')}</p>
+                  <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{t('products.upload_hint')}</p>
                 </label>
               </div>
             ) : (
@@ -179,11 +179,11 @@ export default function ProductForm({ product, onClose, onRefresh }) {
                 <img 
                   src={imagePreview} 
                   alt={t('products.preview')}
-                  className="w-full h-48 object-cover rounded-xl border border-gray-200"
+                  className="w-full h-48 object-cover rounded-xl border border-gray-200 dark:border-slate-700"
                 />
                 <div className="absolute inset-0 bg-black/50 rounded-xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
-                  <label htmlFor="image-upload-edit" className="cursor-pointer p-2 bg-white rounded-lg hover:bg-gray-100 transition">
-                    <Upload className="w-5 h-5 text-gray-700" />
+                  <label htmlFor="image-upload-edit" className="cursor-pointer p-2 bg-white dark:bg-slate-800 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition">
+                    <Upload className="w-5 h-5 text-gray-700 dark:text-slate-300" />
                   </label>
                   <button
                     type="button"
@@ -207,20 +207,20 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Nom du produit */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.name')} <span className="text-red-500">*</span>
             </label>
             <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-              errors.name ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white hover:border-indigo-300'
+              errors.name ? 'border-red-400 bg-red-50 dark:border-red-500 dark:bg-red-900/20' : 'border-gray-200 bg-white hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-400'
             }`}>
-              <Package className="text-indigo-500 flex-shrink-0" size={18} />
+              <Package className="text-indigo-500 dark:text-indigo-400 flex-shrink-0" size={18} />
               <input
                 name="name"
                 type="text"
                 value={form.name}
                 onChange={handleChange}
                 placeholder={t('products.name_placeholder')}
-                className="w-full bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-slate-200 placeholder:text-gray-400 dark:placeholder-slate-500"
               />
             </div>
             {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
@@ -228,13 +228,13 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Prix */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.price_label')} <span className="text-red-500">*</span>
             </label>
             <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition ${
-              errors.price ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white hover:border-indigo-300'
+              errors.price ? 'border-red-400 bg-red-50 dark:border-red-500 dark:bg-red-900/20' : 'border-gray-200 bg-white hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-400'
             }`}>
-              <span className="text-gray-500 font-medium">MAD</span>
+              <span className="text-gray-500 dark:text-slate-400 font-medium">MAD</span>
               <input
                 name="price"
                 type="number"
@@ -243,7 +243,7 @@ export default function ProductForm({ product, onClose, onRefresh }) {
                 value={form.price}
                 onChange={handleChange}
                 placeholder="299.00"
-                className="w-full bg-transparent outline-none text-gray-700 placeholder:text-gray-400"
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-slate-200 placeholder:text-gray-400 dark:placeholder-slate-500"
               />
             </div>
             {errors.price && <p className="text-red-500 text-xs mt-1">{errors.price}</p>}
@@ -251,15 +251,15 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Type */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.type')}
             </label>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-400">
               <select
                 name="type"
                 value={form.type}
                 onChange={handleChange}
-                className="w-full bg-transparent outline-none text-gray-700"
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-slate-300"
               >
                 <option value="product">{t('products.type_product')}</option>
                 <option value="service">{t('products.type_service')}</option>
@@ -269,15 +269,15 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Billing Type */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.billing_type')}
             </label>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-400">
               <select
                 name="billing_type"
                 value={form.billing_type}
                 onChange={handleChange}
-                className="w-full bg-transparent outline-none text-gray-700"
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-slate-300"
               >
                 <option value="one_time">{t('products.billing_one_time')}</option>
                 <option value="monthly">{t('products.billing_monthly')}</option>
@@ -288,15 +288,15 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Status */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('products.status')}
             </label>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border-2 border-gray-200 bg-white hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-400">
               <select
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                className="w-full bg-transparent outline-none text-gray-700"
+                className="w-full bg-transparent outline-none text-gray-700 dark:text-slate-300"
               >
                 <option value="active">{t('products.status_active')}</option>
                 <option value="inactive">{t('products.status_inactive')}</option>
@@ -306,24 +306,24 @@ export default function ProductForm({ product, onClose, onRefresh }) {
 
           {/* Description */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('products.description_optional')}</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('products.description_optional')}</label>
             <textarea
               name="description"
               rows="4"
               value={form.description}
               onChange={handleChange}
               placeholder={t('products.description_placeholder')}
-              className="w-full px-3 py-2 rounded-lg border-2 border-gray-200 focus:border-indigo-400 outline-none transition resize-none"
+              className="w-full px-3 py-2 rounded-lg border-2 border-gray-200 focus:border-indigo-400 outline-none transition resize-none dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500 dark:border-slate-700"
             />
           </div>
 
           {/* Boutons */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-slate-700/50">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 py-2 border-2 border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
+              className="px-5 py-2 border-2 border-gray-300 dark:border-slate-600 rounded-lg font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition disabled:opacity-50"
             >
               {t('common.cancel')}
             </button>
@@ -354,3 +354,4 @@ export default function ProductForm({ product, onClose, onRefresh }) {
     </div>
   );
 }
+

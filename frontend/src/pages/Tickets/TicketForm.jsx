@@ -1,4 +1,4 @@
-// src/pages/Tickets/TicketForm.jsx
+﻿// src/pages/Tickets/TicketForm.jsx
 import { useEffect, useState } from "react";
 import api from "../../services/api";
 import { Ticket, Building2, Flag, X, CheckCircle, AlertCircle, Phone, Mail, UserCircle2, ChevronDown } from "lucide-react";
@@ -128,7 +128,7 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden">
         
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white">
@@ -157,13 +157,13 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
           
           {/* Client selection */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
               {t('common.client')} <span className="text-red-500">*</span>
             </label>
             <select
               value={form.client_id}
               onChange={(e) => handleClientChange(e.target.value)}
-              className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.client_id ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-blue-400"}`}
+              className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.client_id ? "border-red-400 bg-red-50 dark:bg-red-900/30" : "border-gray-200 dark:border-slate-700/50 focus:border-blue-400 dark:bg-slate-800 dark:text-slate-200"}`}
             >
               <option value="">{t('tickets.select_client')}</option>
               {clients.map(client => (
@@ -174,21 +174,21 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
             
             {/* Infos client */}
             {selectedClient && (
-              <div className="mt-3 p-3 bg-slate-50 rounded-xl flex gap-4 text-sm">
-                <div className="flex items-center gap-1"><Mail className="w-3.5 h-3.5 text-slate-400"/> {selectedClient.contact_email}</div>
-                <div className="flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-slate-400"/> {selectedClient.contact_phone || '-'}</div>
+              <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl flex gap-4 text-sm dark:text-slate-300">
+                <div className="flex items-center gap-1"><Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500"/> {selectedClient.contact_email}</div>
+                <div className="flex items-center gap-1"><Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500"/> {selectedClient.contact_phone || '-'}</div>
               </div>
             )}
           </div>
 
           {/* Subject */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.subject')} *</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('tickets.subject')} *</label>
             <input
               type="text"
               value={form.subject}
               onChange={(e) => setForm({...form, subject: e.target.value})}
-              className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.subject ? "border-red-400 bg-red-50" : "border-gray-200 focus:border-blue-400"}`}
+              className={`w-full px-3 py-2.5 rounded-xl border-2 outline-none ${errors.subject ? "border-red-400 bg-red-50 dark:bg-red-900/30" : "border-gray-200 dark:border-slate-700/50 focus:border-blue-400 dark:bg-slate-800 dark:text-slate-200"}`}
               placeholder={t('tickets.subject_placeholder')}
             />
             {errors.subject && <p className="text-red-500 text-xs mt-1">{errors.subject}</p>}
@@ -196,22 +196,22 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
           {/* Description */}
           <div>
-            <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.description')}</label>
+            <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('tickets.description')}</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({...form, description: e.target.value})}
               rows={4}
-              className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none resize-none"
+              className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none resize-none dark:bg-slate-800 dark:text-slate-200"
               placeholder={t('tickets.description_placeholder')}
             />
           </div>
 
          <div>
-  <label className="text-sm font-semibold text-gray-700 mb-2 block">
+  <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
     {t('tickets.attachments')}
   </label>
 
-  <div className="border-2 border-dashed border-gray-300 hover:border-blue-400 transition rounded-2xl p-6 bg-slate-50">
+  <div className="border-2 border-dashed border-gray-300 dark:border-slate-700/50 hover:border-blue-400 transition rounded-2xl p-6 bg-slate-50 dark:bg-slate-800/50">
     <input
       type="file"
       multiple
@@ -238,11 +238,11 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
         />
       </svg>
 
-      <p className="text-sm font-medium text-gray-700">
+      <p className="text-sm font-medium text-gray-700 dark:text-slate-300">
         {t('common.click_to_upload')}
       </p>
 
-      <p className="text-xs text-gray-500 mt-1">
+      <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
         {t('common.allowed_file_types')}
       </p>
     </label>
@@ -253,11 +253,11 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
       {attachments.map((file, index) => (
         <div
           key={index}
-          className="flex items-center justify-between bg-blue-50 border border-blue-100 rounded-xl px-3 py-2"
+          className="flex items-center justify-between bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800/50 rounded-xl px-3 py-2"
         >
           <div className="flex items-center gap-2">
             <span className="text-blue-600">📎</span>
-            <span className="text-sm text-gray-700">
+            <span className="text-sm text-gray-700 dark:text-slate-300">
               {file.name}
             </span>
           </div>
@@ -282,11 +282,11 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
           {/* Priority & Category */}
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.priority')}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('common.priority')}</label>
               <select
                 value={form.priority}
                 onChange={(e) => setForm({...form, priority: e.target.value})}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none dark:bg-slate-800 dark:text-slate-300"
               >
                 <option value="low">{t('priority.low')}</option>
                 <option value="medium">{t('priority.medium')}</option>
@@ -295,14 +295,14 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
               </select>
             </div>
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.category')}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('common.category')}</label>
               <select
                 value={form.category_id}
                 onChange={(e) => {
                   const category = categories.find((item) => String(item.id) === e.target.value);
                   setForm({ ...form, category_id: e.target.value, category: category?.name || '' });
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none dark:bg-slate-800 dark:text-slate-300"
               >
                 <option value="">{t('tickets.select_category')}</option>
                 {categories.map((category) => (
@@ -314,11 +314,11 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('common.source')}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('common.source')}</label>
               <select
                 value={form.source}
                 onChange={(e) => setForm({...form, source: e.target.value})}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none dark:bg-slate-800 dark:text-slate-300"
               >
                 <option value="manual">{t('source.manual')}</option>
                 <option value="website">{t('source.website')}</option>
@@ -329,12 +329,12 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
               </select>
             </div>
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">{t('tickets.due_date')}</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">{t('tickets.due_date')}</label>
               <input
                 type="datetime-local"
                 value={form.due_at}
                 onChange={(e) => setForm({...form, due_at: e.target.value})}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none dark:bg-slate-800 dark:text-slate-200"
               />
             </div>
           </div>
@@ -342,17 +342,17 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
           {/* Assigné à — visible uniquement pour admin/sales */}
           {isAdmin && (
             <div>
-              <label className="text-sm font-semibold text-gray-700 mb-2 block">
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2 block">
                 {t('common.assigned_to')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <UserCircle2 className="w-4 h-4 text-gray-400" />
+                  <UserCircle2 className="w-4 h-4 text-gray-400 dark:text-slate-500" />
                 </div>
                 <select
                   value={form.assigned_agent_id}
                   onChange={(e) => setForm({...form, assigned_agent_id: e.target.value})}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-blue-400 outline-none appearance-none cursor-pointer"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-gray-200 dark:border-slate-700/50 focus:border-blue-400 outline-none appearance-none cursor-pointer dark:bg-slate-800 dark:text-slate-300"
                 >
                   <option value="">{t('tickets.not_assigned')}</option>
                   {users.map(user => (
@@ -360,7 +360,7 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
                   ))}
                 </select>
                 <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                  <ChevronDown className="w-4 h-4 text-gray-400 dark:text-slate-500" />
                 </div>
               </div>
             </div>
@@ -368,15 +368,15 @@ export default function TicketForm({ ticket, onCancel, onSuccess }) {
 
           {/* Error */}
           {errors.submit && (
-            <div className="bg-red-50 rounded-xl p-3 flex items-center gap-2 text-red-700">
+            <div className="bg-red-50 dark:bg-red-900/30 rounded-xl p-3 flex items-center gap-2 text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4" />
               <span className="text-sm">{errors.submit}</span>
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl border-2 border-gray-300 text-gray-700 font-medium hover:bg-gray-50">
+          <div className="flex justify-end gap-3 pt-4 border-t dark:border-slate-700/50">
+            <button type="button" onClick={onCancel} className="px-5 py-2.5 rounded-xl border-2 border-gray-300 dark:border-slate-700/50 text-gray-700 dark:text-slate-300 font-medium hover:bg-gray-50 dark:hover:bg-slate-700/30">
               {t('common.cancel')}
             </button>
             <button type="submit" disabled={loading} className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold flex items-center gap-2 disabled:opacity-50">
