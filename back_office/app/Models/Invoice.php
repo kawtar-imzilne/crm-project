@@ -14,6 +14,7 @@ class Invoice extends Model
         'subscription_id',
         'invoice_number',
         'amount',
+        'currency',
         'status',
         'issued_date',
         'due_date',
@@ -27,6 +28,7 @@ class Invoice extends Model
         'issued_date' => 'date',
         'due_date' => 'date',
         'status' => 'string',
+        'currency' => 'string',
     ];
 
     protected $appends = [];
@@ -45,17 +47,17 @@ class Invoice extends Model
                 $invoice->created_by = auth()->id();
             }
             if (empty($invoice->invoice_number)) {
-                $last = static::where('invoice_number', 'like', 'INV-%')
-                    ->orderByRaw('CAST(SUBSTRING(invoice_number, 5) AS UNSIGNED) DESC')
+                $last = static::where('invoice_number', 'like', 'N°%')
+                    ->orderByRaw('CAST(SUBSTRING(invoice_number, 3) AS UNSIGNED) DESC')
                     ->value('invoice_number');
 
                 if ($last) {
-                    $num = (int) substr($last, 4) + 1;
+                    $num = (int) substr($last, 3) + 1;
                 } else {
                     $num = 1;
                 }
 
-                $invoice->invoice_number = 'INV-'.str_pad($num, 4, '0', STR_PAD_LEFT);
+                $invoice->invoice_number = 'N°'.$num;
             }
         });
     }

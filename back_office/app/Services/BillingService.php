@@ -64,22 +64,17 @@ class BillingService
     }
 
     /**
-     * Generate invoice number: INV-0001, INV-0002, etc.
+     * Generate invoice number: N°1, N°2, etc.
      */
     public function generateInvoiceNumber(): string
     {
-        $prefix = 'INV-';
-        $last = Invoice::where('invoice_number', 'like', $prefix.'%')
-            ->orderByRaw('CAST(SUBSTRING(invoice_number, '.(strlen($prefix) + 1).') AS UNSIGNED) DESC')
+        $last = Invoice::where('invoice_number', 'like', 'N°%')
+            ->orderByRaw('CAST(SUBSTRING(invoice_number, 3) AS UNSIGNED) DESC')
             ->value('invoice_number');
 
-        if ($last) {
-            $num = (int) substr($last, strlen($prefix)) + 1;
-        } else {
-            $num = 1;
-        }
+        $num = $last ? (int) substr($last, 3) + 1 : 1;
 
-        return $prefix.str_pad($num, 4, '0', STR_PAD_LEFT);
+        return 'N°'.$num;
     }
 
     public function generateInvoiceFromSubscription(Subscription $subscription): Invoice
@@ -98,6 +93,7 @@ class BillingService
                 'subscription_id' => $subscription->id,
                 'invoice_number' => $this->generateInvoiceNumber(),
                 'amount' => $totalAmount,
+                'currency' => $subscription->currency ?? config('app.currency', 'MAD'),
                 'status' => InvoiceStatus::Pending->value,
                 'issued_date' => now()->toDateString(),
                 'due_date' => now()->addDays(30)->toDateString(),
@@ -251,6 +247,7 @@ class BillingService
                 'subscription_id' => $data['subscription_id'] ?? null,
                 'invoice_number' => $this->generateInvoiceNumber(),
                 'amount' => $data['amount'],
+                'currency' => $data['currency'] ?? config('app.currency', 'MAD'),
                 'status' => $data['status'],
                 'issued_date' => $data['issued_date'] ?? now()->toDateString(),
                 'due_date' => $data['due_date'],

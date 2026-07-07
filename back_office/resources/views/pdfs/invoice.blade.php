@@ -1,275 +1,403 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
     <meta charset="utf-8">
-    <title>Facture {{ $invoice->invoice_number }}</title>
+    <title>{{ $invoice->invoice_number }} - {{ $company['name'] }}</title>
     <style>
-        @page { margin: 28px 32px; }
+        @page { margin: 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 10px;
-            color: #0f172a;
+            color: #1e293b;
             margin: 0;
             padding: 0;
         }
-        .page { max-width: 100%; }
-
-        /* Header */
-        .header-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        .header-left { width: 50%; vertical-align: bottom; }
-        .header-right { width: 50%; text-align: right; vertical-align: bottom; }
-        .logo-text { font-size: 20px; font-weight: 800; color: #1B2A6B; letter-spacing: -0.3px; }
-        .invoice-title { font-size: 26px; font-weight: 800; color: #1B2A6B; letter-spacing: 1.5px; text-transform: uppercase; }
-        .header-divider { border: none; border-top: 2.5px solid #1B2A6B; margin: 10px 0 18px; }
-
-        /* Two column info */
-        .info-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-        .info-table td { vertical-align: top; padding: 0; }
-        .info-left { width: 50%; }
-        .info-right { width: 50%; }
-        .company-address { font-size: 10px; color: #475569; line-height: 1.7; }
-        .info-row { padding: 2px 0; font-size: 10px; text-align: right; }
-        .info-key { color: #94a3b8; width: 120px; display: inline-block; text-align: left; }
-        .info-val { color: #0f172a; font-weight: 600; }
-
-        /* Navy bandeau */
-        .bandeau { background: #1B2A6B; padding: 6px 14px; }
-        .bandeau span { font-size: 9px; font-weight: 700; color: #ffffff; letter-spacing: 0.12em; text-transform: uppercase; }
-
-        /* Client table (2 columns) */
-        .client-table { width: 100%; border-collapse: collapse; border: 1px solid #dde3ee; margin-bottom: 18px; }
-        .client-table td { padding: 5px 14px; font-size: 10px; }
-        .client-table .cl-key { color: #94a3b8; width: 30%; background: #EEF1FA; }
-        .client-table .cl-val { color: #0f172a; font-weight: 500; background: #EEF1FA; }
-        .client-table tr:last-child td { padding-bottom: 8px; }
-
-        /* Items table */
-        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; border: 1px solid #dde3ee; }
-        .items-table th {
-            background: #1B2A6B; padding: 7px 8px; text-align: center;
-            font-size: 8px; font-weight: 700; color: #ffffff;
-            text-transform: uppercase; letter-spacing: 0.06em;
+        .bg-page {
+            background: url("{{ public_path('quote-bg.png') }}") no-repeat center top;
+            background-size: 100% auto;
         }
-        .items-table th:first-child { text-align: left; padding-left: 12px; }
-        .items-table td {
-            padding: 6px 8px; text-align: center; font-size: 10px; color: #334155;
-            border-bottom: 1px solid #f1f5f9;
+        .hero {
+            position: relative;
+            padding: 36px 44px 80px 44px;
         }
-        .items-table td:first-child { text-align: left; padding-left: 12px; font-weight: 600; }
-        .items-table td:last-child { font-weight: 700; }
-        .items-table tr:nth-child(even) td { background: #F5F7FC; }
-        .items-table tr:last-child td { border-bottom: none; }
+        .hero-left { float: left; width: 50%; }
+        .hero-right { float: right; width: 50%; text-align: right; }
+        .hero-title {
+            color: #ffffff;
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .date-badge {
+            display: inline-block;
+            margin-top: 14px;
+            background: #ffffff;
+            border: 1.5px solid #18C6C8;
+            color: #2D1B69;
+            font-weight: 600;
+            font-size: 11px;
+            padding: 6px 16px;
+            border-radius: 50px;
+        }
+        .company-logo-text {
+            font-size: 20px;
+            font-weight: 900;
+            color: #2D1B69;
+            letter-spacing: -0.5px;
+        }
+        .company-name-text {
+            font-weight: 700;
+            font-size: 13px;
+            color: #2D1B69;
+            margin-top: 20px;
+        }
+        .company-detail {
+            font-size: 11px;
+            font-weight: 500;
+            color: #2D1B69;
+            margin-top: 6px;
+            display: block;
+        }
 
-        /* Totals */
-        .totals-block { width: 55%; margin-left: auto; margin-bottom: 18px; }
-        .totals-row { padding: 3px 0; text-align: right; font-size: 10px; }
-        .totals-label { color: #475569; display: inline-block; width: 100px; }
-        .totals-value { color: #0f172a; font-weight: 600; display: inline-block; width: 90px; text-align: right; }
-        .total-due-block { background: #1B2A6B; padding: 7px 16px; text-align: right; margin-top: 4px; }
-        .total-due-label { color: rgba(255,255,255,0.8); font-size: 10px; font-weight: 600; display: inline-block; width: 100px; }
-        .total-due-value { color: #ffffff; font-size: 15px; font-weight: 800; display: inline-block; width: 90px; text-align: right; }
-
-        /* Payments */
-        .payment-table { width: 100%; border-collapse: collapse; border: 1px solid #dde3ee; margin-bottom: 18px; }
-        .payment-table td { padding: 7px 14px; font-size: 10px; }
-        .payment-table .pmt-ref { font-weight: 600; color: #0f172a; width: 22%; background: #F5F7FC; }
-        .payment-table .pmt-date { color: #94a3b8; width: 22%; text-align: center; background: #F5F7FC; }
-        .payment-table .pmt-status { width: 28%; text-align: center; background: #F5F7FC; }
-        .payment-table .pmt-amount { font-weight: 700; color: #0f172a; width: 28%; text-align: right; background: #F5F7FC; }
-        .status-paid { color: #059669; font-weight: 600; }
-        .status-pending { color: #D97706; font-weight: 600; }
-
-        /* Footer */
-        .footer { margin-top: 6px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; }
-        .footer-text { font-size: 8px; color: #94a3b8; }
+        .info-section { padding: 24px 44px 0; }
+        .info-table { width: 100%; border-collapse: collapse; }
+        .info-table td { vertical-align: top; }
+        .info-left { width: 55%; padding-right: 20px; }
+        .info-right { width: 45%; padding-top: 28px; }
+        .section-title {
+            font-weight: 700;
+            font-size: 11px;
+            color: #2D1B69;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+        .client-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 6px 18px;
+        }
+        .client-row { padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+        .client-row:last-child { border-bottom: none; }
+        .client-row table { width: 100%; border-collapse: collapse; }
+        .client-row td { vertical-align: middle; }
+        .cr-icon { width: 24px; }
+        .cr-icon img { width: 14px; height: 14px; }
+        .cr-label { color: #9ca3af; font-weight: 500; font-size: 11px; }
+        .cr-value { color: #2D1B69; font-weight: 700; font-size: 12px; }
+        .detail-row { padding: 6px 0; border-bottom: 1px solid #f3f4f6; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row table { width: 100%; border-collapse: collapse; }
+        .detail-row td { vertical-align: middle; }
+        .dt-icon { width: 24px; }
+        .dt-icon img { width: 14px; height: 14px; }
+        .dt-label { color: #2D1B69; font-weight: 500; font-size: 11px; }
+        .dt-value { text-align: right; color: #2D1B69; font-weight: 700; font-size: 12px; }
+        .table-section { padding: 20px 44px 0; }
+        .table-wrap {
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .table-head {
+            background: #18C6C8;
+            padding: 12px 18px;
+        }
+        .table-head table { width: 100%; border-collapse: collapse; }
+        .table-head td {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 9px;
+            letter-spacing: 0.5px;
+        }
+        .th-desc { width: 50%; }
+        .th-prix { width: 17%; text-align: center; }
+        .th-qty { width: 17%; text-align: center; }
+        .th-total { width: 16%; text-align: right; }
+        .table-row {
+            padding: 14px 18px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .table-row:last-child { border-bottom: none; }
+        .table-row table { width: 100%; border-collapse: collapse; }
+        .table-row td { vertical-align: middle; color: #2D1B69; font-size: 11px; }
+        .td-desc { width: 50%; }
+        .td-prix { width: 17%; text-align: center; }
+        .td-qty { width: 17%; text-align: center; }
+        .td-total { width: 16%; text-align: right; font-weight: 700; }
+        .play-icon { width: 16px; }
+        .play-icon img { width: 12px; height: 12px; }
+        .item-name { font-weight: 700; }
+        .item-desc { font-size: 10px; color: #9ca3af; margin-top: 2px; }
+        .empty-row { text-align: center; padding: 24px; color: #9ca3af; }
+        .totals-section { padding: 20px 44px 30px; text-align: right; }
+        .totals-card {
+            display: inline-block;
+            width: 320px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .totals-row {
+            padding: 8px 18px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .totals-row:last-child { border-bottom: none; }
+        .totals-row table { width: 100%; border-collapse: collapse; }
+        .totals-row td { font-size: 12px; }
+        .t-label { font-weight: 500; color: #1e293b; }
+        .t-value { text-align: right; font-weight: 600; color: #1e293b; }
+        .totals-row.discount .t-label,
+        .totals-row.discount .t-value { color: #18C6C8; font-weight: 700; }
+        .totals-total {
+            padding: 12px 18px;
+            background: #2D1B69;
+        }
+        .totals-total table { width: 100%; border-collapse: collapse; }
+        .totals-total td { color: #ffffff; }
+        .st-label { font-weight: 700; font-size: 13px; }
+        .st-value { text-align: right; font-weight: 800; font-size: 15px; }
+        .clearfix::after { content: ""; display: table; clear: both; }
+        .pdf-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            padding: 12px 44px 16px;
+        }
+        .pdf-footer hr {
+            border: none;
+            border-top: 0.5px solid #d1d5db;
+            margin: 0 0 10px;
+        }
+        .pdf-footer .legal {
+            font-size: 10px;
+            color: #4B5563;
+            white-space: nowrap;
+        }
+        .footer-inner {
+            position: relative;
+            padding: 0 39px;
+        }
+        .stamp {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 100px;
+            opacity: 0.95;
+        }
     </style>
+    @php
+    $ico = [
+        'cal' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHJlY3QgeD0iMyIgeT0iNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiByeD0iMiIvPjxsaW5lIHgxPSIxNiIgeTE9IjIiIHgyPSIxNiIgeTI9IjYiLz48bGluZSB4MT0iOCIgeTE9IjIiIHgyPSI4IiB5Mj0iNiIvPjxsaW5lIHgxPSIzIiB5MT0iMTAiIHgyPSIyMSIgeTI9IjEwIi8+PC9zdmc+',
+        'map' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIxIDEwYzAgNy05IDEzLTkgMTNzLTktNi05LTEzYTkgOSAwIDAgMSAxOCAweiIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTAiIHI9IjMiLz48L3N2Zz4=',
+        'mail' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgNGgxNmMxLjEgMCAyIC45IDIgMnYxMmMwIDEuMS0uOSAyLTIgMkg0Yy0xLjEgMC0yLS45LTItMlY2YzAtMS4xLjktMiAyLTJ6Ii8+PHBvbHlsaW5lIHBvaW50cz0iMjIsNiAxMiwxMyAyLDYiLz48L3N2Zz4=',
+        'tel' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIyIDE2LjkydjNhMiAyIDAgMCAxLTIuMTggMiAxOS43OSAxOS43OSAwIDAgMS04LjYzLTMuMDcgMTkuNSAxOS41IDAgMCAxLTYtNiAxOS43OSAxOS43OSAwIDAgMS0zLjA3LTguNjdBMiAyIDAgMCAxIDQuMTEgMmgzYTIgMiAwIDAgMSAyIDEuNzIgMTIuODQgMTIuODQgMCAwIDAgLjcgMi44MSAyIDIgMCAwIDEtLjQ1IDIuMTFMOC4wOSA5LjkxYTE2IDE2IDAgMCAwIDYgNmwxLjI3LTEuMjdhMiAyIDAgMCAxIDIuMTEtLjQ1IDEyLjg0IDEyLjg0IDAgMCAwIDIuODEuN0EyIDIgMCAwIDEgMjIgMTYuOTJ6Ii8+PC9zdmc+',
+        'user' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIwIDIxdi0yYTQgNCAwIDAgMC00LTRIOGE0IDQgMCAwIDAtNCA0djIiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjciIHI9IjQiLz48L3N2Zz4=',
+        'users' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE3IDIxdi0yYTQgNCAwIDAgMC00LTRINWE0IDQgMCAwIDAtNCA0djIiLz48Y2lyY2xlIGN4PSI5IiBjeT0iNyIgcj0iNCIvPjxwYXRoIGQ9Ik0yMyAyMXYtMmE0IDQgMCAwIDAtMy0zLjg3Ii8+PHBhdGggZD0iTTE2IDMuMTNhNCA0IDAgMCAxIDAgNy43NSIvPjwvc3ZnPg==',
+        'file' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkQxQjY5IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE0IDJINmEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMCAyIDJoMTJhMiAyIDAgMCAwIDItMlY4eiIvPjxwb2x5bGluZSBwb2ludHM9IjE0IDIgMTQgOCAyMCA4Ii8+PGxpbmUgeDE9IjE2IiB5MT0iMTMiIHgyPSI4IiB5Mj0iMTMiLz48bGluZSB4MT0iMTYiIHkxPSIxNyIgeDI9IjgiIHkyPSIxNyIvPjwvc3ZnPg==',
+        'play' => 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzE4QzZDOCIgc3Ryb2tlPSJub25lIj48cG9seWdvbiBwb2ludHM9IjUgMyAxOSAxMiA1IDIxIDUgMyIvPjwvc3ZnPg==',
+    ];
+    $is = function($key) use ($ico) { return $ico[$key] ?? ''; };
+    @endphp
 </head>
 <body>
-    <div class="page">
+<div class="bg-page">
 
-        {{-- HEADER --}}
-        <table class="header-table">
-            <tr>
-                <td class="header-left">
-                    <div class="logo-text">{{ $company['name'] }}</div>
-                </td>
-                <td class="header-right">
-                    <div class="invoice-title">FACTURE</div>
-                    <div style="margin-top:4px;">
-                        @php
-                            $statusLabels = [
-                                'paid' => 'Payée', 'pending' => 'En attente',
-                                'overdue' => 'En retard', 'cancelled' => 'Annulée',
-                                'draft' => 'Brouillon', 'sent' => 'Envoyée',
-                            ];
-                            $isPaid = $invoice->status === 'paid';
-                        @endphp
-                        <span style="display:inline-block; padding:2px 12px; border-radius:10px; font-size:9px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; {{ $isPaid ? 'background:#d1fae5;color:#059669;' : 'background:#fef3c7;color:#D97706;' }}">
-                            {{ $statusLabels[$invoice->status] ?? strtoupper($invoice->status) }}
-                        </span>
-                    </div>
-                </td>
-            </tr>
-        </table>
-        <hr class="header-divider">
+    <div class="hero clearfix">
+        <div class="hero-left">
+            <div class="hero-title">Facture {{ $invoice->invoice_number }}</div>
+            <div style="margin-top: 12px;">
+                <span class="date-badge">
+                    <img src="{{ $is('cal') }}" style="width:13px;height:13px;vertical-align:middle;margin-right:4px;">
+                    Date : {{ $invoice->issued_date?->format('d/m/Y') ?? 'N/A' }}
+                </span>
+            </div>
+        </div>
+        <div class="hero-right" style="padding-top: 56px;">
+            <div style="margin-bottom: 4px;">
+                <img src="{{ public_path('logo.png') }}" alt="Logo" style="height: 50px; width: 160px;">
+            </div>
+            <div class="company-name-text" style="margin-top: 0;">{{ $company['name'] }}</div>
+            @if($company['address'])
+            <div class="company-detail">
+                <img src="{{ $is('map') }}" style="width:14px;height:14px;vertical-align:middle;margin-right:6px;">
+                {{ $company['address'] }}
+            </div>
+            @endif
+            @if($company['email'])
+            <div class="company-detail">
+                <img src="{{ $is('mail') }}" style="width:14px;height:14px;vertical-align:middle;margin-right:6px;">
+                {{ $company['email'] }}
+            </div>
+            @endif
+            @if($company['phone'])
+            <div class="company-detail">
+                <img src="{{ $is('tel') }}" style="width:14px;height:14px;vertical-align:middle;margin-right:6px;">
+                {{ $company['phone'] }}
+            </div>
+            @endif
+        </div>
+    </div>
 
-        {{-- INFOS : SOCIETE (gauche) | FACTURE (droite) --}}
+    <div class="info-section">
         <table class="info-table">
             <tr>
                 <td class="info-left">
-                    <div class="company-address">
-                        @if($company['address'])<div>{{ $company['address'] }}</div>@endif
-                        @if($company['email'])<div>{{ $company['email'] }}</div>@endif
-                        @if($company['phone'])<div>{{ $company['phone'] }}</div>@endif
+                    <div class="section-title">FACTURÉ À</div>
+                    <div class="client-card">
+                        <div class="client-row">
+                            <table><tr>
+                                <td class="cr-icon"><img src="{{ $is('user') }}" style="width:14px;height:14px;"></td>
+                                <td class="cr-label">Nom</td>
+                                <td class="cr-value">{{ $invoice->client->name ?? 'N/A' }}</td>
+                            </tr></table>
+                        </div>
+                        @if($invoice->client->contact_name)
+                        <div class="client-row">
+                            <table><tr>
+                                <td class="cr-icon"><img src="{{ $is('users') }}" style="width:14px;height:14px;"></td>
+                                <td class="cr-label">Contact</td>
+                                <td class="cr-value">{{ $invoice->client->contact_name }}</td>
+                            </tr></table>
+                        </div>
+                        @endif
+                        @if($invoice->client->contact_email)
+                        <div class="client-row">
+                            <table><tr>
+                                <td class="cr-icon"><img src="{{ $is('mail') }}" style="width:14px;height:14px;"></td>
+                                <td class="cr-label">Email</td>
+                                <td class="cr-value">{{ $invoice->client->contact_email }}</td>
+                            </tr></table>
+                        </div>
+                        @endif
+                        @if($invoice->client->contact_phone)
+                        <div class="client-row">
+                            <table><tr>
+                                <td class="cr-icon"><img src="{{ $is('tel') }}" style="width:14px;height:14px;"></td>
+                                <td class="cr-label">Téléphone</td>
+                                <td class="cr-value">{{ $invoice->client->contact_phone }}</td>
+                            </tr></table>
+                        </div>
+                        @endif
                     </div>
                 </td>
+
                 <td class="info-right">
-                    <div class="info-row">
-                        <span class="info-key">N&deg; de Facture</span>
-                        <span class="info-val">{{ $invoice->invoice_number }}</span>
+                    <div class="detail-row">
+                        <table><tr>
+                            <td class="dt-icon"><img src="{{ $is('file') }}" style="width:14px;height:14px;"></td>
+                            <td class="dt-label">N° Facture</td>
+                            <td class="dt-value">{{ $invoice->invoice_number }}</td>
+                        </tr></table>
                     </div>
-                    <div class="info-row">
-                        <span class="info-key">Date d'&eacute;mission</span>
-                        <span class="info-val">{{ $invoice->issued_date?->format('d/m/Y') ?? 'N/A' }}</span>
+                    <div class="detail-row">
+                        <table><tr>
+                            <td class="dt-icon"><img src="{{ $is('cal') }}" style="width:14px;height:14px;"></td>
+                            <td class="dt-label">Date d'émission</td>
+                            <td class="dt-value">{{ $invoice->issued_date?->format('d/m/Y') ?? 'N/A' }}</td>
+                        </tr></table>
                     </div>
-                    <div class="info-row">
-                        <span class="info-key">Date d'&eacute;ch&eacute;ance</span>
-                        <span class="info-val">{{ $invoice->due_date?->format('d/m/Y') ?? 'N/A' }}</span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-key">N&deg; Abonnement</span>
-                        <span class="info-val">{{ $invoice->subscription->subscription_number ?? 'N/A' }}</span>
+                    <div class="detail-row">
+                        <table><tr>
+                            <td class="dt-icon"><img src="{{ $is('cal') }}" style="width:14px;height:14px;"></td>
+                            <td class="dt-label">Date d'échéance</td>
+                            <td class="dt-value">{{ $invoice->due_date?->format('d/m/Y') ?? 'N/A' }}</td>
+                        </tr></table>
                     </div>
                 </td>
             </tr>
         </table>
-
-        {{-- FACTURER A --}}
-        <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td class="bandeau"><span>Factur&eacute; &agrave;</span></td></tr>
-        </table>
-        <table class="client-table">
-            <tr>
-                <td class="cl-key">Nom</td>
-                <td class="cl-val">{{ $invoice->client->name ?? 'N/A' }}</td>
-            </tr>
-            @if($invoice->client->contact_name)
-            <tr>
-                <td class="cl-key">Contact</td>
-                <td class="cl-val">{{ $invoice->client->contact_name }}</td>
-            </tr>
-            @endif
-            @if($invoice->client->contact_email)
-            <tr>
-                <td class="cl-key">Email</td>
-                <td class="cl-val">{{ $invoice->client->contact_email }}</td>
-            </tr>
-            @endif
-            @if($invoice->client->contact_phone)
-            <tr>
-                <td class="cl-key">T&eacute;l&eacute;phone</td>
-                <td class="cl-val">{{ $invoice->client->contact_phone }}</td>
-            </tr>
-            @endif
-        </table>
-
-        {{-- ARTICLES --}}
-        <table class="items-table">
-            <thead>
-                <tr>
-                    <th style="width:28%;text-align:left;padding-left:12px;">Description</th>
-                    <th style="width:8%;">Qt&eacute;</th>
-                    <th style="width:13%;">HT Unitaire</th>
-                    <th style="width:13%;">Total HT</th>
-                    <th style="width:9%;">TVA %</th>
-                    <th style="width:13%;">TVA</th>
-                    <th style="width:16%;">TTC</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($invoice->items as $item)
-                @php
-                    $taxRate = $invoice->subscription->tax ?? 0;
-                    $discount = $invoice->subscription->discount ?? 0;
-                    $lineTotalHt = $item->quantity * $item->price;
-                    $lineDiscount = $discount > 0 ? $lineTotalHt * ($discount / 100) : 0;
-                    $lineHtAfterDiscount = $lineTotalHt - $lineDiscount;
-                    $lineTax = $taxRate > 0 ? $lineHtAfterDiscount * ($taxRate / 100) : 0;
-                    $lineTtc = $lineHtAfterDiscount + $lineTax;
-                @endphp
-                <tr>
-                    <td style="text-align:left;padding-left:12px;">{{ $item->product->name ?? 'Produit' }}</td>
-                    <td>{{ $item->quantity }}</td>
-                    <td>{{ number_format($item->price, 2) }}</td>
-                    <td>{{ number_format($lineTotalHt, 2) }}</td>
-                    <td>{{ $taxRate > 0 ? number_format($taxRate, 2) . '%' : '&mdash;' }}</td>
-                    <td>{{ $taxRate > 0 ? number_format($lineTax, 2) : '0.00' }}</td>
-                    <td>{{ number_format($lineTtc, 2) }}</td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="7" style="text-align:center;padding:14px;color:#94a3b8;">Aucun article</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        {{-- TOTAUX --}}
-        @php
-            $subtotal = $invoice->items->sum(fn($item) => $item->quantity * $item->price);
-            $discountPct = $invoice->subscription->discount ?? 0;
-            $discountAmt = $discountPct > 0 ? $subtotal * ($discountPct / 100) : 0;
-            $taxRate = $invoice->subscription->tax ?? 0;
-            $afterDiscount = $subtotal - $discountAmt;
-            $taxAmount = $taxRate > 0 ? $afterDiscount * ($taxRate / 100) : 0;
-            $totalDue = $afterDiscount + $taxAmount;
-        @endphp
-        <div class="totals-block">
-            <div class="totals-row">
-                <span class="totals-label">Sous-total</span>
-                <span class="totals-value">{{ number_format($subtotal, 2) }} {{ $currency ?? 'MAD' }}</span>
-            </div>
-            <div class="totals-row">
-                <span class="totals-label">TVA ({{ number_format($taxRate, 2) }}%)</span>
-                <span class="totals-value">{{ number_format($taxAmount, 2) }} {{ $currency ?? 'MAD' }}</span>
-            </div>
-            <div class="total-due-block">
-                <span class="total-due-label">TOTAL DÛ</span>
-                <span class="total-due-value">{{ number_format($totalDue, 2) }} {{ $currency ?? 'MAD' }}</span>
-            </div>
-        </div>
-
-        {{-- PAIEMENTS --}}
-        <table width="100%" cellpadding="0" cellspacing="0">
-            <tr><td class="bandeau"><span>Paiements</span></td></tr>
-        </table>
-        <table class="payment-table">
-            @php $payment = $invoice->payments->first(); @endphp
-            @if($payment)
-            <tr>
-                <td class="pmt-ref">{{ $payment->payment_number ?? '&mdash;' }}</td>
-                <td class="pmt-date">{{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '&mdash;' }}</td>
-                <td class="pmt-status">
-                    <span class="status-{{ $payment->status === 'paid' ? 'paid' : 'pending' }}">
-                        {{ $payment->status === 'paid' ? 'Payée' : 'En attente' }}
-                    </span>
-                </td>
-                <td class="pmt-amount">{{ number_format($payment->amount ?? $totalDue, 2) }} {{ $currency ?? 'MAD' }}</td>
-            </tr>
-            @else
-            <tr>
-                <td colspan="4" style="padding:10px 14px;text-align:center;color:#94a3b8;background:#F5F7FC;">
-                    Aucun paiement enregistr&eacute;
-                </td>
-            </tr>
-            @endif
-        </table>
-
-        {{-- FOOTER --}}
-        <div class="footer">
-            <div class="footer-text">{{ $company['name'] }} &mdash; Merci pour votre confiance</div>
-        </div>
-
     </div>
+
+    <div class="table-section">
+        <div class="table-wrap">
+            <div class="table-head">
+                <table><tr>
+                    <td class="th-desc">DESCRIPTION</td>
+                    <td class="th-prix">PRIX UNITAIRE</td>
+                    <td class="th-qty">QUANTITÉ</td>
+                    <td class="th-total">TOTAL (HT)</td>
+                </tr></table>
+            </div>
+            @forelse($invoice->items as $item)
+            @php $lineTotalHt = $item->quantity * $item->price; @endphp
+            <div class="table-row">
+                <table><tr>
+                    <td class="td-desc">
+                        <table><tr>
+                            <td class="play-icon"><img src="{{ $is('play') }}" style="width:12px;height:12px;"></td>
+                            <td>
+                                <span class="item-name">{{ $item->product->name ?? 'Produit' }}</span>
+                                @if($item->description)
+                                <br><span class="item-desc">{{ $item->description }}</span>
+                                @endif
+                            </td>
+                        </tr></table>
+                    </td>
+                    <td class="td-prix">{{ number_format($item->price, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                    <td class="td-qty">{{ $item->quantity }}</td>
+                    <td class="td-total">{{ number_format($lineTotalHt, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                </tr></table>
+            </div>
+            @empty
+            <div class="empty-row">Aucun article</div>
+            @endforelse
+        </div>
+    </div>
+
+    @php
+        $subtotal = $invoice->items->sum(fn($item) => $item->quantity * $item->price);
+        $discountPct = (float) ($invoice->subscription->discount ?? 0);
+        $discountAmt = $discountPct > 0 ? $subtotal * ($discountPct / 100) : 0;
+        $taxRate = (float) ($invoice->subscription->tax ?? 0);
+        $afterDiscount = $subtotal - $discountAmt;
+        $taxAmount = $taxRate > 0 ? $afterDiscount * ($taxRate / 100) : 0;
+        $totalDue = $afterDiscount + $taxAmount;
+    @endphp
+    <div class="totals-section">
+        <div class="totals-card">
+            <div class="totals-row">
+                <table><tr>
+                    <td class="t-label">SOUS-TOTAL</td>
+                    <td class="t-value">{{ number_format($subtotal, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                </tr></table>
+            </div>
+            @if($discountAmt > 0)
+            <div class="totals-row discount">
+                <table><tr>
+                    <td class="t-label">REMISE</td>
+                    <td class="t-value">-{{ number_format($discountAmt, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                </tr></table>
+            </div>
+            @endif
+            @if($taxAmount > 0)
+            <div class="totals-row">
+                <table><tr>
+                    <td class="t-label">TVA ({{ number_format($taxRate, 0) }}%)</td>
+                    <td class="t-value">{{ number_format($taxAmount, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                </tr></table>
+            </div>
+            @endif
+            <div class="totals-total">
+                <table><tr>
+                    <td class="st-label">TOTAL TTC</td>
+                    <td class="st-value">{{ number_format($totalDue, 0, ',', ' ') }} {{ $currency ?? 'DH' }}</td>
+                </tr></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="pdf-footer">
+    <hr>
+    <div class="footer-inner">
+        <img src="{{ public_path('cacher.png') }}" class="stamp">
+        <div class="legal">
+   RC : 608143 Casablanca • ICE : 0033954890000086 • IF : 60137742 • TP : 36302036 • CNSS : 5209537 • Capital : 100 000 DH
+        </div>
+    </div>
+</div>
 </body>
 </html>

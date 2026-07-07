@@ -170,4 +170,19 @@ class ClientController extends Controller
             ], 500);
         }
     }
+
+    public function documentCounts(Client $client)
+    {
+        $user = auth()->user();
+        if ($user->role !== 'admin' && $client->created_by !== $user->id) {
+            abort(403, 'Unauthorized');
+        }
+
+        return response()->json([
+            'quotes'       => $client->quotes()->count(),
+            'invoices'     => $client->invoices()->count(),
+            'subscriptions'=> $client->subscriptions()->count(),
+            'payments'     => $client->payments()->count(),
+        ]);
+    }
 }

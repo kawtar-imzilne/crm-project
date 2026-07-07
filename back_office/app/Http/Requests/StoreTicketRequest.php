@@ -26,7 +26,7 @@ class StoreTicketRequest extends FormRequest
             'source' => ['nullable', Rule::in(['website', 'api', 'email', 'phone', 'chat', 'manual'])],
             'priority' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])],
             'status' => ['nullable', Rule::in(['open', 'in_progress', 'waiting_for_customer', 'resolved', 'closed'])],
-            'assigned_agent_id' => [$isAdmin ? 'required' : 'nullable', Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['admin', 'sales', 'support']))],
+            'assigned_agent_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['admin', 'sales', 'support']))],
 
             'assigned_to' => ['nullable', 'exists:users,id'],
             'due_at' => ['nullable', 'date'],

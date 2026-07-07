@@ -52,18 +52,13 @@ class Payment extends Model
 
     public static function generatePaymentNumber(): string
     {
-        $prefix = 'PAY-';
-        $last = static::where('payment_number', 'like', $prefix.'%')
-            ->orderByRaw('CAST(SUBSTRING(payment_number, '.(strlen($prefix) + 1).') AS UNSIGNED) DESC')
+        $last = static::where('payment_number', 'like', 'N°%')
+            ->orderByRaw('CAST(SUBSTRING(payment_number, 3) AS UNSIGNED) DESC')
             ->value('payment_number');
 
-        if ($last) {
-            $num = (int) substr($last, strlen($prefix)) + 1;
-        } else {
-            $num = 1;
-        }
+        $num = $last ? (int) substr($last, 3) + 1 : 1;
 
-        return $prefix.str_pad($num, 6, '0', STR_PAD_LEFT);
+        return 'N°'.$num;
     }
 
     // Relationships

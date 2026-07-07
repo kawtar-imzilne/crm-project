@@ -271,7 +271,7 @@ class TestDataSeeder extends Seeder
                 $inv = Invoice::create([
                     'client_id' => $sub->client_id,
                     'subscription_id' => $sub->id,
-                    'invoice_number' => 'INV-' . date('Y') . '-' . str_pad($i * 3 + $j + 1, 4, '0', STR_PAD_LEFT),
+                    'invoice_number' => 'N°' . ($i * 3 + $j + 1),
                     'amount' => $amount,
                     'status' => $status,
                     'issued_date' => $invDate,
@@ -297,7 +297,7 @@ class TestDataSeeder extends Seeder
         foreach ($invoices as $inv) {
             Payment::create([
                 'invoice_id' => $inv->id,
-                'payment_number' => 'PAY-' . str_pad($inv->id, 4, '0', STR_PAD_LEFT),
+                'payment_number' => 'N°' . $inv->id,
                 'amount' => $inv->amount,
                 'payment_method' => $methods[array_rand($methods)],
                 'payment_date' => $inv->issued_date,

@@ -11,9 +11,11 @@ use App\Models\TicketAttachment;
 use App\Models\TicketMessage;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Mail\TicketAgentReplyMail;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -197,6 +199,13 @@ class TicketService
                     app(\App\Services\GmailService::class)->send($email, $actor);
                 } catch (\Exception $e) {
                     Log::error('Gmail send from ticket reply failed: ' . $e->getMessage());
+                    try {
+                        Mail::sendNow(new TicketAgentReplyMail(
+                            $message->load(['ticket.client', 'sender', 'attachments'])
+                        ));
+                    } catch (\Exception $e2) {
+                        Log::error('SMTP fallback for ticket reply failed: ' . $e2->getMessage());
+                    }
                 }
             }
 

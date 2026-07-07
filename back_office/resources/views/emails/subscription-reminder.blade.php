@@ -31,7 +31,7 @@
             </p>
             <p style="margin:0;font-size:13px;color:#1e293b;">
                 Bien cordialement,<br>
-                <strong>{{ config('app.name', 'Luxpure CRM') }}</strong><br>
+                <strong>{{ config('app.name', 'Luxpure') }}</strong><br>
                 <span style="font-size:11px;color:#64748b;">Service Abonnements</span>
             </p>
         </td></tr>

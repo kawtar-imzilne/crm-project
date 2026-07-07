@@ -18,6 +18,7 @@ class StoreInvoiceRequest extends FormRequest
         return [
             'client_id'      => ['required', 'exists:clients,id'],
             'subscription_id'=> ['sometimes', 'nullable', 'exists:subscriptions,id'],
+            'currency'       => ['sometimes', 'string', 'in:MAD,EUR,USD'],
             'status'         => ['required', Rule::in(InvoiceStatus::values())],
             'issued_date'    => ['required', 'date'],
             'due_date'       => ['required', 'date', 'after_or_equal:issued_date'],

@@ -20,3 +20,23 @@ Route::get('/test-mail', function () {
 
     return 'Mail sent';
 });
+
+Route::get('/test-email-template', function () {
+    $htmlBody = view('emails.ticket-created', [
+        'clientName' => 'Test Client',
+        'ticket' => (object)[
+            'ticket_number' => 'TKT-001',
+            'subject' => 'Sujet de test',
+            'created_at' => now(),
+        ],
+        'agentName' => 'Agent Test',
+        'attachments' => collect(),
+    ])->render();
+
+    Mail::html($htmlBody, function ($message) {
+        $message->to('fouajsalma40@gmail.com')
+            ->subject('Test email template with logo');
+    });
+
+    return 'Email sent with logo template';
+});

@@ -63,13 +63,17 @@ class ActivityController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->input('assigned_to') === '') {
+            $request->merge(['assigned_to' => null]);
+        }
+
         $validated = $request->validate([
             'lead_id' => 'nullable|exists:leads,id',
-            'type' => 'required|in:call,email,meeting,note,task,reminder',
+            'type' => 'required|in:call,email,meeting,note,task,reminder,videocall,proposal,demo',
             'subject' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'due_date' => 'nullable|date',
-            'priority' => 'nullable|in:low,medium,high',
+            'priority' => 'nullable|in:low,medium,high,urgent',
             'assigned_to' => 'nullable|exists:users,id',
         ]);
 
@@ -296,6 +300,9 @@ class ActivityController extends Controller
             'note' => 'Note',
             'task' => 'Tâche',
             'reminder' => 'Rappel',
+            'videocall' => 'Appel vidéo',
+            'proposal' => 'Proposition commerciale',
+            'demo' => 'Démonstration produit',
         ];
 
         return $subjects[$type] ?? 'Activité';
@@ -310,6 +317,9 @@ class ActivityController extends Controller
             'task' => '#ef4444',
             'note' => '#6b7280',
             'reminder' => '#8b5cf6',
+            'videocall' => '#ec4899',
+            'proposal' => '#6366f1',
+            'demo' => '#10b981',
         ][$type] ?? '#6b7280';
     }
 }

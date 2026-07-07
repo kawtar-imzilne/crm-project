@@ -14,6 +14,7 @@ class InvoiceResource extends JsonResource
             'subscription_id' => $this->subscription_id,
             'invoice_number' => $this->invoice_number,
             'amount' => $this->amount,
+            'currency' => $this->currency ?? config('app.currency', 'MAD'),
             'status' => $this->status,
             'issued_date' => $this->issued_date?->toDateString(),
             'due_date' => $this->due_date?->toDateString(),

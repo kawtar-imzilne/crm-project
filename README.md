@@ -1,4 +1,4 @@
-# Luxpure CRM
+# Luxpure
 
 ## Structure
 

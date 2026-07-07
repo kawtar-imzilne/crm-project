@@ -69,6 +69,11 @@ class Client extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    public function quotes()
+    {
+        return $this->hasMany(Quote::class);
+    }
+
     public function invoices()
     {
         return $this->hasMany(Invoice::class);

@@ -17,16 +17,16 @@
                                     <td style="text-align:left;">
                                         <table cellpadding="0" cellspacing="0">
                                             <tr>
-                                                <td style="vertical-align:middle; width:36px; height:36px; background:rgba(255,255,255,0.15); border-radius:4px; text-align:center; font-size:18px; color:#ffffff;">🏢</td>
+                                                
                                                 <td style="padding-left:12px;">
-                                                    <div style="font-size:13px; font-weight:500; color:#ffffff;">Luxpure CRM</div>
+                                                    <div style="font-size:13px; font-weight:500; color:#ffffff;">Luxpure</div>
                                                     <div style="font-size:10px; color:rgba(255,255,255,0.55); letter-spacing:0.06em; text-transform:uppercase; margin-top:1px;">Sécurité</div>
                                                 </td>
                                             </tr>
                                         </table>
                                     </td>
                                     <td style="text-align:right;">
-                                        <span style="display:inline-block; padding:4px 12px; border-radius:3px; font-size:11px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; background:rgba(255,255,255,0.15); color:#ffffff;">Réinitialisation</span>
+                                        <span style="display:inline-block; padding:4px 12px; border-radius:3px; font-size:11px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; ; color:#ffffff;">Réinitialisation</span>
                                     </td>
                                 </tr>
                             </table>
@@ -49,7 +49,7 @@
                     </tr>
                     <tr>
                         <td style="padding:12px 32px; border-top:0.5px solid #eef1fa; background:#f8fafc; text-align:center;">
-                            <p style="margin:0; font-size:11px; color:#94a3b8;">Luxpure CRM</p>
+                            <p style="margin:0; font-size:11px; color:#94a3b8;">Luxpure</p>
                         </td>
                     </tr>
                 </table>

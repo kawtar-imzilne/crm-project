@@ -118,7 +118,7 @@ class SubscriptionItem extends Model
     /**
      * Créer un snapshot du produit actuel
      */
-    public function snapshotProduct(Product $product)
+    public function snapshotProduct(Product $product, ?string $currency = null)
     {
         $this->product_snapshot = [
             'id' => $product->id,
@@ -126,7 +126,7 @@ class SubscriptionItem extends Model
             'sku' => $product->sku ?? null,
             'description' => $product->description ?? null,
             'price_at_subscription' => $product->price,
-            'currency' => 'EUR',
+            'currency' => $currency ?? $this->subscription?->currency ?? config('app.currency', 'MAD'),
             'snapshot_date' => now()->toDateString(),
         ];
 

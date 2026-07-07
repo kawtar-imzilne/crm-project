@@ -36,7 +36,7 @@ class InvoiceEmailService
                     'website' => config('app.company_website', 'www.luxpurecrm.com'),
                     'logo' => config('app.company_logo', ''),
                 ],
-                'currency' => config('app.currency', 'EUR'),
+                'currency' => $invoice->currency ?? config('app.currency', 'MAD'),
             ]);
 
             // Build invoice URL (frontend link)
@@ -50,12 +50,12 @@ class InvoiceEmailService
                     'email' => config('app.company_email', ''),
                 ],
                 'invoiceUrl' => $invoiceUrl,
-                'currency' => config('app.currency', 'EUR'),
+                'currency' => $invoice->currency ?? config('app.currency', 'MAD'),
             ])->render();
 
             Mail::html($htmlBody, function ($message) use ($recipientEmail, $pdf, $invoiceNumber) {
                 $message->to($recipientEmail)
-                    ->subject('Facture '.$invoiceNumber);
+                    ->subject('Envoi de votre facture – Facture '.$invoiceNumber);
 
                 $message->attachData($pdf->output(), $invoiceNumber.'.pdf', [
                     'mime' => 'application/pdf',
@@ -71,7 +71,7 @@ class InvoiceEmailService
                 'event' => 'email_sent',
                 'properties' => [
                     'recipient' => $recipientEmail,
-                    'description' => 'Invoice '.$invoiceNumber.' sent to '.$recipientEmail,
+                    'description' => 'Facture '.$invoiceNumber.' envoyée à '.$recipientEmail,
                     'sent_at' => now()->toDateTimeString(),
                 ],
             ]);

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\OnlineStatusController;
 use App\Http\Controllers\Api\DemoRequestController;
 use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
@@ -87,6 +88,7 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     Route::get('/clients/export', [ClientController::class, 'export']);
     Route::post('/clients/import', [ClientController::class, 'import']);
     Route::get('/clients/template', [ClientController::class, 'downloadTemplate']);
+    Route::get('/clients/{client}/document-counts', [ClientController::class, 'documentCounts']);
     Route::apiResource('/clients', ClientController::class)->where(['client' => '[0-9]+']);
 
     // Catégories, sources
@@ -170,6 +172,15 @@ Route::middleware(['auth:api', 'locale'])->group(function () {
     Route::post('subscriptions/{subscription}/suspend', [SubscriptionController::class, 'suspend']);
     Route::post('subscriptions/{subscription}/resume', [SubscriptionController::class, 'resume']);
     Route::post('subscriptions/{subscription}/renew', [SubscriptionController::class, 'renew']);
+
+    // ========== DEVIS ==========
+    Route::apiResource('quotes', QuoteController::class);
+    Route::get('quotes/{id}/pdf', [QuoteController::class, 'downloadPdf']);
+    Route::post('quotes/{id}/send-email', [QuoteController::class, 'sendEmail']);
+    Route::post('quotes/{id}/accept', [QuoteController::class, 'markAccepted']);
+    Route::post('quotes/{id}/reject', [QuoteController::class, 'markRejected']);
+    Route::post('quotes/{id}/convert', [QuoteController::class, 'convertToSubscription']);
+    Route::post('quotes/{id}/convert-to-invoice', [QuoteController::class, 'convertToInvoice']);
 
     // Factures
     Route::apiResource('invoices', InvoiceController::class);

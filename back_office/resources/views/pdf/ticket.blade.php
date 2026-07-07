@@ -119,7 +119,7 @@
     </div>
 
     <div class="footer">
-        Généré le {{ now()->format('d/m/Y à H:i') }} &mdash; Luxpure CRM
+        Généré le {{ now()->format('d/m/Y à H:i') }} &mdash; Luxpure
     </div>
 </body>
 </html>

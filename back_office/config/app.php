@@ -134,7 +134,7 @@ return [
     |
     */
 
-    'company_name' => env('COMPANY_NAME', 'LUXPURE COMPANY'),
+    'company_name' => env('COMPANY_NAME', 'LUXPURE'),
     'company_address' => env('COMPANY_ADDRESS', 'Californie 1356, Casablanca, Maroc'),
     'company_email' => env('COMPANY_EMAIL', 'luxpure20@gmail.com'),
     'company_phone' => env('COMPANY_PHONE', '0666548974'),

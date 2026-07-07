@@ -17,16 +17,16 @@
                                     <td style="text-align:left;">
                                         <table cellpadding="0" cellspacing="0">
                                             <tr>
-                                                <td style="vertical-align:middle; width:36px; height:36px; background:rgba(255,255,255,0.15); border-radius:4px; text-align:center; font-size:18px; color:#ffffff;">🏢</td>
+                                                
                                                 <td style="padding-left:12px;">
-                                                    <div style="font-size:13px; font-weight:500; color:#ffffff;">Luxpure CRM</div>
+                                                    <div style="font-size:13px; font-weight:500; color:#ffffff;">Luxpure</div>
                                                     <div style="font-size:10px; color:rgba(255,255,255,0.55); letter-spacing:0.06em; text-transform:uppercase; margin-top:1px;">Support client</div>
                                                 </td>
                                             </tr>
                                         </table>
                                     </td>
                                     <td style="text-align:right;">
-                                        <span style="display:inline-block; padding:4px 12px; border-radius:3px; font-size:11px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; background:rgba(255,255,255,0.15); color:#ffffff;">Nouveau ticket</span>
+                                        <span style="display:inline-block; padding:4px 12px; border-radius:3px; font-size:11px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; ; color:#ffffff;">Nouveau ticket</span>
                                     </td>
                                 </tr>
                             </table>
@@ -102,27 +102,11 @@
                                 </tr>
                             </table>
 
-                            @if(isset($attachments) && $attachments->isNotEmpty())
-                            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
-                                <tr>
-                                    <td style="font-size:11px; font-weight:600; color:#1e293b; padding-bottom:8px;">Pièces jointes ({{ $attachments->count() }})</td>
-                                </tr>
-                                @foreach($attachments as $attachment)
-                                <tr>
-                                    <td style="padding:6px 12px; background:#f8fafc; border:0.5px solid #dde3ee; border-radius:4px; margin-bottom:4px; font-size:12px; color:#475569;">
-                                        📎 {{ $attachment->original_name }}
-                                        <span style="color:#94a3b8;">({{ round($attachment->size / 1024) }} KB)</span>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </table>
-                            @endif
-
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td style="padding-top:14px; border-top:0.5px solid #f1f5f9;">
                                         <p style="margin:0; font-size:12px; color:#94a3b8; line-height:1.5;">
-                                            📧 Répondez à cet email pour ajouter des informations à votre ticket.
+                                             Répondez à cet email pour ajouter des informations à votre ticket.
                                         </p>
                                     </td>
                                 </tr>
@@ -131,7 +115,7 @@
                     </tr>
                     <tr>
                         <td style="padding:12px 32px; border-top:0.5px solid #eef1fa; background:#f8fafc; text-align:center;">
-                            <p style="margin:0; font-size:11px; color:#94a3b8;">Luxpure CRM</p>
+                            <p style="margin:0; font-size:11px; color:#94a3b8;">Luxpure</p>
                         </td>
                     </tr>
                 </table>

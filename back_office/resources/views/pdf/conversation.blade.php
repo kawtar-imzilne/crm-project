@@ -142,7 +142,7 @@
     <table class="header-table">
         <tr>
             <td class="header-left">
-                <div class="header-title">LUXPURE CRM</div>
+                <div class="header-title">Luxpure</div>
             </td>
             <td class="header-right">
                 <div class="header-subtitle">Export de conversation</div>
@@ -217,7 +217,7 @@
     @endforelse
 
     <div class="footer">
-        <div class="footer-text">Document généré automatiquement par Luxpure CRM · Confidentiel</div>
+        <div class="footer-text">Document généré automatiquement par Luxpure · Confidentiel</div>
     </div>
 
 </body>
