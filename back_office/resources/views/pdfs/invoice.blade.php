@@ -181,11 +181,10 @@
             padding: 0 39px;
         }
         .stamp {
-            position: absolute;
-            bottom: 0;
-            right: 0;
+            float: right;
             width: 100px;
             opacity: 0.95;
+            margin-top: -30px;
         }
     </style>
     @php

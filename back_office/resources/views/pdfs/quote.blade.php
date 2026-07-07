@@ -17,8 +17,6 @@
             background: url("{{ public_path('quote-bg.png') }}") no-repeat center top;
             background-size: 100% auto;
         }
-
-        /* ==================== HERO ==================== */
         .hero {
             position: relative;
             padding: 36px 44px 80px 44px;
@@ -30,17 +28,6 @@
             font-size: 32px;
             font-weight: 800;
             letter-spacing: 1px;
-        }
-        .badge-status {
-            display: inline-block;
-            margin-top: 12px;
-            background: #ffffff;
-            color: #18C6C8;
-            font-weight: 700;
-            font-size: 9px;
-            letter-spacing: 2px;
-            padding: 6px 18px;
-            border-radius: 50px;
         }
         .date-badge {
             display: inline-block;
@@ -59,11 +46,6 @@
             color: #2D1B69;
             letter-spacing: -0.5px;
         }
-        .company-logo-lt {
-            font-size: 26px;
-            font-weight: 900;
-            color: #18C6C8;
-        }
         .company-name-text {
             font-weight: 700;
             font-size: 13px;
@@ -77,13 +59,12 @@
             margin-top: 6px;
             display: block;
         }
-        /* ==================== INFO SECTION ==================== */
+
         .info-section { padding: 24px 44px 0; }
         .info-table { width: 100%; border-collapse: collapse; }
         .info-table td { vertical-align: top; }
         .info-left { width: 55%; padding-right: 20px; }
         .info-right { width: 45%; padding-top: 28px; }
-
         .section-title {
             font-weight: 700;
             font-size: 11px;
@@ -104,8 +85,6 @@
         .cr-icon img { width: 14px; height: 14px; }
         .cr-label { color: #9ca3af; font-weight: 500; font-size: 11px; }
         .cr-value { color: #2D1B69; font-weight: 700; font-size: 12px; }
-
-        /* Devis details (right side) */
         .detail-row { padding: 6px 0; border-bottom: 1px solid #f3f4f6; }
         .detail-row:last-child { border-bottom: none; }
         .detail-row table { width: 100%; border-collapse: collapse; }
@@ -114,8 +93,6 @@
         .dt-icon img { width: 14px; height: 14px; }
         .dt-label { color: #2D1B69; font-weight: 500; font-size: 11px; }
         .dt-value { text-align: right; color: #2D1B69; font-weight: 700; font-size: 12px; }
-
-        /* ==================== TABLE ==================== */
         .table-section { padding: 20px 44px 0; }
         .table-wrap {
             border: 1px solid #e5e7eb;
@@ -137,7 +114,6 @@
         .th-prix { width: 17%; text-align: center; }
         .th-qty { width: 17%; text-align: center; }
         .th-total { width: 16%; text-align: right; }
-
         .table-row {
             padding: 14px 18px;
             border-bottom: 1px solid #f3f4f6;
@@ -145,24 +121,15 @@
         .table-row:last-child { border-bottom: none; }
         .table-row table { width: 100%; border-collapse: collapse; }
         .table-row td { vertical-align: middle; color: #2D1B69; font-size: 11px; }
-
         .td-desc { width: 50%; }
         .td-prix { width: 17%; text-align: center; }
         .td-qty { width: 17%; text-align: center; }
         .td-total { width: 16%; text-align: right; font-weight: 700; }
-
         .play-icon { width: 16px; }
         .play-icon img { width: 12px; height: 12px; }
         .item-name { font-weight: 700; }
         .item-desc { font-size: 10px; color: #9ca3af; margin-top: 2px; }
-
-        .empty-row {
-            text-align: center;
-            padding: 24px;
-            color: #9ca3af;
-        }
-
-        /* ==================== TOTALS ==================== */
+        .empty-row { text-align: center; padding: 24px; color: #9ca3af; }
         .totals-section { padding: 20px 44px 30px; text-align: right; }
         .totals-card {
             display: inline-block;
@@ -182,7 +149,6 @@
         .t-value { text-align: right; font-weight: 600; color: #1e293b; }
         .totals-row.discount .t-label,
         .totals-row.discount .t-value { color: #18C6C8; font-weight: 700; }
-
         .totals-total {
             padding: 12px 18px;
             background: #2D1B69;
@@ -191,7 +157,6 @@
         .totals-total td { color: #ffffff; }
         .st-label { font-weight: 700; font-size: 13px; }
         .st-value { text-align: right; font-weight: 800; font-size: 15px; }
-
         .clearfix::after { content: ""; display: table; clear: both; }
         .pdf-footer {
             position: fixed;
@@ -208,19 +173,18 @@
         }
         .pdf-footer .legal {
             font-size: 10px;
-            color: #4B5563;
+            color: #ffffff;
             white-space: nowrap;
         }
         .footer-inner {
             position: relative;
-            padding: 0 44px;
+            padding: 0 39px;
         }
         .stamp {
-            position: absolute;
-            bottom: 0;
-            right: 0;
+            float: right;
             width: 100px;
             opacity: 0.95;
+            margin-top: -30px;
         }
     </style>
     @php
@@ -240,10 +204,9 @@
 <body>
 <div class="bg-page">
 
-    {{-- ==================== HERO ==================== --}}
     <div class="hero clearfix">
         <div class="hero-left">
-            <div class="hero-title">{{ $quote->quote_number }}</div>
+            <div class="hero-title">Devis {{ $quote->quote_number }}</div>
             <div style="margin-top: 12px;">
                 <span class="date-badge">
                     <img src="{{ $is('cal') }}" style="width:13px;height:13px;vertical-align:middle;margin-right:4px;">
@@ -277,13 +240,11 @@
         </div>
     </div>
 
-    {{-- ==================== INFO SECTION ==================== --}}
     <div class="info-section">
         <table class="info-table">
             <tr>
-                {{-- CLIENT --}}
                 <td class="info-left">
-                    <div class="section-title">DEVIS DESTIN&Eacute; &Agrave;</div>
+                    <div class="section-title">DEVIS DESTINÉ À</div>
                     <div class="client-card">
                         <div class="client-row">
                             <table><tr>
@@ -314,7 +275,7 @@
                         <div class="client-row">
                             <table><tr>
                                 <td class="cr-icon"><img src="{{ $is('tel') }}" style="width:14px;height:14px;"></td>
-                                <td class="cr-label">T&eacute;l&eacute;phone</td>
+                                <td class="cr-label">Téléphone</td>
                                 <td class="cr-value">{{ $quote->client->contact_phone }}</td>
                             </tr></table>
                         </div>
@@ -322,33 +283,32 @@
                     </div>
                 </td>
 
-                {{-- DEVIS DETAILS --}}
                 <td class="info-right">
                     <div class="detail-row">
                         <table><tr>
                             <td class="dt-icon"><img src="{{ $is('file') }}" style="width:14px;height:14px;"></td>
-                            <td class="dt-label">N&deg; Devis</td>
+                            <td class="dt-label">N° Devis</td>
                             <td class="dt-value">{{ $quote->quote_number }}</td>
                         </tr></table>
                     </div>
                     <div class="detail-row">
                         <table><tr>
                             <td class="dt-icon"><img src="{{ $is('cal') }}" style="width:14px;height:14px;"></td>
-                            <td class="dt-label">Date d'&eacute;mission</td>
+                            <td class="dt-label">Date d'émission</td>
                             <td class="dt-value">{{ $quote->issue_date?->format('d/m/Y') ?? 'N/A' }}</td>
                         </tr></table>
                     </div>
                     <div class="detail-row">
                         <table><tr>
                             <td class="dt-icon"><img src="{{ $is('cal') }}" style="width:14px;height:14px;"></td>
-                            <td class="dt-label">Validit&eacute;</td>
+                            <td class="dt-label">Validité</td>
                             <td class="dt-value">{{ $quote->validity_date?->format('d/m/Y') ?? 'N/A' }}</td>
                         </tr></table>
                     </div>
                     <div class="detail-row">
                         <table><tr>
                             <td class="dt-icon"><img src="{{ $is('cal') }}" style="width:14px;height:14px;"></td>
-                            <td class="dt-label">Date d'&eacute;piration</td>
+                            <td class="dt-label">Date d'expiration</td>
                             <td class="dt-value">{{ $quote->expiry_date?->format('d/m/Y') ?? 'N/A' }}</td>
                         </tr></table>
                     </div>
@@ -357,14 +317,13 @@
         </table>
     </div>
 
-    {{-- ==================== TABLE ==================== --}}
     <div class="table-section">
         <div class="table-wrap">
             <div class="table-head">
                 <table><tr>
                     <td class="th-desc">DESCRIPTION</td>
                     <td class="th-prix">PRIX UNITAIRE</td>
-                    <td class="th-qty">QUANTIT&Eacute;</td>
+                    <td class="th-qty">QUANTITÉ</td>
                     <td class="th-total">TOTAL (HT)</td>
                 </tr></table>
             </div>
@@ -394,7 +353,6 @@
         </div>
     </div>
 
-    {{-- ==================== TOTALS ==================== --}}
     @php
         $subtotal = $quote->items->sum(fn($item) => $item->quantity * $item->unit_price);
         $discountAmt = (float) $quote->discount;
@@ -441,6 +399,9 @@
     <hr>
     <div class="footer-inner">
         <img src="{{ public_path('cacher.png') }}" class="stamp">
+        <div class="legal">
+   RC : 608143 Casablanca • ICE : 0033954890000086 • IF : 60137742 • TP : 36302036 • CNSS : 5209537 • Capital : 100 000 DH
+        </div>
     </div>
 </div>
 </body>
