@@ -180,12 +180,7 @@
             position: relative;
             padding: 0 39px;
         }
-        .stamp {
-            float: right;
-            width: 100px;
-            opacity: 0.95;
-            margin-top: -30px;
-        }
+
     </style>
     @php
     $ico = [
@@ -398,7 +393,6 @@
 <div class="pdf-footer">
     <hr>
     <div class="footer-inner">
-        <img src="{{ public_path('cacher.png') }}" class="stamp">
         <div class="legal">
    RC : 608143 Casablanca • ICE : 0033954890000086 • IF : 60137742 • TP : 36302036 • CNSS : 5209537 • Capital : 100 000 DH
         </div>
